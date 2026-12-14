@@ -13,6 +13,10 @@ UMBRAL_SIMILITUD = 0.35
 SECCIONES_DESCARTADAS = {
     "Referencias", "Notas", "Bibliografía", "Véase también",
     "Enlaces externos", "Fuentes", "Lecturas adicionales",
+    # Añadidas tras revisar los 31 artículos. Criterio: se descarta lo que es una
+    # lista de títulos o de enlaces; lo que es texto redactado se queda.
+    "Otras lecturas", "Para leer más", "Enlaces relacionados",
+    "Bibliografía complementaria", "Bibliografía recomendada", "Obras",
 }
 
 PERSONALIDAD = """Eres Clío, archivista e historiadora económica de la universidad.
