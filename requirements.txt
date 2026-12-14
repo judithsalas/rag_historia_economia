@@ -1,0 +1,8 @@
+requests
+ollama
+sentence-transformers
+chromadb
+faiss-cpu
+pypdf
+openpyxl
+mlflow
