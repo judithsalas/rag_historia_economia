@@ -1,0 +1,184 @@
+"""Comprueba que los CSV del catálogo (series e inventario de fuentes de texto) cumplen
+las reglas de data/catalog/README.md y data/catalog/README_inventario.md.
+
+Uso: python src/validar_catalogo.py
+"""
+
+import csv
+import re
+import sys
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parent.parent
+CATALOGO = RAIZ / "data" / "catalog"
+OBSERVACIONES = RAIZ / "data" / "processed" / "observaciones.csv"
+
+COLUMNAS = {
+    "fuentes.csv": ["fuente_id", "nombre", "institucion", "url", "acceso", "licencia", "cita"],
+    "ambitos.csv": ["codigo_ambito", "nombre_es", "nombre_en", "sinonimos", "tipo"],
+    "indicadores.csv": [
+        "indicador_id", "concepto", "nombre_es", "nombre_en", "sinonimos", "definicion_es", "unidad",
+        "tipo_medida", "precios", "frecuencia", "ajuste_estacional", "fuente_id", "codigo_fuente",
+        "url_serie", "notas",
+    ],
+    "observaciones.csv": ["indicador_id", "codigo_ambito", "periodo", "valor", "fecha_extraccion"],
+    "temas.csv": ["tema_id", "nombre_es", "nombre_en", "anio_inicio", "anio_fin", "descripcion_es"],
+    "documentos.csv": [
+        "documento_id", "titulo", "autor", "anio", "tipo", "idioma", "url", "licencia", "temas",
+        "prioridad", "pageid", "revid_verificado", "notas",
+    ],
+}
+# Por fichero y no por columna: «tipo» existe en ambitos.csv y en documentos.csv,
+# con valores distintos en cada uno.
+VALORES_PERMITIDOS = {
+    "indicadores.csv": {
+        "tipo_medida": {"nivel", "tasa_variacion", "ratio", "indice"},
+        "precios": {"reales", "nominales", "no_aplica"},
+        "frecuencia": {"anual", "trimestral", "mensual"},
+        "ajuste_estacional": {"si", "no"},
+    },
+    "ambitos.csv": {"tipo": {"pais", "agregado"}},
+    "documentos.csv": {
+        "tipo": {"wikipedia", "html", "pdf", "repositorio"},
+        "idioma": {"es", "en"},
+        "prioridad": {"1", "2", "3"},
+    },
+}
+# pageid y revid_verificado solo se rellenan en Wikipedia: eso se comprueba en validar().
+OPCIONALES = {"notas", "pageid", "revid_verificado"}
+ID = re.compile(r"^[a-z0-9_]+$")
+TEMA = re.compile(r"^T\d{2}$")
+ANIO = re.compile(r"^\d{4}$")
+PERIODO = re.compile(r"^\d{4}(-(0[1-9]|1[0-2]))?$")
+FECHA = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def leer(ruta, errores):
+    """Devuelve las filas completas de un CSV y apunta en `errores` lo que incumple."""
+    columnas = COLUMNAS[ruta.name]
+    permitidos = VALORES_PERMITIDOS.get(ruta.name, {})
+    with ruta.open(encoding="utf-8-sig", newline="") as archivo:
+        lector = csv.DictReader(archivo)
+        if lector.fieldnames != columnas:
+            errores.append(f"{ruta.name}: columnas {lector.fieldnames}; se esperaban {columnas}")
+            return []
+        filas = list(lector)
+    completas = []
+    for numero, fila in enumerate(filas, 2):
+        lugar = f"{ruta.name}, fila {numero}"
+        if None in fila or None in fila.values():
+            # Le faltan o le sobran campos: se denuncia y no se devuelve, porque las
+            # comprobaciones siguientes leerían campos que no existen.
+            errores.append(f"{lugar}: número de columnas distinto de la cabecera")
+            continue
+        completas.append(fila)
+        for columna, valor in fila.items():
+            if valor != valor.strip():
+                errores.append(f"{lugar}, {columna}: espacios al principio o al final")
+            if not valor and columna not in OPCIONALES:
+                errores.append(f"{lugar}, {columna}: vacío")
+            if columna in permitidos and valor not in permitidos[columna]:
+                errores.append(f"{lugar}, {columna}: '{valor}' no está en {sorted(permitidos[columna])}")
+            if columna.startswith("url") and not valor.startswith("https://"):
+                errores.append(f"{lugar}, {columna}: debe empezar por https://")
+            if columna == "sinonimos" and any(not s.strip() for s in valor.split("|")):
+                errores.append(f"{lugar}, sinonimos: hay un sinónimo vacío entre '|'")
+    return completas
+
+
+def unicos(filas, claves, nombre, errores):
+    vistos = set()
+    for fila in filas:
+        clave = tuple(fila[c] for c in claves)
+        if clave in vistos:
+            errores.append(f"{nombre}: clave repetida {clave}")
+        vistos.add(clave)
+    return {clave[0] for clave in vistos} if len(claves) == 1 else vistos
+
+
+def validar_inventario(errores):
+    """Inventario de fuentes de texto: temas.csv y documentos.csv."""
+    temas_filas = leer(CATALOGO / "temas.csv", errores)
+    temas = unicos(temas_filas, ["tema_id"], "temas.csv", errores)
+    for fila in temas_filas:
+        lugar = f"temas.csv, {fila['tema_id']}"
+        if not TEMA.match(fila["tema_id"]):
+            errores.append(f"{lugar}: tema_id debe ser T y dos cifras (T01)")
+        if not (ANIO.match(fila["anio_inicio"]) and ANIO.match(fila["anio_fin"])):
+            errores.append(f"{lugar}: anio_inicio y anio_fin deben ser AAAA")
+        elif int(fila["anio_inicio"]) > int(fila["anio_fin"]):
+            errores.append(f"{lugar}: anio_inicio es posterior a anio_fin")
+
+    documentos = leer(CATALOGO / "documentos.csv", errores)
+    unicos(documentos, ["documento_id"], "documentos.csv", errores)
+    unicos(documentos, ["url"], "documentos.csv", errores)
+    temas_usados = set()
+    for fila in documentos:
+        lugar = f"documentos.csv, {fila['documento_id']}"
+        if not ID.match(fila["documento_id"]):
+            errores.append(f"{lugar}: ids solo con minúsculas, números y _")
+        if not ANIO.match(fila["anio"]):
+            errores.append(f"{lugar}: anio '{fila['anio']}' debe ser AAAA")
+
+        # Clave ajena múltiple: cada tema de la lista tiene que existir en temas.csv.
+        lista = fila["temas"].split("|")
+        if len(set(lista)) != len(lista):
+            errores.append(f"{lugar}: tema repetido en '{fila['temas']}'")
+        for tema in lista:
+            if tema not in temas:
+                errores.append(f"{lugar}: tema '{tema}' no está en temas.csv")
+        temas_usados.update(lista)
+
+        # pageid y revid_verificado: obligatorios en Wikipedia, vacíos en el resto.
+        if fila["tipo"] == "wikipedia":
+            if not (fila["pageid"].isdigit() and fila["revid_verificado"].isdigit()):
+                errores.append(f"{lugar}: Wikipedia necesita pageid y revid_verificado numéricos")
+            if fila["documento_id"] != f"wiki_{fila['idioma']}_{fila['pageid']}":
+                errores.append(f"{lugar}: el id debería ser wiki_{fila['idioma']}_{fila['pageid']}")
+            if not fila["url"].startswith(f"https://{fila['idioma']}.wikipedia.org/wiki/"):
+                errores.append(f"{lugar}: la URL no es de {fila['idioma']}.wikipedia.org")
+        elif fila["pageid"] or fila["revid_verificado"]:
+            errores.append(f"{lugar}: pageid y revid_verificado son solo para Wikipedia")
+
+    for tema in sorted(temas - temas_usados):
+        errores.append(f"temas.csv, {tema}: ningún documento lo cubre")
+
+
+def validar():
+    errores = []
+    fuentes = unicos(leer(CATALOGO / "fuentes.csv", errores), ["fuente_id"], "fuentes.csv", errores)
+    ambitos = unicos(leer(CATALOGO / "ambitos.csv", errores), ["codigo_ambito"], "ambitos.csv", errores)
+    indicadores_filas = leer(CATALOGO / "indicadores.csv", errores)
+    indicadores = unicos(indicadores_filas, ["indicador_id"], "indicadores.csv", errores)
+    for fila in indicadores_filas:
+        if not ID.match(fila["indicador_id"]) or not ID.match(fila["concepto"]):
+            errores.append(f"indicadores.csv, {fila['indicador_id']}: ids solo con minúsculas, números y _")
+        if fila["fuente_id"] not in fuentes:
+            errores.append(f"indicadores.csv, {fila['indicador_id']}: fuente_id '{fila['fuente_id']}' no existe")
+
+    validar_inventario(errores)
+
+    if OBSERVACIONES.exists():
+        observaciones = leer(OBSERVACIONES, errores)
+        unicos(observaciones, ["indicador_id", "codigo_ambito", "periodo"], "observaciones.csv", errores)
+        for numero, fila in enumerate(observaciones, 2):
+            lugar = f"observaciones.csv, fila {numero}"
+            if fila["indicador_id"] not in indicadores:
+                errores.append(f"{lugar}: indicador_id '{fila['indicador_id']}' no está en el catálogo")
+            if fila["codigo_ambito"] not in ambitos:
+                errores.append(f"{lugar}: codigo_ambito '{fila['codigo_ambito']}' no está en ambitos.csv")
+            if not PERIODO.match(fila["periodo"]):
+                errores.append(f"{lugar}: periodo '{fila['periodo']}' debe ser AAAA o AAAA-MM")
+            if not FECHA.match(fila["fecha_extraccion"]):
+                errores.append(f"{lugar}: fecha_extraccion debe ser AAAA-MM-DD")
+            try:
+                float(fila["valor"])
+            except ValueError:
+                errores.append(f"{lugar}: valor '{fila['valor']}' no es un número con punto decimal")
+    return errores
+
+
+if __name__ == "__main__":
+    errores = validar()
+    print("\n".join(errores) or "Catálogo correcto.")
+    sys.exit(1 if errores else 0)
