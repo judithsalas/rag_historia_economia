@@ -88,6 +88,21 @@ paso 1a. Comprobado desde el Mac el 8 dic 2026:
   `cepal_hirschman_isi_1973` (error 403), `doc_maastricht_1992` (respuesta vacía),
   `bde_ia_2022_cap1` (error 500) ni `bde_ia_2022_cap3` (devuelve HTML en lugar del PDF).
 
+## Corpus de trabajo: corpus.csv
+
+```text
+documentos.csv ──< corpus.csv      (cada fila elige un documento del inventario)
+```
+
+Lista los documentos del inventario que se descargan y se procesan. El script
+`src/1_extraer_wikipedia.py` lee de aquí qué artículos tocan: ampliar el corpus es
+añadir filas, sin tocar código.
+
+| Columna | Qué contiene | Ejemplo |
+|---|---|---|
+| documento_id | Clave de `documentos.csv`; no se repite | wiki_es_33437 |
+| tanda | En qué tanda entró: `1` son los 7 artículos que nombra la guía; `2`, el resto de la selección | 1 |
+
 ## Qué es un buen CSV
 
 1. **Codificación UTF-8 con BOM** (`utf-8-sig` en Python), para que Excel muestre bien

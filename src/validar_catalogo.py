@@ -1,5 +1,5 @@
-"""Comprueba que los CSV del catálogo (series e inventario de fuentes de texto) cumplen
-las reglas de data/catalog/README.md y data/catalog/README_inventario.md.
+"""Comprueba que los CSV del catálogo (series, inventario de fuentes de texto y corpus)
+cumplen las reglas de data/catalog/README.md y data/catalog/README_inventario.md.
 
 Uso: python src/validar_catalogo.py
 """
@@ -27,6 +27,7 @@ COLUMNAS = {
         "documento_id", "titulo", "autor", "anio", "tipo", "idioma", "url", "licencia", "temas",
         "prioridad", "pageid", "revid_verificado", "notas",
     ],
+    "corpus.csv": ["documento_id", "tanda"],
 }
 # Por fichero y no por columna: «tipo» existe en ambitos.csv y en documentos.csv,
 # con valores distintos en cada uno.
@@ -43,6 +44,7 @@ VALORES_PERMITIDOS = {
         "idioma": {"es", "en"},
         "prioridad": {"1", "2", "3"},
     },
+    "corpus.csv": {"tanda": {"1", "2"}},
 }
 # pageid y revid_verificado solo se rellenan en Wikipedia: eso se comprueba en validar().
 OPCIONALES = {"notas", "pageid", "revid_verificado"}
@@ -97,7 +99,7 @@ def unicos(filas, claves, nombre, errores):
 
 
 def validar_inventario(errores):
-    """Inventario de fuentes de texto: temas.csv y documentos.csv."""
+    """Inventario de fuentes de texto y corpus: temas.csv, documentos.csv y corpus.csv."""
     temas_filas = leer(CATALOGO / "temas.csv", errores)
     temas = unicos(temas_filas, ["tema_id"], "temas.csv", errores)
     for fila in temas_filas:
@@ -142,6 +144,15 @@ def validar_inventario(errores):
 
     for tema in sorted(temas - temas_usados):
         errores.append(f"temas.csv, {tema}: ningún documento lo cubre")
+
+    # Corpus de trabajo: los documentos del inventario que se descargan y se procesan.
+    # Clave ajena: cada documento_id tiene que existir en documentos.csv.
+    corpus = leer(CATALOGO / "corpus.csv", errores)
+    unicos(corpus, ["documento_id"], "corpus.csv", errores)
+    inventario = {fila["documento_id"] for fila in documentos}
+    for fila in corpus:
+        if fila["documento_id"] not in inventario:
+            errores.append(f"corpus.csv, {fila['documento_id']}: no está en documentos.csv")
 
 
 def validar():
