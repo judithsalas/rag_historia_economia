@@ -1,25 +1,36 @@
-"""Paso 1a: descarga artículos de Wikipedia y guarda la respuesta tal cual.
+"""Paso 1a: descarga los artículos de Wikipedia del corpus y los trocea en padres e hijas.
 
-Uso: python src/1_extraer_wikipedia.py <pageid>
+Lee qué artículos tocan en data/catalog/corpus.csv, guarda cada respuesta tal cual en
+data/raw/wikipedia/ y escribe en data/processed/ los padres, las hijas y un informe.
+
+Uso: python src/1_extraer_wikipedia.py [--actualizar]
 """
 
+import argparse
+import csv
 import json
 import os
 import sys
 import time
-from pathlib import Path
+from datetime import datetime
 
 import requests
 from dotenv import load_dotenv
 
-RAIZ = Path(__file__).resolve().parent.parent
-BRUTOS = RAIZ / "data" / "raw" / "wikipedia"
+import troceado
+from troceado import BRUTOS, RAIZ
+
+CATALOGO = RAIZ / "data" / "catalog"
+PROCESADOS = RAIZ / "data" / "processed"
 API = "https://es.wikipedia.org/w/api.php"
 VERSION = "0.1"
 INTENTOS = 4
+PAUSA = 2  # segundos entre descargas, por cortesía con Wikipedia
 
 load_dotenv(RAIZ / ".env")
 
+
+# ---------- Descarga ----------
 
 def cabeceras():
     """User-Agent identificativo: programa, versión y contacto. Wikipedia lo exige."""
@@ -65,14 +76,116 @@ def guardar_bruto(datos, pageid):
     return ruta
 
 
+# ---------- Corpus ----------
+
+def leer_corpus():
+    """Une corpus.csv con el inventario: la fila de documentos.csv de cada artículo elegido."""
+    with (CATALOGO / "documentos.csv").open(encoding="utf-8-sig", newline="") as archivo:
+        inventario = {fila["documento_id"]: fila for fila in csv.DictReader(archivo)}
+    with (CATALOGO / "corpus.csv").open(encoding="utf-8-sig", newline="") as archivo:
+        elegidos = [fila["documento_id"] for fila in csv.DictReader(archivo)]
+    desconocidos = [documento_id for documento_id in elegidos if documento_id not in inventario]
+    if desconocidos:
+        sys.exit(f"corpus.csv nombra documentos que no están en el inventario: {desconocidos}")
+    documentos = [inventario[documento_id] for documento_id in elegidos]
+    otros = [d["documento_id"] for d in documentos if (d["tipo"], d["idioma"]) != ("wikipedia", "es")]
+    if otros:
+        sys.exit(f"Este paso solo sabe leer Wikipedia en español; no puede con: {otros}")
+    return documentos
+
+
+# ---------- Informe ----------
+
+def resumir(articulo, documento, padres, hijas, descargado):
+    """Fila del informe para un artículo."""
+    return {
+        "documento_id": documento["documento_id"],
+        "titulo": articulo["titulo"],
+        "revid": articulo["revid"],
+        "revid_inventario": int(documento["revid_verificado"]),
+        "descargado_ahora": descargado,
+        "secciones_utiles": len(troceado.secciones_utiles(articulo["texto"])),
+        "palabras": sum(padre["n_palabras"] for padre in padres),
+        "padres": len(padres),
+        "hijas": len(hijas),
+        "padres_cortos": sum(padre["n_palabras"] < troceado.MIN_COLA for padre in padres),
+        "avisos": troceado.avisos_de(articulo["texto"]),
+    }
+
+
+def imprimir_informe(filas):
+    print(f"\n  {'artículo':38} {'secciones':>9} {'palabras':>8} {'padres':>6} {'hijas':>6} {'cortos':>6}")
+    columnas = ("secciones_utiles", "palabras", "padres", "hijas", "padres_cortos")
+    for fila in filas + [{"titulo": "TOTAL", **{c: sum(f[c] for f in filas) for c in columnas}}]:
+        print(f"  {fila['titulo'][:38]:38} {fila['secciones_utiles']:>9} {fila['palabras']:>8} "
+              f"{fila['padres']:>6} {fila['hijas']:>6} {fila['padres_cortos']:>6}")
+    print("\nAvisos (no son errores; conviene mirarlos):")
+    nombres = {"sin_texto": "secciones con título y sin texto",
+               "acaban_en_dos_puntos": "secciones que acaban en «:»",
+               "parecen_lista": "secciones que parecen una lista"}
+    hay = False
+    for fila in filas:
+        if fila["revid"] != fila["revid_inventario"]:
+            hay = True
+            print(f"  {fila['titulo']}: la revisión {fila['revid']} no es la del inventario "
+                  f"({fila['revid_inventario']})")
+        for clave, nombre in nombres.items():
+            if fila["avisos"][clave]:
+                hay = True
+                print(f"  {fila['titulo']}: {nombre} ({len(fila['avisos'][clave])}): "
+                      + "; ".join(fila["avisos"][clave]))
+    if not hay:
+        print("  ninguno")
+
+
+def escribir_json(nombre, datos):
+    PROCESADOS.mkdir(parents=True, exist_ok=True)
+    (PROCESADOS / nombre).write_text(json.dumps(datos, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+# ---------- Programa ----------
+
+def procesar(actualizar):
+    documentos = leer_corpus()
+    print(f"Paso 1a: {len(documentos)} artículos en data/catalog/corpus.csv")
+    padres, hijas, filas = [], [], []
+    for documento in documentos:
+        pageid = documento["pageid"]
+        descargado = actualizar or not (BRUTOS / f"{pageid}.json").exists()
+        if descargado:
+            guardar_bruto(descargar(pageid), pageid)
+            time.sleep(PAUSA)
+        articulo = troceado.leer_articulo(pageid)
+        print(f"  {'descargado' if descargado else 'ya estaba'}: {articulo['titulo']} (revisión {articulo['revid']})")
+        sus_padres, sus_hijas = troceado.trocear(articulo, documento["temas"].split("|"))
+        padres += sus_padres
+        hijas += sus_hijas
+        filas.append(resumir(articulo, documento, sus_padres, sus_hijas, descargado))
+
+    errores = troceado.comprobar(padres, hijas)
+    if errores:
+        print("\n".join(errores[:20]))
+        sys.exit(f"{len(errores)} errores en las comprobaciones: no se ha escrito ningún fichero.")
+    print(f"\nComprobaciones correctas: {len(padres) + len(hijas)} ids distintos, ningún padre de más de "
+          f"{troceado.MAX_PADRE} palabras y cada hija es un tramo de su padre.")
+
+    imprimir_informe(filas)
+    escribir_json("01_padres.json", padres)
+    escribir_json("01_hijas.json", hijas)
+    escribir_json("01_informe.json", {
+        "generado": datetime.now().isoformat(timespec="seconds"),
+        "parametros": {"max_padre": troceado.MAX_PADRE, "min_cola": troceado.MIN_COLA,
+                       "ventana": troceado.VENTANA, "paso": troceado.PASO, "largo_id": troceado.LARGO_ID},
+        "totales": {"articulos": len(filas), "padres": len(padres), "hijas": len(hijas)},
+        "articulos": filas,
+    })
+    print(f"\nEscritos en data/processed/: 01_padres.json ({len(padres)} padres), "
+          f"01_hijas.json ({len(hijas)} hijas) y 01_informe.json")
+
+
 if __name__ == "__main__":
-    pageid = sys.argv[1]
-    datos = descargar(pageid)
-    ruta = guardar_bruto(datos, pageid)
-    pagina = datos["query"]["pages"][0]
-    revision = pagina["revisions"][0]
-    print(f"{pagina['title']} (pageid {pagina['pageid']})")
-    print(f"  revisión {revision['revid']} del {revision['timestamp'][:10]}")
-    print(f"  {len(pagina['extract'].split())} palabras | extraído el {datos['curtimestamp'][:10]}")
-    print(f"  {pagina['fullurl']}")
-    print(f"  guardado en {ruta.relative_to(RAIZ)} ({ruta.stat().st_size / 1000:.0f} KB)")
+    analizador = argparse.ArgumentParser(description="Paso 1a: descarga y trocea los artículos del corpus.")
+    analizador.add_argument("--actualizar", action="store_true",
+                            help="vuelve a descargar aunque el bruto ya exista; si Wikipedia ha editado "
+                                 "el artículo, cambian todos sus ids")
+    procesar(analizador.parse_args().actualizar)
