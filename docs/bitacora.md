@@ -145,3 +145,59 @@ correcto.
   ventanas de 75. Es una aproximación con otro tokenizador; se comprueba en el Paso 3.
 - **Las secciones de Wikipedia son largas.** Las 11 de «Gran Depresión» pasan de 400
   palabras (mediana 697): no basta con «un fragmento por sección», hay que partirlas.
+
+## Paso 1a: extracción y troceado de Wikipedia (cerrado el 14 dic 2026)
+
+Resultado: los 7 artículos que nombra la guía dan 128 padres (de 108 a 398 palabras,
+mediana 296) y 632 hijas, con 760 ids distintos. `python src/1_extraer_wikipedia.py` lee
+`data/catalog/corpus.csv`, descarga lo que falta, trocea con `src/troceado.py`, comprueba
+y escribe `01_padres.json`, `01_hijas.json` y `01_informe.json` en `data/processed/`.
+
+- **Una sola petición trae todo lo necesario para citar.** Con
+  `prop=extracts|revisions|info` la API devuelve el texto plano, la revisión (`revid`),
+  su fecha y la URL; `curtimestamp` da la fecha de extracción. Se pide por `pageid`, que
+  no cambia aunque renombren el artículo.
+- **Identificarse y respetar la pausa.** Cada petición lleva un `User-Agent` con un
+  contacto guardado en `.env`; sin él, el script no llama. Wikipedia respondió 429 en 3
+  de 31 peticiones seguidas: el servidor dice en `Retry-After` cuánto esperar y hay que
+  esperar eso, no reintentar enseguida.
+- **El bruto se guarda tal cual y se trabaja desde él.** Un artículo ya descargado no
+  se vuelve a pedir: el corpus queda fijado en una fecha y repetir la ejecución da
+  ficheros idénticos. Actualizar es una decisión (`--actualizar`), no un efecto lateral.
+- **El texto plano tiene cosas que no se ven y le faltan cosas que sí.** En 31 artículos
+  había 2.042 espacios de ancho cero (U+200B): para el ordenador «1929.» con ese carácter
+  y sin él son textos distintos. Se limpian solo esos caracteres. Y no llegan las tablas,
+  las listas ni los textos prestados de otros artículos (plantilla `{{Extracto}}`): por
+  eso «Recesión por la pandemia de COVID-19» se queda en 637 palabras.
+- **Recorrer el texto con un estado.** Para partir en secciones basta llevar la ruta de
+  títulos: ante un título de profundidad d, ruta ← ruta[:d−1] + [título].
+- **Identificar por posición, no por nombre.** Tres artículos tienen una sección real
+  llamada «Introducción», igual que la entradilla. Los nombres se repiten; el orden, no.
+- **Medir la regla antes de escribirla.** Con el empaquetado simple, 98 de 614 padres
+  tenían menos de 100 palabras. Parecía un problema de colas, pero 77 eran subsecciones
+  enteras: pasar un párrafo del padre anterior solo arreglaba 20. Dejando que el padre
+  junte subsecciones de la misma sección quedan 20 de 506.
+- **Padre e hija.** El padre es lo que se lee y se cita: párrafos enteros hasta 400
+  palabras, sin cortar frases y sin salir de su sección principal; el título de cada
+  subsección va delante de su primer párrafo. La hija es lo que se busca: ventanas de 75
+  palabras con paso de 60. Un padre de n > 75 palabras da 1 + ⌈(n − 75)/60⌉ hijas y la
+  última se alinea con el final para que todas midan 75.
+- **El límite de 128 tokens se mide con el tokenizador del modelo.** La estimación
+  anterior (1,6 tokens por palabra) era con otro tokenizador; con el del modelo de
+  embeddings salen 1,37. Con 75 palabras, 12 de 2.498 hijas pasan de 128 (0,5 %), y
+  gracias al solape solo 26 palabras de 143.117 no entran en ninguna. Anteponer el
+  título del artículo subiría las que se pasan al 2,5 %: se comparará en el Paso 3.
+- **Ids estables y cortos.** `sha1("pageid:revid:n_seccion:n_padre")`, del que se
+  guardan 16 caracteres (64 bits). Con N ids la probabilidad de colisión es
+  p ≈ N²/2⁶⁵: con 3.000, unos 2,4·10⁻¹³. Si Wikipedia edita el artículo cambia la
+  revisión y con ella todos sus ids, a propósito: un id señala un texto exacto.
+- **Comprobar con una cuenta independiente.** Palabras del texto = palabras de las
+  secciones + palabras de los títulos; al unir los padres en orden sale el texto útil
+  entero. Y probar la propia comprobación: con datos dañados a mano (id repetido, padre
+  de 401 palabras, hija sin padre) detecta 11 de 11.
+- **Errores que paran y avisos que se cuentan.** Un id repetido o un padre sin URL
+  detienen el script antes de escribir nada. Una sección con título y sin texto no es un
+  error, pero se lista en el informe para mirarla.
+- **El corpus es un dato, no código.** Qué artículos se procesan está en `corpus.csv`,
+  con clave ajena al inventario y comprobado por el validador. Ampliar el corpus es
+  añadir filas.

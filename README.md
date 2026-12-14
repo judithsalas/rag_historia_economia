@@ -15,15 +15,18 @@ rag_historia_economia/
 ├── reference/              Material del profesor sin modificar. No va a git
 ├── data/
 │   ├── catalog/            Metadatos escritos a mano: indicadores, fuentes y ámbitos
-│   │                       (bilingües) e inventario de fuentes de texto (temas y
-│   │                       documentos). Reglas y diccionario de datos en sus README
+│   │                       (bilingües), inventario de fuentes de texto (temas y
+│   │                       documentos) y corpus de trabajo (qué documentos se
+│   │                       procesan). Reglas y diccionario de datos en sus README
 │   ├── raw/                Se descarga con los scripts del paso 1, no va a git
 │   │   ├── wikipedia/      Respuestas tal cual de la API de Wikipedia (paso 1)
 │   │   └── series/         Respuestas tal cual de Banco Mundial, FRED, Eurostat...
-│   ├── processed/          BBDD 1: tabla de fragmentos y observaciones.csv (paso 3).
-│   │                       Se genera, no va a git
+│   ├── processed/          Padres e hijas de cada artículo (paso 1); BBDD 1: tabla de
+│   │                       fragmentos y observaciones.csv (paso 3). Se genera, no va a git
 │   └── vectors/            BBDD 2: Chroma persistente (paso 4). Se genera, no va a git
 ├── src/                    Código del sistema
+│   ├── 1_extraer_wikipedia.py  Descarga los artículos del corpus y escribe padres e hijas
+│   ├── troceado.py         Secciones, padres, hijas, ids y comprobaciones
 │   ├── prompts.py          Personalidad, esquema de 6 campos, prompts y temperatura
 │   └── validar_catalogo.py Comprueba que los CSV de datos están bien hechos
 ├── evaluation/
@@ -35,8 +38,8 @@ rag_historia_economia/
 
 | Paso | Qué hace | Entrada → Salida |
 |---|---|---|
-| 1. Extraer | Descarga artículos de Wikipedia y series oficiales | APIs → `data/raw/` |
-| 2. Organizar | Clío rellena los 6 campos de cada fragmento (temperatura 0,1) | fragmentos → JSON |
+| 1. Extraer | Descarga artículos de Wikipedia y series oficiales; trocea cada artículo en padres (hasta 400 palabras, para leer y citar) e hijas (75 palabras, para buscar) | APIs → `data/raw/` → `data/processed/` |
+| 2. Organizar | Clío rellena los 6 campos de cada padre (temperatura 0,1) | padres → JSON |
 | 3. Tabla | Una fila por fragmento: id, URL, revisión, texto original y los 6 campos | → `data/processed/` (BBDD 1) |
 | 4. Vectorizar | Embeddings + id de cada fragmento | BBDD 1 → `data/vectors/` (BBDD 2) |
 | 5. Consultar | Recupera, aplica el umbral de similitud y responde citando | pregunta → respuesta con referencias |
@@ -51,3 +54,17 @@ pip install -r requirements.txt
 ```
 
 Ollama se instala aparte (app de macOS) y debe estar abierta.
+
+## Uso
+
+Copiar `.env.example` a `.env` y escribir en `CORREO_CONTACTO` un correo: Wikipedia pide
+que cada petición identifique a quien la hace.
+
+```bash
+python src/validar_catalogo.py        # comprueba los CSV del catálogo
+python src/1_extraer_wikipedia.py     # paso 1: descarga y trocea los artículos del corpus
+python src/troceado.py 33437 padres   # mira los padres de un artículo ya descargado
+```
+
+Los artículos que se procesan son los de `data/catalog/corpus.csv`. Un artículo ya
+descargado no se vuelve a pedir, salvo con `--actualizar`.
