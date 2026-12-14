@@ -214,17 +214,19 @@ def formar_padres(articulo, temas=()):
 
 # ---------- De padres a hijas ----------
 
+def inicios_de_ventanas(n):
+    """Palabra en la que empieza cada hija de un padre de n palabras."""
+    if n <= VENTANA:
+        return [0]
+    m = 1 + math.ceil((n - VENTANA) / PASO)  # número de hijas
+    return [PASO * j for j in range(m - 1)] + [n - VENTANA]
+
+
 def formar_hijas(padre):
     """Ventanas de 75 palabras sobre el texto del padre; la última acaba donde acaba el padre."""
     palabras = padre["texto"].split()
-    n = len(palabras)
-    if n <= VENTANA:
-        inicios = [0]
-    else:
-        m = 1 + math.ceil((n - VENTANA) / PASO)  # número de hijas
-        inicios = [PASO * j for j in range(m - 1)] + [n - VENTANA]
     hijas = []
-    for n_hija, inicio in enumerate(inicios, start=1):
+    for n_hija, inicio in enumerate(inicios_de_ventanas(len(palabras)), start=1):
         ventana = palabras[inicio:inicio + VENTANA]
         hijas.append({
             "id_hija": crear_id(padre["id_padre"], n_hija),
@@ -241,6 +243,74 @@ def trocear(articulo, temas=()):
     padres = formar_padres(articulo, temas)
     hijas = [hija for padre in padres for hija in formar_hijas(padre)]
     return padres, hijas
+
+
+# ---------- Comprobaciones ----------
+
+def comprobar(padres, hijas):
+    """Devuelve la lista de errores de unos padres y sus hijas; vacía si todo está bien.
+
+    Vale igual para las listas recién formadas que para las leídas de los JSON.
+    """
+    errores = []
+    ids = [padre["id_padre"] for padre in padres] + [hija["id_hija"] for hija in hijas]
+    errores += [f"id repetido: {i}" for i, veces in Counter(ids).items() if veces > 1]
+    errores += [f"id con formato raro: {i}" for i in ids if not re.fullmatch(f"[0-9a-f]{{{LARGO_ID}}}", i)]
+
+    por_id = {}
+    for padre in padres:
+        lugar = f"padre {padre['n_padre']} de «{padre['titulo']}»"
+        por_id[padre["id_padre"]] = padre
+        palabras = len(padre["texto"].split())
+        if not 0 < palabras <= MAX_PADRE or palabras != padre["n_palabras"]:
+            errores.append(f"{lugar}: mide {palabras} palabras y n_palabras dice {padre['n_palabras']}")
+        if padre["id_padre"] != crear_id(padre["pageid"], padre["revid"], padre["n_seccion"], padre["n_padre"]):
+            errores.append(f"{lugar}: el id no corresponde a sus datos")
+        for campo in ("titulo", "url", "revid", "fecha_revision", "fecha_extraccion", "seccion"):
+            if not padre[campo]:
+                errores.append(f"{lugar}: falta «{campo}», que hace falta para citar")
+
+    hijas_de = {}
+    for hija in hijas:
+        hijas_de.setdefault(hija["id_padre"], []).append(hija)
+    errores += [f"hijas sin padre: id_padre {i}" for i in hijas_de.keys() - por_id.keys()]
+    for id_padre, padre in por_id.items():
+        lugar = f"padre {padre['n_padre']} de «{padre['titulo']}»"
+        palabras = padre["texto"].split()
+        inicios = inicios_de_ventanas(len(palabras))
+        suyas = hijas_de.get(id_padre, [])
+        if [hija["n_hija"] for hija in suyas] != list(range(1, len(inicios) + 1)):
+            errores.append(f"{lugar}: tiene {len(suyas)} hijas y deberían ser {len(inicios)}")
+            continue
+        for hija, inicio in zip(suyas, inicios):
+            if hija["texto"] != " ".join(palabras[inicio:inicio + VENTANA]):
+                errores.append(f"{lugar}: la hija {hija['n_hija']} no es un tramo de su texto")
+            if hija["id_hija"] != crear_id(id_padre, hija["n_hija"]):
+                errores.append(f"{lugar}: el id de la hija {hija['n_hija']} no corresponde a sus datos")
+    return errores
+
+
+def avisos_de(texto):
+    """Lo que no es un error pero conviene mirar. Devuelve tres listas de secciones."""
+    secciones = partir_en_secciones(texto)
+    sin_texto, dos_puntos, lineas_por_seccion = [], [], {}
+    for i, seccion in enumerate(secciones):
+        if destino(seccion) == "descartada":
+            continue
+        ruta = seccion["ruta"]
+        siguiente = secciones[i + 1]["ruta"] if i + 1 < len(secciones) else []
+        tiene_subsecciones = len(siguiente) > len(ruta) and siguiente[:len(ruta)] == ruta
+        if not seccion["parrafos"]:
+            if not tiene_subsecciones:  # su contenido era una tabla, una lista o texto de otro artículo
+                sin_texto.append(" > ".join(ruta))
+            continue
+        if seccion["parrafos"][-1].endswith(":"):  # anuncia algo que el texto plano no trae
+            dos_puntos.append(" > ".join(ruta))
+        lineas_por_seccion.setdefault((seccion["n_seccion"], ruta[0]), []).extend(seccion["parrafos"])
+    # Parece una lista: tres líneas o más y más de la mitad con menos de 12 palabras
+    listas = [nombre for (_, nombre), lineas in lineas_por_seccion.items()
+              if len(lineas) >= 3 and sum(len(linea.split()) < 12 for linea in lineas) > len(lineas) / 2]
+    return {"sin_texto": sin_texto, "acaban_en_dos_puntos": dos_puntos, "parecen_lista": listas}
 
 
 # ---------- Para mirar el resultado en la terminal ----------
