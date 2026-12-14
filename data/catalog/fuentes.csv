@@ -1,0 +1,5 @@
+﻿fuente_id,nombre,institucion,url,acceso,licencia,cita
+bm,World Development Indicators,Banco Mundial,https://data.worldbank.org,API sin clave: https://api.worldbank.org/v2,CC BY 4.0,"World Bank, World Development Indicators"
+fred,FRED,Federal Reserve Bank of St. Louis,https://fred.stlouisfed.org,API con clave gratuita o descarga CSV,Depende de cada serie: ver el aviso de copyright de la serie,"Federal Reserve Bank of St. Louis, FRED"
+maddison,Maddison Project Database 2023,"Groningen Growth and Development Centre, Universidad de Groningen",https://www.rug.nl/ggdc/historicaldevelopment/maddison/releases/maddison-project-database-2023,"Descarga en Dataverse, DOI 10.34894/INZBF2",CC BY 4.0,"Bolt, J. y van Zanden, J. L. (2024). Maddison style estimates of the evolution of the world economy: A new 2023 update. Journal of Economic Surveys. DOI 10.1111/joes.12618"
+wikipedia,Wikipedia en español,Fundación Wikimedia,https://es.wikipedia.org,API https://es.wikipedia.org/w/api.php con cabecera User-Agent,CC BY-SA 4.0,"Título del artículo, Wikipedia en español, número de revisión y fecha de consulta"

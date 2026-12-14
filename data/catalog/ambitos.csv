@@ -1,0 +1,7 @@
+﻿codigo_ambito,nombre_es,nombre_en,sinonimos,tipo
+ESP,España,Spain,España|Spain|ES,pais
+USA,Estados Unidos,United States,Estados Unidos|EE. UU.|EEUU|EUA|United States|USA|US,pais
+DEU,Alemania,Germany,Alemania|Germany|Deutschland,pais
+GBR,Reino Unido,United Kingdom,Reino Unido|United Kingdom|UK|Gran Bretaña|Great Britain,pais
+EMU,Zona euro,Euro area,zona euro|eurozona|euro area|eurozone,agregado
+WLD,Mundo,World,mundo|world|mundial|global|economía mundial|world economy,agregado

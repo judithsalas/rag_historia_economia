@@ -1,0 +1,108 @@
+# Catálogo de datos económicos
+
+Metadatos de todas las series numéricas del proyecto. Se escriben a mano, se revisan
+y se comprueban con `python src/validar_catalogo.py`. Ninguna serie entra en
+`data/processed/observaciones.csv` sin su fila en `indicadores.csv`.
+
+## Modelo
+
+```text
+fuentes.csv ──< indicadores.csv ──< observaciones.csv >── ambitos.csv
+```
+
+Una fila de `indicadores.csv` es una serie concreta: un concepto medido por una fuente.
+Si dos fuentes miden lo mismo (PIB per cápita del Banco Mundial y de Maddison), son dos
+filas con el mismo `concepto`. Así se conservan las dos cifras y no se elige una en silencio.
+
+## indicadores.csv
+
+| Columna | Qué contiene | Ejemplo |
+|---|---|---|
+| indicador_id | Clave única de la serie (minúsculas, números y _) | `pib_real_crec_bm` |
+| concepto | Agrupa series que miden lo mismo con distinta fuente | `pib_real_crecimiento` |
+| nombre_es | Nombre en español | Crecimiento del PIB real |
+| nombre_en | Nombre oficial en la fuente, en inglés | GDP growth (annual %) |
+| sinonimos | Términos en español e inglés separados por `\|` | `PIB\|GDP\|producto interior bruto` |
+| definicion_es | Qué mide, en una frase | Variación porcentual anual del PIB... |
+| unidad | Unidad del valor | % anual |
+| tipo_medida | `nivel`, `tasa_variacion`, `ratio` o `indice` | tasa_variacion |
+| precios | `reales`, `nominales` o `no_aplica` | reales |
+| frecuencia | `anual`, `trimestral` o `mensual` | anual |
+| ajuste_estacional | `si` o `no` | no |
+| fuente_id | Clave de `fuentes.csv` | bm |
+| codigo_fuente | Código de la serie en la fuente | NY.GDP.MKTP.KD.ZG |
+| url_serie | Página pública de la serie | https://data.worldbank.org/... |
+| notas | Cobertura y advertencias de uso (opcional) | Desde 1961. |
+
+`nombre_es`, `nombre_en`, `sinonimos` y `definicion_es` son el texto que se vectoriza
+para encontrar la serie a partir de la pregunta: "GDP", "PIB" o "producto interior bruto"
+llevan a la misma fila. El valor nunca se busca por similitud: con el `indicador_id`
+encontrado se hace la consulta exacta en `observaciones.csv`.
+
+## ambitos.csv
+
+| Columna | Qué contiene |
+|---|---|
+| codigo_ambito | Código ISO 3166 alfa-3 del país, o código del agregado del Banco Mundial (WLD, EMU) |
+| nombre_es, nombre_en | Nombre en español e inglés |
+| sinonimos | Formas de nombrarlo separadas por `\|` (EE. UU., USA, US...) |
+| tipo | `pais` o `agregado` |
+
+## fuentes.csv
+
+| Columna | Qué contiene |
+|---|---|
+| fuente_id | Clave de la fuente |
+| nombre, institucion, url | Identificación de la fuente |
+| acceso | Cómo se descargan los datos |
+| licencia | Condiciones de reutilización |
+| cita | Cómo citarla en las respuestas y en la memoria |
+
+## observaciones.csv (la genera el script de extracción)
+
+| Columna | Qué contiene | Ejemplo |
+|---|---|---|
+| indicador_id | Clave de `indicadores.csv` | pib_real_crec_bm |
+| codigo_ambito | Clave de `ambitos.csv` | ESP |
+| periodo | `AAAA` o `AAAA-MM` | 2009 |
+| valor | Número con punto decimal, sin unidad | -3.8 |
+| fecha_extraccion | Día de la descarga, `AAAA-MM-DD` | 2026-12-02 |
+
+La combinación `indicador_id + codigo_ambito + periodo` no se puede repetir.
+
+## Inventario de fuentes de texto: temas.csv y documentos.csv
+
+```text
+temas.csv >──< documentos.csv      (un documento lleva uno o varios temas, separados por |)
+```
+
+Catalogan las fuentes candidatas para el corpus de texto (versión 3: 290 documentos,
+25 temas). Columnas, licencias y criterios, en `README_inventario.md`. El validador
+también los comprueba.
+
+Es un catálogo, no el corpus: qué parte se descarga y se procesa se decide antes del
+paso 1a. Comprobado desde el Mac el 8 dic 2026:
+
+- Los 233 artículos de Wikipedia existen con ese título y ese `pageid`.
+- De los otros 57 enlaces responden 52. No se descargan `fmi_weo_2020_04_cap1` y
+  `cepal_hirschman_isi_1973` (error 403), `doc_maastricht_1992` (respuesta vacía),
+  `bde_ia_2022_cap1` (error 500) ni `bde_ia_2022_cap3` (devuelve HTML en lugar del PDF).
+
+## Qué es un buen CSV
+
+1. **Codificación UTF-8 con BOM** (`utf-8-sig` en Python), para que Excel muestre bien
+   las tildes. En Python se lee con `encoding="utf-8-sig"`.
+2. **Una sola fila de cabecera** con nombres en minúsculas, sin tildes ni espacios.
+3. **Formato largo: una observación por fila.** Nunca un año por columna, que es como
+   descarga el Banco Mundial: hay que transformarlo.
+4. **Separador coma y punto decimal** en todos los CSV del proyecto. Sin separador de miles.
+5. **El valor es solo un número.** La unidad va en su columna: `5.2`, no `5,2 %`.
+6. **Un dato que no existe no se inventa:** ni 0 ni "N/A". En `observaciones.csv`
+   simplemente no se escribe esa fila.
+7. **Fechas en formato ISO** (`2026-12-02`, `1973-10`).
+8. **Claves estables y códigos estándar** (ISO para países) en lugar de nombres libres.
+9. **Nada de celdas combinadas, filas de notas, totales ni colores.** Las notas van al catálogo.
+10. **Todo dato es trazable:** cada observación sabe de qué serie, fuente y día viene.
+
+Para abrir un CSV con coma en Excel en español: Datos → Obtener datos → Desde texto/CSV,
+y elegir "Coma" como delimitador.

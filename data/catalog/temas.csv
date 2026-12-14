@@ -1,0 +1,26 @@
+﻿tema_id,nombre_es,nombre_en,anio_inicio,anio_fin,descripcion_es
+T01,Patrón oro y Primera Guerra Mundial,Gold standard and World War I,1900,1918,"Primera globalización, patrón oro y economía de la Gran Guerra."
+T02,Entreguerras: reparaciones e hiperinflación,Interwar: reparations and hyperinflation,1919,1928,"Reparaciones alemanas, deudas interaliadas, hiperinflación de Weimar, Plan Dawes."
+T03,Gran Depresión,Great Depression,1929,1939,"Crac de 1929, depresión mundial, proteccionismo y New Deal."
+T04,Economía de la Segunda Guerra Mundial,World War II economy,1939,1945,Movilización económica y Préstamo y Arriendo.
+T05,Bretton Woods y reconstrucción,Bretton Woods and reconstruction,1944,1958,"Conferencia de Bretton Woods, FMI, Banco Mundial, GATT y Plan Marshall."
+T06,Edad de oro del capitalismo,Golden Age of capitalism,1950,1973,"Crecimiento de posguerra, milagros alemán y japonés, keynesianismo."
+T07,Fin de Bretton Woods,End of Bretton Woods,1971,1973,"Shock de Nixon, Acuerdo Smithsoniano y paso a tipos de cambio flotantes."
+T08,Crisis del petróleo y estanflación,Oil crises and stagflation,1973,1982,"Embargo de 1973, crisis de 1979, estanflación y monetarismo."
+T09,Giro liberal y desregulación,Liberal turn and deregulation,1979,1990,"Reaganomía, thatcherismo, Consenso de Washington, Acuerdo Plaza."
+T10,Crisis de la deuda latinoamericana,Latin American debt crisis,1982,1990,Crisis de la deuda externa y década perdida en América Latina.
+T11,Reforma y apertura de China,China's reform and opening,1978,2020,Reformas de mercado y crecimiento de China.
+T12,Transición poscomunista,Post-communist transition,1989,1999,"Disolución de la URSS, terapia de choque, crisis rusa de 1998."
+T13,Integración europea y euro,European integration and the euro,1957,2002,"Tratados de Roma, Maastricht, Unión Económica y Monetaria y euro."
+T14,Japón y crisis asiática,Japan and the Asian crisis,1990,1999,"Burbuja japonesa, décadas perdidas y crisis financiera asiática de 1997."
+T15,Globalización y OMC,Globalization and the WTO,1995,2007,"Globalización, Organización Mundial del Comercio y burbuja puntocom."
+T16,Crisis financiera global,Global financial crisis,2007,2009,"Hipotecas subprime, quiebra de Lehman Brothers y Gran Recesión."
+T17,Crisis del euro,Euro crisis,2010,2015,Crisis de deuda soberana europea y crisis griega.
+T18,Pandemia de COVID-19,COVID-19 pandemic,2020,2021,Recesión mundial por la pandemia y respuesta de las políticas económicas.
+T19,Inflación de 2021-2023,2021-2023 inflation surge,2021,2023,Repunte mundial de la inflación y endurecimiento monetario.
+T20,Economía española,Spanish economy,1939,2014,"Autarquía, Plan de Estabilización, desarrollismo, Pactos de la Moncloa, entrada en la CEE, crisis de 1993, burbuja y crisis de 2008-2014."
+T21,Economías planificadas y bloque soviético,Planned economies and the Soviet bloc,1917,1991,"NEP, planes quinquenales, COMECON, Gran Salto Adelante, estancamiento y perestroika."
+T22,Desarrollo y Sur global,Development and the Global South,1945,2015,"Descolonización, industrialización por sustitución de importaciones, tigres asiáticos, India, África, ajuste estructural y alivio de la deuda."
+T23,Crisis de los mercados emergentes,Emerging market crises,1994,2002,"Crisis mexicana de 1994, Plan Real y crisis argentina de 2001."
+T24,Economía mundial reciente,Recent world economy,2016,2026,"Brexit, guerra comercial, crisis energética, guerra de Ucrania, quiebra de SVB y aranceles de 2025."
+T25,Pensamiento económico del siglo XX,20th-century economic thought,1919,2000,"Keynes, Hayek, Friedman, escuelas de Chicago y austriaca, síntesis neoclásica y teoría de la dependencia."
