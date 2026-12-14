@@ -1,0 +1,4 @@
+﻿id,pregunta,tipo,respuesta_esperada,fuente_esperada,respuesta_obtenida,correccion_0_2,fidelidad_0_2,completitud_0_2,observaciones
+P01,¿Qué fue Bretton Woods?,Histórica,A preparar por el evaluador,Documento de referencia,,,,,
+P02,"Crecimiento del PIB real, Mundo, 2021",Numérica simulada,5.2 %,Datos simulados,,,,,
+P03,Pregunta sin evidencia,Abstención,No dispongo de datos vectoriales sobre este suceso.,No aplicable,,,,,
