@@ -129,14 +129,15 @@ documentos.csv ──< corpus.csv      (cada fila elige un documento del inventa
 Lista los documentos del inventario que se descargan y se procesan: ampliar el corpus es
 añadir filas, sin tocar código. Cada script se queda con los suyos:
 `src/1_extraer_wikipedia.py`, con los artículos de Wikipedia (en español y en inglés), y
-`src/1_extraer_documentos.py`, con los demás. De estos, por ahora solo sabe leer páginas
-web de tres sitios (Office of the Historian, The American Presidency Project y G7
-Research Group); los PDF todavía no tienen lector.
+`src/1_extraer_documentos.py`, con los demás. De estos sabe leer páginas web de tres
+sitios (Office of the Historian, The American Presidency Project y G7 Research Group) y
+los PDF que tienen ficha en el script (qué páginas entran): de un PDF toma solo el texto
+corrido, saca las secciones de sus marcadores y apunta las páginas de cada fragmento.
 
 | Columna | Qué contiene | Ejemplo |
 |---|---|---|
 | documento_id | Clave de `documentos.csv`; no se repite | wiki_es_33437 |
-| tanda | En qué tanda entró: `1` son los 7 artículos que nombra la guía; `2`, el resto de los seis temas elegidos; `3`, los demás artículos de prioridad 1 de Wikipedia en español; `4`, los de prioridad 1 de Wikipedia en inglés; `5`, las páginas web de prioridad 1: nueve de dominio público y el comunicado del Plaza, cuya página lo reproduce con permiso de su editor (su texto se usa para el trabajo y, como todo lo descargado, no se sube al repositorio) | 1 |
+| tanda | En qué tanda entró: `1` son los 7 artículos que nombra la guía; `2`, el resto de los seis temas elegidos; `3`, los demás artículos de prioridad 1 de Wikipedia en español; `4`, los de prioridad 1 de Wikipedia en inglés; `5`, las páginas web de prioridad 1: nueve de dominio público y el comunicado del Plaza, cuya página lo reproduce con permiso de su editor (su texto se usa para el trabajo y, como todo lo descargado, no se sube al repositorio); `6`, el primer informe en PDF | 1 |
 
 ## Qué es un buen CSV
 
