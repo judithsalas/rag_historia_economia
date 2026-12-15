@@ -28,6 +28,7 @@ MIN_COLA = 100   # un último padre más corto que esto recibe un párrafo del a
 VENTANA = 75     # palabras de una hija: con 75, el 99,5 % cabe en los 128 tokens del modelo
 PASO = 60        # cada hija empieza 60 palabras después de la anterior: se solapan 15
 LARGO_ID = 16    # caracteres del hash que forman el id: 64 bits
+IDIOMAS = ("es", "en")  # Wikipedias cuyos títulos de sección se han revisado
 
 INTRODUCCION = "Introducción"  # nombre para el texto que va antes del primer título
 # Un título de sección es una línea como «== Causas ==»; con === es una subsección
@@ -50,6 +51,7 @@ def leer_articulo(pageid):
         "pageid": pagina["pageid"],
         "revid": pagina["revisions"][0]["revid"],
         "titulo": pagina["title"],
+        "idioma": pagina["pagelanguage"],  # lo dice la propia Wikipedia: "es" o "en"
         "url": pagina["fullurl"],
         "fecha_revision": pagina["revisions"][0]["timestamp"],
         "fecha_extraccion": datos["curtimestamp"],
@@ -58,10 +60,10 @@ def leer_articulo(pageid):
 
 
 def temas_del_inventario():
-    """Devuelve {pageid: [temas]} con los artículos de Wikipedia en español del inventario."""
+    """Devuelve {pageid: [temas]} con los artículos de Wikipedia del inventario."""
     with INVENTARIO.open(encoding="utf-8-sig", newline="") as archivo:
         return {fila["pageid"]: fila["temas"].split("|") for fila in csv.DictReader(archivo)
-                if fila["tipo"] == "wikipedia" and fila["idioma"] == "es"}
+                if fila["tipo"] == "wikipedia"}
 
 
 def limpiar(linea):
@@ -197,6 +199,7 @@ def formar_padres(articulo, temas=()):
                 "pageid": articulo["pageid"],
                 "revid": articulo["revid"],
                 "titulo": articulo["titulo"],
+                "idioma": articulo["idioma"],
                 "url": articulo["url"],
                 "fecha_revision": articulo["fecha_revision"],
                 "fecha_extraccion": articulo["fecha_extraccion"],
@@ -266,6 +269,8 @@ def comprobar(padres, hijas):
             errores.append(f"{lugar}: mide {palabras} palabras y n_palabras dice {padre['n_palabras']}")
         if padre["id_padre"] != crear_id(padre["pageid"], padre["revid"], padre["n_seccion"], padre["n_padre"]):
             errores.append(f"{lugar}: el id no corresponde a sus datos")
+        if padre.get("idioma") not in IDIOMAS:
+            errores.append(f"{lugar}: su idioma es «{padre.get('idioma')}» y debería ser uno de {IDIOMAS}")
         for campo in ("titulo", "url", "revid", "fecha_revision", "fecha_extraccion", "seccion"):
             if not padre[campo]:
                 errores.append(f"{lugar}: falta «{campo}», que hace falta para citar")
@@ -364,8 +369,8 @@ if __name__ == "__main__":
         sys.exit(f"No está data/raw/wikipedia/{pageid}.json: descárgalo con 1_extraer_wikipedia.py.")
     articulo = leer_articulo(pageid)
     temas = temas_del_inventario().get(str(articulo["pageid"]), [])
-    print(f"{articulo['titulo']} (pageid {articulo['pageid']}, revisión {articulo['revid']}, "
-          f"temas: {', '.join(temas) or 'ninguno'})")
+    print(f"{articulo['titulo']} (pageid {articulo['pageid']}, idioma {articulo['idioma']}, "
+          f"revisión {articulo['revid']}, temas: {', '.join(temas) or 'ninguno'})")
     padres, hijas = trocear(articulo, temas)
     modo = sys.argv[2] if len(sys.argv) == 3 else "secciones"
     if modo == "padres":
