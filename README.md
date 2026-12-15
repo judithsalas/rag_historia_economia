@@ -41,7 +41,7 @@ rag_historia_economia/
 
 | Paso | Qué hace | Entrada → Salida |
 |---|---|---|
-| 1. Extraer | Descarga artículos de Wikipedia y series oficiales; trocea cada artículo en padres (hasta 400 palabras, para leer y citar) e hijas (75 palabras, para buscar) | APIs → `data/raw/` → `data/processed/` |
+| 1. Extraer | Descarga artículos de Wikipedia (en español y en inglés) y series oficiales; trocea cada artículo en padres (hasta 400 palabras, para leer y citar) e hijas (75 palabras, para buscar) | APIs → `data/raw/` → `data/processed/` |
 | 2. Organizar | Clío rellena los 6 campos de cada padre (temperatura 0,1) | padres → JSON |
 | 3. Tabla | Una fila por fragmento: id, URL, revisión, texto original y los 6 campos | → `data/processed/` (BBDD 1) |
 | 4. Vectorizar | Embeddings + id de cada fragmento | BBDD 1 → `data/vectors/` (BBDD 2) |

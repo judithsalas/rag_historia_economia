@@ -330,3 +330,39 @@ palabras) y 5.719 hijas, con 6.887 ids distintos. Hay texto de 24 de los 25 tema
   en inglés y 33 documentos institucionales (Banco Mundial, Banco de España, FMI, OMC,
   BIS…). La guía pide informes institucionales y extraer el texto por página, y hoy
   todo el texto del corpus viene de Wikipedia: hace falta un lector nuevo.
+
+## Corpus en dos idiomas: 120 artículos (15 dic 2026)
+
+Resultado: entran los 35 artículos de prioridad 1 de Wikipedia en inglés (tanda 4). El
+corpus tiene 120 artículos, 1.687 padres (474.699 palabras) y 8.333 hijas, con 10.020 ids
+distintos; en inglés, 519 padres y 2.614 hijas. Hay texto de los 25 temas.
+
+- **El inglés entra porque llena huecos, no por volumen.** Varios temas no tienen
+  artículo en español: la inflación de 2021–2023, la terapia de choque, el Pánico de
+  1907 o los planes quinquenales soviéticos. El tema de la inflación reciente pasa de 0
+  a 42 padres.
+- **Medir antes de decidir, también con el idioma.** Con el tokenizador real, el inglés
+  ocupa 1,42 tokens por palabra (el español, 1,37) y el 1,4 % de las ventanas de 75
+  palabras pasa de 128 tokens (0,5 % en español). No hace falta cambiar el tamaño de las
+  hijas.
+- **El dato sale de la fuente.** El idioma de cada padre no se copia del inventario: lo
+  da la propia respuesta de Wikipedia (`pagelanguage`). Sirve además de contraste: si el
+  bruto y el inventario no coinciden, el script para.
+- **Un identificador solo es único dentro de su sistema.** El `pageid` es de cada
+  Wikipedia: un artículo en inglés y otro en español pueden compartir número. Hoy no
+  pasa con ninguno, pero el bruto se llama `<pageid>.json`, así que el script comprueba
+  que no se repita antes de descargar.
+- **Generalizar fue cambiar poco.** El troceado no dependía del idioma: trabaja con
+  secciones por posición, párrafos y palabras. Bastó con elegir el servidor según el
+  idioma, añadir la lista de secciones descartadas en inglés (11 títulos, con el mismo
+  criterio) y el campo `idioma`. Los 1.168 padres anteriores conservan sus ids.
+- **Las guardas se prueban rompiendo a propósito.** En una copia se estropeó el catálogo
+  de cinco maneras (número repetido, idioma cambiado, documento que no es de Wikipedia,
+  tanda inexistente y padre sin idioma) y las cinco se detectan.
+- **Lo que falta por medir.** Si una pregunta en español recupera bien un texto en
+  inglés y cómo resume el modelo en español un texto en inglés. La respuesta saldrá en
+  español, pero la evidencia citada estará en su idioma original. Lo primero se mide al
+  vectorizar, con preguntas cuya respuesta solo esté en inglés; lo segundo, al comparar
+  modelos.
+- **Wikipedia en inglés se mueve más.** 9 de los 35 artículos tenían ya una revisión
+  posterior a la del inventario. El bruto guardado fija la revisión que se cita.
