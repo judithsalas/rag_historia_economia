@@ -17,6 +17,8 @@ SECCIONES_DESCARTADAS = {
     # lista de títulos o de enlaces; lo que es texto redactado se queda.
     "Otras lecturas", "Para leer más", "Enlaces relacionados",
     "Bibliografía complementaria", "Bibliografía recomendada", "Obras",
+    # Añadidas tras revisar los 54 artículos de la tanda 3, con el mismo criterio.
+    "Publicaciones", "Obra", "Bibliografía adicional", "Enlaces externos y fuentes",
 }
 
 PERSONALIDAD = """Eres Clío, archivista e historiadora económica de la universidad.
