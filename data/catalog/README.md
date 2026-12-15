@@ -31,6 +31,7 @@ filas con el mismo `concepto`. Así se conservan las dos cifras y no se elige un
 | ajuste_estacional | `si` o `no` | no |
 | fuente_id | Clave de `fuentes.csv` | bm |
 | codigo_fuente | Código de la serie en la fuente | NY.GDP.MKTP.KD.ZG |
+| ambitos | Ámbitos para los que se descarga la serie: claves de `ambitos.csv` separadas por `\|` | `ESP\|USA\|DEU\|GBR` |
 | url_serie | Página pública de la serie | https://data.worldbank.org/... |
 | notas | Cobertura y advertencias de uso (opcional) | Desde 1961. |
 
@@ -38,6 +39,11 @@ filas con el mismo `concepto`. Así se conservan las dos cifras y no se elige un
 para encontrar la serie a partir de la pregunta: "GDP", "PIB" o "producto interior bruto"
 llevan a la misma fila. El valor nunca se busca por similitud: con el `indicador_id`
 encontrado se hace la consulta exacta en `observaciones.csv`.
+
+`ambitos` dice qué se le pide a la fuente. Una serie solo lleva los ámbitos para los que
+la fuente tiene dato: la deuda del gobierno central no existe para la zona euro ni para
+el mundo, así que no los lista. El precio del petróleo no es de ningún país y va en
+`WLD`. Añadir un ámbito a una serie es añadirlo aquí, sin tocar código.
 
 ## ambitos.csv
 
@@ -47,6 +53,12 @@ encontrado se hace la consulta exacta en `observaciones.csv`.
 | nombre_es, nombre_en | Nombre en español e inglés |
 | sinonimos | Formas de nombrarlo separadas por `\|` (EE. UU., USA, US...) |
 | tipo | `pais` o `agregado` |
+
+Son 12 países (España, Estados Unidos, Alemania, Reino Unido, Francia, Italia, Japón,
+Canadá, China, India, Rusia y Brasil) y 2 agregados (zona euro y mundo). Rusia no lleva
+«URSS» ni «Unión Soviética» entre sus sinónimos a propósito: el Banco Mundial no tiene
+datos de la Unión Soviética y Maddison la da como una serie distinta. Una pregunta sobre
+la URSS no debe contestarse con cifras de Rusia.
 
 ## fuentes.csv
 
@@ -68,7 +80,9 @@ encontrado se hace la consulta exacta en `observaciones.csv`.
 | valor | Número con punto decimal, sin unidad | -3.8 |
 | fecha_extraccion | Día de la descarga, `AAAA-MM-DD` | 2026-12-02 |
 
-La combinación `indicador_id + codigo_ambito + periodo` no se puede repetir.
+La combinación `indicador_id + codigo_ambito + periodo` no se puede repetir. El ámbito
+tiene que ser uno de los `ambitos` de su serie, y el periodo sigue la frecuencia de la
+serie: `AAAA` si es anual y `AAAA-MM` si es mensual.
 
 ## Inventario de fuentes de texto: temas.csv y documentos.csv
 

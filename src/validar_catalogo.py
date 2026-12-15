@@ -5,6 +5,7 @@ Uso: python src/validar_catalogo.py
 """
 
 import csv
+import math
 import re
 import sys
 from pathlib import Path
@@ -19,7 +20,7 @@ COLUMNAS = {
     "indicadores.csv": [
         "indicador_id", "concepto", "nombre_es", "nombre_en", "sinonimos", "definicion_es", "unidad",
         "tipo_medida", "precios", "frecuencia", "ajuste_estacional", "fuente_id", "codigo_fuente",
-        "url_serie", "notas",
+        "ambitos", "url_serie", "notas",
     ],
     "observaciones.csv": ["indicador_id", "codigo_ambito", "periodo", "valor", "fecha_extraccion"],
     "temas.csv": ["tema_id", "nombre_es", "nombre_en", "anio_inicio", "anio_fin", "descripcion_es"],
@@ -51,8 +52,10 @@ OPCIONALES = {"notas", "pageid", "revid_verificado"}
 ID = re.compile(r"^[a-z0-9_]+$")
 TEMA = re.compile(r"^T\d{2}$")
 ANIO = re.compile(r"^\d{4}$")
-PERIODO = re.compile(r"^\d{4}(-(0[1-9]|1[0-2]))?$")
+MES = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
 FECHA = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+# El periodo de una observación depende de la frecuencia de su serie.
+FORMA_PERIODO = {"anual": (ANIO, "AAAA"), "mensual": (MES, "AAAA-MM")}
 
 
 def leer(ruta, errores):
@@ -155,37 +158,68 @@ def validar_inventario(errores):
             errores.append(f"corpus.csv, {fila['documento_id']}: no está en documentos.csv")
 
 
+def comprobar_observaciones(observaciones, series):
+    """Errores de unas observaciones frente a las series del catálogo; lista vacía si no hay.
+
+    Sirve igual para las filas recién formadas (antes de escribir el CSV) que para las
+    leídas de observaciones.csv. Todos los valores son texto, como en el fichero.
+    """
+    errores = []
+    unicos(observaciones, ["indicador_id", "codigo_ambito", "periodo"], "observaciones.csv", errores)
+    catalogo = {serie["indicador_id"]: serie for serie in series}
+    for numero, fila in enumerate(observaciones, 2):
+        lugar = f"observaciones.csv, fila {numero}"
+        serie = catalogo.get(fila["indicador_id"])
+        if serie is None:
+            errores.append(f"{lugar}: indicador_id '{fila['indicador_id']}' no está en el catálogo")
+            continue
+        # El ámbito tiene que ser uno de los que el catálogo declara para esa serie.
+        if fila["codigo_ambito"] not in serie["ambitos"].split("|"):
+            errores.append(f"{lugar}: codigo_ambito '{fila['codigo_ambito']}' no es un ámbito de "
+                           f"{fila['indicador_id']} ({serie['ambitos']})")
+        if serie["frecuencia"] in FORMA_PERIODO:
+            patron, forma = FORMA_PERIODO[serie["frecuencia"]]
+            if not patron.match(fila["periodo"]):
+                errores.append(f"{lugar}: periodo '{fila['periodo']}' debe ser {forma} "
+                               f"porque la serie es {serie['frecuencia']}")
+        elif not (ANIO.match(fila["periodo"]) or MES.match(fila["periodo"])):
+            errores.append(f"{lugar}: periodo '{fila['periodo']}' debe ser AAAA o AAAA-MM")
+        if not FECHA.match(fila["fecha_extraccion"]):
+            errores.append(f"{lugar}: fecha_extraccion debe ser AAAA-MM-DD")
+        try:
+            numero_valido = math.isfinite(float(fila["valor"]))
+        except ValueError:
+            numero_valido = False
+        if not numero_valido:
+            errores.append(f"{lugar}: valor '{fila['valor']}' no es un número con punto decimal")
+    return errores
+
+
 def validar():
     errores = []
     fuentes = unicos(leer(CATALOGO / "fuentes.csv", errores), ["fuente_id"], "fuentes.csv", errores)
     ambitos = unicos(leer(CATALOGO / "ambitos.csv", errores), ["codigo_ambito"], "ambitos.csv", errores)
     indicadores_filas = leer(CATALOGO / "indicadores.csv", errores)
-    indicadores = unicos(indicadores_filas, ["indicador_id"], "indicadores.csv", errores)
+    unicos(indicadores_filas, ["indicador_id"], "indicadores.csv", errores)
     for fila in indicadores_filas:
+        lugar = f"indicadores.csv, {fila['indicador_id']}"
         if not ID.match(fila["indicador_id"]) or not ID.match(fila["concepto"]):
-            errores.append(f"indicadores.csv, {fila['indicador_id']}: ids solo con minúsculas, números y _")
+            errores.append(f"{lugar}: ids solo con minúsculas, números y _")
         if fila["fuente_id"] not in fuentes:
-            errores.append(f"indicadores.csv, {fila['indicador_id']}: fuente_id '{fila['fuente_id']}' no existe")
+            errores.append(f"{lugar}: fuente_id '{fila['fuente_id']}' no existe")
+
+        # Clave ajena múltiple: cada ámbito de la lista tiene que existir en ambitos.csv.
+        lista = fila["ambitos"].split("|")
+        if len(set(lista)) != len(lista):
+            errores.append(f"{lugar}: ámbito repetido en '{fila['ambitos']}'")
+        for ambito in lista:
+            if ambito not in ambitos:
+                errores.append(f"{lugar}: ámbito '{ambito}' no está en ambitos.csv")
 
     validar_inventario(errores)
 
     if OBSERVACIONES.exists():
-        observaciones = leer(OBSERVACIONES, errores)
-        unicos(observaciones, ["indicador_id", "codigo_ambito", "periodo"], "observaciones.csv", errores)
-        for numero, fila in enumerate(observaciones, 2):
-            lugar = f"observaciones.csv, fila {numero}"
-            if fila["indicador_id"] not in indicadores:
-                errores.append(f"{lugar}: indicador_id '{fila['indicador_id']}' no está en el catálogo")
-            if fila["codigo_ambito"] not in ambitos:
-                errores.append(f"{lugar}: codigo_ambito '{fila['codigo_ambito']}' no está en ambitos.csv")
-            if not PERIODO.match(fila["periodo"]):
-                errores.append(f"{lugar}: periodo '{fila['periodo']}' debe ser AAAA o AAAA-MM")
-            if not FECHA.match(fila["fecha_extraccion"]):
-                errores.append(f"{lugar}: fecha_extraccion debe ser AAAA-MM-DD")
-            try:
-                float(fila["valor"])
-            except ValueError:
-                errores.append(f"{lugar}: valor '{fila['valor']}' no es un número con punto decimal")
+        errores += comprobar_observaciones(leer(OBSERVACIONES, errores), indicadores_filas)
     return errores
 
 
