@@ -366,3 +366,52 @@ distintos; en inglés, 519 padres y 2.614 hijas. Hay texto de los 25 temas.
   modelos.
 - **Wikipedia en inglés se mueve más.** 9 de los 35 artículos tenían ya una revisión
   posterior a la del inventario. El bruto guardado fija la revisión que se cita.
+
+## Paso 1c: páginas web institucionales (15 dic 2026)
+
+Resultado: entran 9 páginas web de dominio público (tanda 5): 8 ensayos del Office of the
+Historian del Departamento de Estado y el discurso de Nixon del 15 de agosto de 1971. Dan
+33 padres (9.027 palabras; de 57 a 396, mediana 282) y 156 hijas, con 189 ids distintos.
+Van en ficheros propios (`01_padres_documentos.json` y `01_hijas_documentos.json`), aparte
+de los de Wikipedia. El texto del corpus deja de venir de una sola fuente.
+
+- **Una página web es sobre todo lo que no es el texto.** El bloque principal de una
+  página del Office of the Historian tiene 1.225 palabras y solo 1.053 son el ensayo: el
+  resto son la ruta de navegación, un aviso, los pies de foto y un índice lateral. El
+  lector se queda con los párrafos (`<p>`) de un bloque, y qué bloque es se decide
+  mirando el HTML de cada sitio: dos selectores por sitio, en `SITIOS`.
+- **Cada lector entrega el mismo formato.** `leer_html` devuelve lo que devuelve
+  Wikipedia: un párrafo por línea y los títulos como `== Título ==`. Así el troceado, las
+  comprobaciones y los ids son los mismos para todas las fuentes. En `troceado.py` solo
+  cambió una cosa: qué datos forman el id pasa a ser un argumento. Los 1.687 padres de
+  Wikipedia salen idénticos byte a byte.
+- **Sin número de revisión, la huella.** Una página web no tiene `revid`. Su versión es
+  el SHA-1 del fichero descargado: id = `sha1("documento_id:huella:n_seccion:n_padre")[:16]`.
+  Si el fichero cambia, cambian los ids, como con una revisión nueva. Tiene un coste: la
+  página del discurso lleva un identificador interno que cambió en una de tres descargas
+  sin que cambiara el texto, y eso también cambia la huella.
+- **El HTML real no es el del manual.** Tres páginas marcan sus títulos de sección como
+  un párrafo en negrita (11 títulos): el lector los convierte en secciones, que se
+  pueden citar. El discurso separa dos frases con un salto de línea (`<br>`) y sin
+  espacio: salía «future.Thank», y ahora el salto cuenta como espacio. Y una página abre
+  61 párrafos y cierra 1: al leerla, cada párrafo queda dentro del anterior y el texto
+  saldría repetido, así que el lector se para si encuentra un párrafo dentro de otro.
+- **El instrumento de medida también se equivoca.** El primer recuento dio 1.920
+  palabras para el discurso y son 2.474: el script de medida cerraba el bloque antes de
+  tiempo al encontrar una etiqueta de cierre suelta. Salió al medir por un segundo
+  camino, contando las etiquetas `<div>`. Una medida sin contraste es una sola opinión.
+- **Se puede probar casi todo sin la dependencia.** Antes de instalar `beautifulsoup4`
+  se ejecutó el script entero con un lector provisional hecho con expresiones regulares:
+  descarga, registro, troceado, comprobaciones e informe. Con la biblioteca instalada, el
+  lector real dio el mismo texto byte a byte. Después, con 10 páginas fabricadas y con
+  la página real que no cierra sus párrafos, se comprobó que cada guarda salta (bloque
+  ausente, sitio desconocido, codificación, párrafos sin cerrar, texto demasiado corto).
+- **La licencia se lee en la página, no solo en el inventario.** El comunicado del Plaza
+  de 1985 se queda fuera por ahora: su página dice que el texto se reproduce con permiso
+  de un libro con copyright y el sitio se reserva todos los derechos.
+- **Limpieza mínima, también aquí.** La llamada a nota del discurso se queda como la da
+  la página («days.1»). Quitarla sería decidir por la fuente qué es texto y qué no.
+- **Una fuente oficial también caduca.** Las 8 páginas del Office of the Historian
+  avisan de que su serie está retirada y ya no se mantiene. Siguen siendo texto oficial,
+  pero la cita necesita la fecha de consulta, y el fichero guardado con su huella es lo
+  que demuestra qué decía ese día.
