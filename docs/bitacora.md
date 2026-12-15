@@ -201,3 +201,67 @@ y escribe `01_padres.json`, `01_hijas.json` y `01_informe.json` en `data/process
 - **El corpus es un dato, no código.** Qué artículos se procesan está en `corpus.csv`,
   con clave ajena al inventario y comprobado por el validador. Ampliar el corpus es
   añadir filas.
+
+## Paso 1b: series numéricas (cerrado el 15 dic 2026)
+
+Resultado: 22 series de tres fuentes dan 16.839 observaciones (7.440 del Banco Mundial,
+2.865 de Maddison y 6.534 de FRED). `python src/1_extraer_series.py` lee
+`data/catalog/indicadores.csv`, descarga lo que falta, guarda cada respuesta tal cual en
+`data/raw/series/`, comprueba y escribe `observaciones.csv` y `01_informe_series.json` en
+`data/processed/`.
+
+- **El catálogo manda y el código obedece.** Qué series se descargan y para qué ámbitos
+  está en `indicadores.csv`. Pasar de 6 a 14 ámbitos, o añadir ocho series de FRED, fue
+  escribir filas, sin tocar código. Una fuente nueva sí es código: una función que
+  descarga y otra que lee, apuntadas en un diccionario.
+- **Un error puede llegar con HTTP 200.** El Banco Mundial responde 200 a un código de
+  serie mal escrito y mete el mensaje dentro. No basta mirar el estado: antes de guardar
+  se comprueba la forma de la respuesta (una sola página, la serie y los ámbitos pedidos,
+  tantas observaciones como anuncia).
+- **Un float no puede guardar 0,1.** Es una fracción binaria. El JSON se lee con
+  `parse_float=Decimal` para conservar las cifras de la fuente: el tipo de cambio de
+  Brasil en 1960 es 0.0000000000000809970533496994, y con float saldría recortado y en
+  notación científica. En un Excel los números ya son float: `repr` da la escritura más
+  corta que identifica ese float (53443.075, no 53443.074999999997).
+- **Dato ausente no es cero.** `null` en el Banco Mundial, celda vacía en Maddison y «.»
+  en FRED significan lo mismo, y en los tres casos no se escribe fila. De las 8.844
+  observaciones del Banco Mundial, 1.404 venían vacías. El informe cuenta los huecos:
+  37 años de China en Maddison, o el paro y el IPC de EE. UU. de octubre de 2025.
+- **El bruto se guarda byte a byte y con huella.** De cada respuesta se apunta la URL,
+  la fecha, el tamaño y el SHA-1. Si la huella de un bruto deja de coincidir, el script
+  se para. La del Excel de Maddison es la misma que publica su repositorio.
+- **Una serie puede cambiar de unidad por dentro.** El tipo de cambio de España pasa de
+  149,395 pesetas por dólar en 1998 a 0,938 euros en 1999. Se guarda como lo da la
+  fuente y se avisa en `notas`: ningún cálculo puede cruzar 1999.
+- **La cobertura se mide, no se supone.** El Banco Mundial empieza en 1960: para 1929 no
+  tiene nada. Por eso entran Maddison (PIB per cápita y población de 12 países desde
+  1900) y las series históricas de EE. UU. en FRED (IPC desde 1913, bolsa desde 1914,
+  producción industrial desde 1919, paro de 1929 a 1942, PIB real desde 1929).
+- **Dos fuentes, dos cifras.** La deuda de EE. UU. en 2009 es el 76,03 % del PIB según el
+  Banco Mundial (gobierno central) y el 82,03 % según FRED (deuda federal bruta). Son
+  dos filas con el mismo `concepto`: no se elige una en silencio y cada cifra se cita
+  con su fuente. El paro de 1929–1942 y el actual tampoco se empalman: son otra fuente
+  y otro método.
+- **Leer las condiciones de cada fuente.** Maddison solo admite la cita general si se
+  usan al menos 12 países y no se dibujan gráficos con sus datos: por eso el catálogo
+  pide 12. FRED exige una clave gratuita y remite al aviso de derechos de cada serie.
+- **Una clave no se escribe en ningún sitio.** La de FRED viaja dentro de la URL. Se
+  quita antes de apuntar la URL en el registro, y los errores HTTP se enseñan sin la URL
+  completa (el mensaje de `raise_for_status()` la incluye). Se probó con una clave
+  inventada contra un servidor local que imita la API, buscándola después en la
+  pantalla y en todos los ficheros generados.
+- **Comprobar la frecuencia con una cuenta.** FRED devuelve todos los periodos entre el
+  primero y el último, tengan dato o no. Una serie mensual de (a₀, m₀) a (a₁, m₁) debe
+  traer 12·(a₁ − a₀) + (m₁ − m₀) + 1 fechas; si no, la frecuencia del catálogo está mal.
+- **Contrastar por un camino independiente.** La página pública del Banco Mundial da 2,8
+  para el crecimiento del PIB de España en 2025, y el fichero, 2,82495400578509. Los
+  6.534 valores de FRED coinciden con la descarga CSV de su web, y su tabla pública del
+  paro da 14,8 en abril de 2020. Our World in Data, que republica Maddison, da las
+  mismas cifras para los 12 países en 1929 y 1933, hasta la séptima cifra.
+- **Probar las comprobaciones rompiendo cosas.** En una copia aparte: código de serie mal
+  escrito, ámbito que no existe, bruto retocado, página de error en lugar del Excel,
+  frecuencia equivocada en el catálogo. Todos paran el script antes de escribir
+  `observaciones.csv`.
+- **Cifras para comprobar más adelante.** PIB per cápita de EE. UU. (Maddison): 11.954 en
+  1929 y 8.048 en 1933, un −32,7 %. Dow Jones: 362,35 en septiembre de 1929 y 46,85 en
+  junio de 1932, un −87,1 %. Crecimiento del PIB de España en 2009: −3,77 %.
