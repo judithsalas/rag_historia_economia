@@ -29,6 +29,10 @@ VENTANA = 75     # palabras de una hija: con 75, el 99,5 % cabe en los 128 token
 PASO = 60        # cada hija empieza 60 palabras después de la anterior: se solapan 15
 LARGO_ID = 16    # caracteres del hash que forman el id: 64 bits
 IDIOMAS = ("es", "en")  # Wikipedias cuyos títulos de sección se han revisado
+# Datos de un artículo que, con la sección y el número de padre, forman el id de un padre.
+# Otro tipo de documento da los suyos (ver 1_extraer_documentos.py).
+IDENTIDAD_WIKIPEDIA = ("pageid", "revid")
+PARA_CITAR_WIKIPEDIA = ("titulo", "url", "revid", "fecha_revision", "fecha_extraccion", "seccion")
 
 INTRODUCCION = "Introducción"  # nombre para el texto que va antes del primer título
 # Un título de sección es una línea como «== Causas ==»; con === es una subsección
@@ -184,8 +188,12 @@ def crear_id(*partes):
     return hashlib.sha1(clave.encode("utf-8")).hexdigest()[:LARGO_ID]
 
 
-def formar_padres(articulo, temas=()):
-    """Devuelve los padres de un artículo. Ninguno sale de su sección principal."""
+def formar_padres(articulo, temas=(), identidad=IDENTIDAD_WIKIPEDIA):
+    """Devuelve los padres de un artículo o documento. Ninguno sale de su sección principal.
+
+    Cada padre lleva todos los datos del documento menos el texto entero; `identidad`
+    nombra los que forman su id.
+    """
     por_seccion = {}
     for seccion in secciones_utiles(articulo["texto"]):
         por_seccion.setdefault(seccion["n_seccion"], []).append(seccion)
@@ -195,14 +203,9 @@ def formar_padres(articulo, temas=()):
             texto = "\n".join(unidad["texto"] for unidad in paquete)
             n_padre = len(padres) + 1
             padres.append({
-                "id_padre": crear_id(articulo["pageid"], articulo["revid"], n_seccion, n_padre),
-                "pageid": articulo["pageid"],
-                "revid": articulo["revid"],
-                "titulo": articulo["titulo"],
-                "idioma": articulo["idioma"],
-                "url": articulo["url"],
-                "fecha_revision": articulo["fecha_revision"],
-                "fecha_extraccion": articulo["fecha_extraccion"],
+                "id_padre": crear_id(*(articulo[campo] for campo in identidad), n_seccion, n_padre),
+                # los datos del documento, en su orden: en Wikipedia, de pageid a fecha_extraccion
+                **{campo: valor for campo, valor in articulo.items() if campo != "texto"},
                 "temas": list(temas),
                 "n_seccion": n_seccion,
                 "seccion": secciones[0]["ruta"][0],
@@ -241,19 +244,20 @@ def formar_hijas(padre):
     return hijas
 
 
-def trocear(articulo, temas=()):
-    """Devuelve (padres, hijas) de un artículo leído con leer_articulo()."""
-    padres = formar_padres(articulo, temas)
+def trocear(articulo, temas=(), identidad=IDENTIDAD_WIKIPEDIA):
+    """Devuelve (padres, hijas) de un artículo leído con leer_articulo() o de otro documento."""
+    padres = formar_padres(articulo, temas, identidad)
     hijas = [hija for padre in padres for hija in formar_hijas(padre)]
     return padres, hijas
 
 
 # ---------- Comprobaciones ----------
 
-def comprobar(padres, hijas):
+def comprobar(padres, hijas, identidad=IDENTIDAD_WIKIPEDIA, para_citar=PARA_CITAR_WIKIPEDIA):
     """Devuelve la lista de errores de unos padres y sus hijas; vacía si todo está bien.
 
-    Vale igual para las listas recién formadas que para las leídas de los JSON.
+    Vale igual para las listas recién formadas que para las leídas de los JSON. `identidad`
+    y `para_citar` nombran los campos que forman el id y los que no pueden faltar.
     """
     errores = []
     ids = [padre["id_padre"] for padre in padres] + [hija["id_hija"] for hija in hijas]
@@ -267,11 +271,12 @@ def comprobar(padres, hijas):
         palabras = len(padre["texto"].split())
         if not 0 < palabras <= MAX_PADRE or palabras != padre["n_palabras"]:
             errores.append(f"{lugar}: mide {palabras} palabras y n_palabras dice {padre['n_palabras']}")
-        if padre["id_padre"] != crear_id(padre["pageid"], padre["revid"], padre["n_seccion"], padre["n_padre"]):
+        if padre["id_padre"] != crear_id(*(padre[campo] for campo in identidad),
+                                         padre["n_seccion"], padre["n_padre"]):
             errores.append(f"{lugar}: el id no corresponde a sus datos")
         if padre.get("idioma") not in IDIOMAS:
             errores.append(f"{lugar}: su idioma es «{padre.get('idioma')}» y debería ser uno de {IDIOMAS}")
-        for campo in ("titulo", "url", "revid", "fecha_revision", "fecha_extraccion", "seccion"):
+        for campo in para_citar:
             if not padre[campo]:
                 errores.append(f"{lugar}: falta «{campo}», que hace falta para citar")
 
