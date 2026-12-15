@@ -395,7 +395,8 @@ de los de Wikipedia. El texto del corpus deja de venir de una sola fuente.
   pueden citar. El discurso separa dos frases con un salto de línea (`<br>`) y sin
   espacio: salía «future.Thank», y ahora el salto cuenta como espacio. Y una página abre
   61 párrafos y cierra 1: al leerla, cada párrafo queda dentro del anterior y el texto
-  saldría repetido, así que el lector se para si encuentra un párrafo dentro de otro.
+  saldría repetido. En este paso el lector se paraba al verlo; cómo se lee esa página
+  está en la sección siguiente.
 - **El instrumento de medida también se equivoca.** El primer recuento dio 1.920
   palabras para el discurso y son 2.474: el script de medida cerraba el bloque antes de
   tiempo al encontrar una etiqueta de cierre suelta. Salió al medir por un segundo
@@ -406,12 +407,79 @@ de los de Wikipedia. El texto del corpus deja de venir de una sola fuente.
   lector real dio el mismo texto byte a byte. Después, con 10 páginas fabricadas y con
   la página real que no cierra sus párrafos, se comprobó que cada guarda salta (bloque
   ausente, sitio desconocido, codificación, párrafos sin cerrar, texto demasiado corto).
-- **La licencia se lee en la página, no solo en el inventario.** El comunicado del Plaza
-  de 1985 se queda fuera por ahora: su página dice que el texto se reproduce con permiso
-  de un libro con copyright y el sitio se reserva todos los derechos.
+- **La licencia se lee en la página, no solo en el inventario.** La página del comunicado
+  del Plaza de 1985 dice que el texto se reproduce con permiso de un libro con copyright,
+  y el sitio se reserva todos los derechos. En este paso se quedó fuera; entró después
+  (sección siguiente), porque el trabajo es académico y el texto descargado no se
+  publica: se queda en el ordenador, fuera del repositorio.
 - **Limpieza mínima, también aquí.** La llamada a nota del discurso se queda como la da
   la página («days.1»). Quitarla sería decidir por la fuente qué es texto y qué no.
 - **Una fuente oficial también caduca.** Las 8 páginas del Office of the Historian
   avisan de que su serie está retirada y ya no se mantiene. Siguen siendo texto oficial,
   pero la cita necesita la fecha de consulta, y el fichero guardado con su huella es lo
   que demuestra qué decía ese día.
+
+## Paso 1c: el comunicado del Plaza y el primer PDF (15 dic 2026)
+
+Resultado: el paso 1c lee ya 11 documentos (tandas 5 y 6): las 9 páginas de antes, el
+comunicado del Plaza (8 padres, 41 hijas) y el «Informe sobre la crisis financiera y
+bancaria en España, 2008-2014» del Banco de España (187 padres, 1.090 hijas; 62.577
+palabras; de 102 a 400, mediana 345). En total, 228 padres y 1.287 hijas, con 1.515 ids
+distintos. Cada padre del informe lleva la página del fichero en que empieza y en que
+acaba (`pagina_inicial` y `pagina_final`; vacías en las páginas web).
+
+- **Una página que no cierra sus párrafos también se lee.** En la del Plaza cada párrafo
+  queda dentro del anterior, hasta 44 niveles. El lector toma el texto propio de cada
+  uno: hace una copia, le quita los párrafos que lleva dentro y lee lo que queda. Y lo
+  contrasta: las letras que salen tienen que ser las de la página, las mismas y en su
+  orden, o el script se para.
+- **Un contraste mal hecho da falsas alarmas.** La primera versión comparaba palabras y
+  paraba en páginas correctas: si dos párrafos van seguidos sin espacio, el texto de la
+  página dice «unodos» y los párrafos dicen «uno» y «dos». Ahora compara las letras sin
+  espacios. Salió al probarlo con páginas fabricadas antes de usarlo.
+- **Un PDF no guarda párrafos: guarda trozos de texto con su posición.** La lectura
+  directa del informe da 112.014 palabras en líneas de 10 palabras de mediana, sin
+  líneas en blanco, con encabezados, números de página, notas y cifras de gráficos
+  mezclados con el texto. `pypdf` puede dar, de cada trozo, el tamaño de letra y dos
+  matrices afines `[a b c d e f]`, la del texto (`tm`) y la de la página (`cm`). La
+  posición sale de llevar el origen del texto a la página:
+  x = tm[4]·cm[0] + tm[5]·cm[2] + cm[4]; y = tm[4]·cm[1] + tm[5]·cm[3] + cm[5].
+- **El tamaño de letra separa el cuerpo de lo demás.** El cuerpo es el tamaño con más
+  palabras (12,5). Con otro tamaño van las notas al pie (unas 11.800 palabras), los
+  recuadros (7.900), los gráficos y cuadros (15.400) y los encabezados (2.100). Las 251
+  llamadas a nota también tienen su tamaño, así que desaparecen solas: aquí no hay
+  «days.1».
+- **Los párrafos se reconstruyen con geometría.** El interlineado ℓ = 15 y el margen
+  m = 53,9 son los valores más repetidos del propio documento. Dentro de una página hay
+  párrafo nuevo si el salto entre dos líneas pasa de 1,5·ℓ. Al cambiar de página no hay
+  salto que medir: abre párrafo la línea sangrada (x > m + 5) cuya anterior acaba una
+  frase. Salen 671 párrafos, ninguno empieza en minúscula ni queda sin signo de cierre.
+  De 182 cambios de página, en 98 el párrafo sigue y en 84 empieza otro.
+- **El guion de final de línea no es siempre el mismo guion.** En 877 líneas el PDF lo
+  guarda como un trozo aparte en el margen derecho: es una palabra partida y se une sin
+  guion. En 4 está escrito en el texto: tras una letra se quita («coe-» + «ficiente») y
+  tras una cifra se queda («2010-2013»). La cuenta cuadra: 63.359 palabras en las líneas
+  menos 881 uniones son las 62.478 de los párrafos.
+- **El índice del PDF da los títulos, no su sitio.** Trae 26 marcadores en el tramo (6
+  capítulos y 20 secciones) con su página, pero la altura que guardan no sirve: repite
+  un mismo valor. Cada título se busca por su texto entre las líneas que no son cuerpo:
+  26 de 26, sin ambigüedad. Los 122 subtítulos menores no entran: su jerarquía es
+  irregular y algunos llegan con las mayúsculas cambiadas.
+- **Para citar la página hay que llevar la página de cada palabra.** El lector la
+  devuelve junto al texto y, tras el troceado, cada padre recibe la de su primera y la
+  de su última palabra. Es la página del fichero, la que abre un visor de PDF; la
+  impresa va 6, 7 u 8 por delante según el tramo. De los 187 padres, 152 abarcan 1 o 2
+  páginas y uno abarca 6, porque en medio hay recuadros y gráficos.
+- **Contraste por un camino independiente.** Leyendo cada página sin tamaños ni
+  posiciones, el principio de los 187 padres está en su página inicial y en ningún caso
+  en la anterior. El final está en su página final en los 187; en 20, esa lectura trae
+  una llamada a nota pegada en medio de la frase.
+- **Lo que se queda fuera, se dice.** No entran notas al pie, recuadros, gráficos,
+  cuadros ni anejos: unas 35.000 palabras del tramo. Un dato que solo esté en un cuadro
+  del informe no está en el corpus, y ante una pregunta sobre él lo correcto es
+  abstenerse.
+- **Cada PDF se mira antes de leerlo.** Qué páginas entran se decide a mano (de la 17 a
+  la 241: fuera portada, índices, siglas y anejos) y se apunta en una ficha. Si las
+  líneas no vienen de arriba abajo (dos columnas), si no hay marcadores o si un título
+  no aparece en su página, el script se para: mejor no leer que entregar texto
+  desordenado.

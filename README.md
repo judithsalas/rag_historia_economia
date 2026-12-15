@@ -20,7 +20,7 @@ rag_historia_economia/
 │   │                       procesan). Reglas y diccionario de datos en sus README
 │   ├── raw/                Se descarga con los scripts del paso 1, no va a git
 │   │   ├── wikipedia/      Respuestas tal cual de la API de Wikipedia (paso 1)
-│   │   ├── documentos/     Páginas web tal cual y su registro de descargas (paso 1)
+│   │   ├── documentos/     Páginas web y PDF tal cual y su registro de descargas (paso 1)
 │   │   └── series/         Respuestas tal cual del Banco Mundial, Maddison y FRED, y el
 │   │                       registro de descargas con la huella de cada una (paso 1)
 │   ├── processed/          Padres e hijas de cada texto y observaciones.csv con las
@@ -30,7 +30,7 @@ rag_historia_economia/
 ├── src/                    Código del sistema
 │   ├── 1_extraer_wikipedia.py  Descarga los artículos del corpus y escribe padres e hijas
 │   ├── 1_extraer_series.py Descarga las series del catálogo y escribe observaciones.csv
-│   ├── 1_extraer_documentos.py  Descarga las páginas web del corpus y escribe sus padres e hijas
+│   ├── 1_extraer_documentos.py  Descarga las páginas web y los PDF del corpus y escribe sus padres e hijas
 │   ├── descargas.py        Peticiones con reintentos y registro de lo descargado
 │   ├── troceado.py         Secciones, padres, hijas, ids y comprobaciones
 │   ├── prompts.py          Personalidad, esquema de 6 campos, prompts y temperatura
@@ -44,7 +44,7 @@ rag_historia_economia/
 
 | Paso | Qué hace | Entrada → Salida |
 |---|---|---|
-| 1. Extraer | Descarga artículos de Wikipedia (en español y en inglés), páginas web institucionales y series oficiales; trocea cada texto en padres (hasta 400 palabras, para leer y citar) e hijas (75 palabras, para buscar) | APIs → `data/raw/` → `data/processed/` |
+| 1. Extraer | Descarga artículos de Wikipedia (en español y en inglés), páginas web e informes institucionales (PDF) y series oficiales; trocea cada texto en padres (hasta 400 palabras, para leer y citar) e hijas (75 palabras, para buscar) | APIs → `data/raw/` → `data/processed/` |
 | 2. Organizar | Clío rellena los 6 campos de cada padre (temperatura 0,1) | padres → JSON |
 | 3. Tabla | Una fila por fragmento: id, URL, revisión, texto original y los 6 campos | → `data/processed/` (BBDD 1) |
 | 4. Vectorizar | Embeddings + id de cada fragmento | BBDD 1 → `data/vectors/` (BBDD 2) |
@@ -73,10 +73,10 @@ python src/validar_catalogo.py        # comprueba los CSV del catálogo
 python src/1_extraer_wikipedia.py     # paso 1: descarga y trocea los artículos del corpus
 python src/troceado.py 33437 padres   # mira los padres de un artículo ya descargado
 python src/1_extraer_series.py        # paso 1: descarga las series y escribe observaciones.csv
-python src/1_extraer_documentos.py    # paso 1: descarga y trocea las páginas web del corpus
+python src/1_extraer_documentos.py    # paso 1: descarga y trocea las páginas web y los PDF del corpus
 ```
 
-Los artículos y las páginas web que se procesan son los de `data/catalog/corpus.csv` y
+Los artículos, las páginas web y los PDF que se procesan son los de `data/catalog/corpus.csv` y
 las series, las de `data/catalog/indicadores.csv` (22 series del Banco Mundial, Maddison
 Project y FRED).
 Lo que ya está descargado no se vuelve a pedir, salvo con `--actualizar`.
