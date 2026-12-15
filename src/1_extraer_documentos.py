@@ -5,8 +5,8 @@ Lee qué documentos tocan en data/catalog/corpus.csv, guarda cada fichero tal cu
 data/raw/documentos/ (con su apunte en descargas.json) y escribe en data/processed/ sus
 padres, sus hijas y un informe, aparte de los de Wikipedia.
 
-Tipos que sabe leer: páginas web (html) de los sitios de SITIOS. Un tipo nuevo se añade
-en LECTORES; un sitio web nuevo, en SITIOS.
+Tipos que sabe leer: páginas web (html) de los sitios de SITIOS y PDF con ficha en PDFS.
+Un tipo nuevo se añade en LECTORES; un sitio web nuevo, en SITIOS; un PDF nuevo, en PDFS.
 
 Uso: python src/1_extraer_documentos.py [--actualizar]
 """
@@ -14,13 +14,18 @@ Uso: python src/1_extraer_documentos.py [--actualizar]
 import argparse
 import copy
 import csv
+import io
 import json
+import re
 import sys
 import time
+from collections import Counter
 from datetime import datetime
 from urllib.parse import urlsplit
 
 from bs4 import BeautifulSoup
+from pypdf import PdfReader
+from pypdf.errors import PyPdfError
 
 import descargas
 import troceado
@@ -43,6 +48,17 @@ SITIOS = {
     "www.presidency.ucsb.edu": {"bloque": "div.field-docs-content", "titulo": None},
     "www.g7.utoronto.ca": {"bloque": "div.BodyText", "titulo": "h4"},
 }
+# Qué páginas del fichero entran de cada PDF (primera y última, contando desde 1): fuera
+# quedan portada, índices y anejos. Un PDF nuevo se añade aquí, después de mirarlo.
+PDFS = {
+    "bde_crisis_2008_2014": {"paginas": (17, 241)},
+}
+SALTO_PARRAFO = 1.5  # más de 1,5 interlineados entre dos líneas de una página: párrafo nuevo
+SANGRIA = 5          # puntos a la derecha del margen desde los que una línea cuenta como sangrada
+CONTROL = re.compile(r"[\x00-\x09\x0b-\x1f]")  # caracteres de control que algunos PDF meten entre palabras
+ACABA_FRASE = re.compile(r"[.:?!»”)]$")
+CIFRA_Y_GUION = re.compile(r"\d-$")            # «2010-» a final de línea: el guion es del texto
+LETRA_Y_GUION = re.compile(r"[^\W\d]-$")       # «coe-» a final de línea: palabra partida
 
 
 # ---------- Lectores: del bruto al texto ----------
@@ -108,11 +124,196 @@ def leer_html(contenido, documento):
     if "".join(palabras) != "".join(en_una_linea(parrafo) for parrafo in de_fuera).replace(" ", ""):
         sys.exit(f"{quien}: al separar los párrafos que la página no cierra, el texto no sale "
                  "en el orden de la página. Este lector no sirve para ella.")
-    return "\n".join(lineas)
+    return "\n".join(lineas), None  # una página web no tiene páginas que citar
 
 
-# tipo del inventario: (función que lee el bruto, extensión con la que se guarda)
-LECTORES = {"html": (leer_html, "html")}
+def trozos_del_pdf(lector, primera, ultima):
+    """Cada trozo de texto de esas páginas, con su página, su tamaño de letra y su posición."""
+    trozos = []
+    for pagina in range(primera, ultima + 1):
+        def apuntar(texto, cm, tm, fuente, tamano, pagina=pagina):
+            # Dónde empieza el trozo: el origen del texto (tm) llevado a la página por su matriz (cm)
+            x = tm[4] * cm[0] + tm[5] * cm[2] + cm[4]
+            y = tm[4] * cm[1] + tm[5] * cm[3] + cm[5]
+            trozos.append({"pag": pagina, "tam": round(tamano * abs(tm[3]) if tm[3] else tamano, 1),
+                           "x": round(x, 1), "y": round(y, 1), "texto": CONTROL.sub(" ", texto)})
+        lector.pages[pagina - 1].extract_text(visitor_text=apuntar)
+    return trozos
+
+
+def en_lineas(trozos):
+    """Junta los trozos seguidos que están a la misma altura. Devuelve (tamaño del cuerpo,
+    líneas del cuerpo, las demás líneas).
+
+    El cuerpo es el tamaño de letra con más palabras. Lo demás son títulos, notas al pie,
+    recuadros, encabezados y gráficos: no entran en el texto, pero entre ellas se buscan
+    los títulos.
+    """
+    palabras = Counter()
+    for trozo in trozos:
+        palabras[trozo["tam"]] += len(trozo["texto"].split())
+    cuerpo = palabras.most_common(1)[0][0] if palabras else None
+    del_cuerpo, demas = [], []
+    for trozo in trozos:
+        lineas = del_cuerpo if trozo["tam"] == cuerpo else demas
+        ultima = lineas[-1] if lineas else None
+        hay_texto = bool(trozo["texto"].strip())
+        if (ultima and ultima["pag"] == trozo["pag"] and ultima["tam"] == trozo["tam"]
+                and abs(ultima["y"] - trozo["y"]) < 1):
+            if hay_texto:
+                # Un guion que llega solo, al final de la línea, es el de una palabra partida
+                ultima["guion"] = trozo["texto"] == "-"
+            ultima["texto"] += trozo["texto"]
+        elif hay_texto:
+            lineas.append({**trozo, "guion": False})
+    return cuerpo, del_cuerpo, demas
+
+
+def marcadores_de(lector, primera, ultima):
+    """Los títulos del índice interno del PDF que caen en esas páginas: (nivel, título, página)."""
+    def recorrer(nodos, nivel=1):
+        for nodo in nodos:
+            if isinstance(nodo, list):
+                yield from recorrer(nodo, nivel + 1)  # una lista dentro: los hijos del anterior
+            else:
+                pagina = lector.get_destination_page_number(nodo)
+                if pagina is not None:
+                    yield nivel, nodo.title, pagina + 1
+    dentro = [marcador for marcador in recorrer(lector.outline) if primera <= marcador[2] <= ultima]
+    menor = min((nivel for nivel, _, _ in dentro), default=1)
+    return [(nivel - menor + 1, titulo, pagina) for nivel, titulo, pagina in dentro]
+
+
+def sin_espacios(texto):
+    return "".join(texto.split()).upper()
+
+
+def altura_del_titulo(titulo, pagina, demas):
+    """A qué altura de su página está impreso un título (None si no aparece).
+
+    El marcador dice la página, no el punto exacto: se busca la línea que empieza como el
+    título. Se compara en mayúsculas y sin espacios, y basta la primera línea si ocupa varias.
+    """
+    buscado = sin_espacios(titulo)
+    alturas = [linea["y"] for linea in demas
+               if linea["pag"] == pagina
+               and len(sin_espacios(linea["texto"])) >= min(8, len(buscado))
+               and buscado.startswith(sin_espacios(linea["texto"]))]
+    return max(alturas) if alturas else None  # la y crece hacia arriba: la mayor es la primera
+
+
+def leer_pdf(contenido, documento):
+    """Texto de un PDF: el cuerpo de las páginas de su ficha, de corrido y por secciones.
+
+    Devuelve además la página de cada palabra del cuerpo, para poder citarla.
+    """
+    quien = documento["documento_id"]
+    if quien not in PDFS:
+        sys.exit(f"{quien}: no tiene ficha en PDFS. Mira el PDF y apunta qué páginas entran.")
+    primera, ultima = PDFS[quien]["paginas"]
+    try:
+        lector = PdfReader(io.BytesIO(contenido))
+        n_paginas = len(lector.pages)
+    except PyPdfError as error:
+        sys.exit(f"{quien}: el fichero no se puede leer como PDF ({error}).")
+    if not 1 <= primera <= ultima <= n_paginas:
+        sys.exit(f"{quien}: su ficha pide las páginas {primera} a {ultima} y el PDF tiene {n_paginas}.")
+
+    cuerpo, lineas, demas = en_lineas(trozos_del_pdf(lector, primera, ultima))
+    if len(lineas) < 2:
+        sys.exit(f"{quien}: esas páginas no traen texto. Puede que el PDF sea una imagen escaneada.")
+    if lineas != sorted(lineas, key=lambda linea: (linea["pag"], -linea["y"])):
+        sys.exit(f"{quien}: las líneas no vienen de arriba abajo (¿dos columnas?). "
+                 "Este lector no sirve para este PDF.")
+    # Interlineado y margen izquierdo: los valores más repetidos en el propio documento
+    saltos = Counter(round(a["y"] - b["y"], 1) for a, b in zip(lineas, lineas[1:]) if a["pag"] == b["pag"])
+    interlineado = saltos.most_common(1)[0][0]
+    margen = Counter(linea["x"] for linea in lineas).most_common(1)[0][0]
+
+    # Los títulos salen de los marcadores; su sitio en la página, de buscarlos entre las demás líneas
+    marcadores = marcadores_de(lector, primera, ultima)
+    if not marcadores:
+        sys.exit(f"{quien}: el PDF no trae marcadores en esas páginas, y de ellos salen las secciones.")
+    sucesos = [(linea["pag"], linea["y"], None, linea) for linea in lineas]
+    for nivel, titulo, pagina in marcadores:
+        altura = altura_del_titulo(titulo, pagina, demas)
+        if altura is None:
+            sys.exit(f"{quien}: no encuentro en la página {pagina} el título «{titulo}».")
+        iguales = "=" * (nivel + 1)  # nivel 1 → «== Título ==», como en Wikipedia
+        sucesos.append((pagina, altura, f"{iguales} {titulo} {iguales}", None))
+
+    # De líneas a párrafos, en orden de lectura. Cada bloque es un título (texto) o un
+    # párrafo: (sus palabras, la página de cada una).
+    bloques, anterior, unidas = [], None, 0
+    for pagina, _, titulo, linea in sorted(sucesos, key=lambda suceso: (suceso[0], -suceso[1])):
+        if titulo:
+            bloques.append(titulo)
+            anterior = None
+            continue
+        palabras = linea["texto"].split()
+        if anterior is None:
+            nuevo = True  # primera línea tras un título
+        elif anterior["pag"] == pagina:
+            nuevo = anterior["y"] - linea["y"] > SALTO_PARRAFO * interlineado
+        else:
+            # Al cambiar de página no hay salto que medir: abre párrafo si está sangrada
+            # y la línea anterior acababa una frase
+            acaba = not anterior["guion"] and ACABA_FRASE.search(anterior["texto"].rstrip())
+            nuevo = linea["x"] > margen + SANGRIA and bool(acaba)
+        if nuevo:
+            bloques.append((palabras, [pagina] * len(palabras)))
+        else:
+            del_parrafo, sus_paginas = bloques[-1]
+            if CIFRA_Y_GUION.search(del_parrafo[-1]):
+                del_parrafo[-1] += palabras.pop(0)                    # «2010-» + «2013»: con su guion
+                unidas += 1
+            elif anterior["guion"] or LETRA_Y_GUION.search(del_parrafo[-1]):
+                del_parrafo[-1] = del_parrafo[-1][:-1] + palabras.pop(0)  # palabra partida: sin guion
+                unidas += 1
+            del_parrafo += palabras
+            sus_paginas += [pagina] * len(palabras)
+        anterior = linea
+
+    # Contraste: no se pierde ni se inventa ninguna palabra al juntar las líneas
+    parrafos = [bloque for bloque in bloques if not isinstance(bloque, str)]
+    en_las_lineas = sum(len(linea["texto"].split()) for linea in lineas)
+    if sum(len(palabras) for palabras, _ in parrafos) != en_las_lineas - unidas:
+        sys.exit(f"{quien}: las palabras de los párrafos no cuadran con las de las líneas.")
+    print(f"    PDF, páginas {primera}–{ultima}: letra del cuerpo {cuerpo}, {len(lineas)} líneas, "
+          f"{len(parrafos)} párrafos, {unidas} palabras unidas por guion, {len(marcadores)} títulos")
+    texto = "\n".join(bloque if isinstance(bloque, str) else " ".join(bloque[0]) for bloque in bloques)
+    return texto, [pagina for _, sus_paginas in parrafos for pagina in sus_paginas]
+
+
+def poner_paginas(padres, paginas):
+    """Devuelve los padres con la página del fichero en que empiezan y en que acaban.
+
+    `paginas` trae la página de cada palabra del cuerpo, en orden (None si el documento no
+    tiene páginas). Un padre lleva esas palabras y, además, las líneas de título de
+    subsección que pone el troceado: esas no se cuentan.
+    """
+    def con_paginas(padre, inicial, final):  # las páginas, delante del texto
+        return {**{campo: valor for campo, valor in padre.items() if campo != "texto"},
+                "pagina_inicial": inicial, "pagina_final": final, "texto": padre["texto"]}
+    if paginas is None:
+        return [con_paginas(padre, None, None) for padre in padres]
+    cuentas = []
+    for padre in padres:
+        titulos = {subseccion.split(" > ")[-1] for subseccion in padre["subsecciones"]}
+        cuentas.append(sum(len(linea.split()) for linea in padre["texto"].split("\n") if linea not in titulos))
+    if sum(cuentas) != len(paginas):
+        sys.exit(f"«{padres[0]['titulo']}»: los padres suman {sum(cuentas)} palabras de cuerpo y el lector "
+                 f"dio página a {len(paginas)}. No se pueden repartir las páginas.")
+    resultado, hechas = [], 0
+    for padre, cuenta in zip(padres, cuentas):
+        resultado.append(con_paginas(padre, paginas[hechas], paginas[hechas + cuenta - 1]))
+        hechas += cuenta
+    return resultado
+
+
+# tipo del inventario: (función que lee el bruto, extensión con la que se guarda).
+# Cada lector devuelve (texto, página de cada palabra del cuerpo o None).
+LECTORES = {"html": (leer_html, "html"), "pdf": (leer_pdf, "pdf")}
 
 
 # ---------- Corpus ----------
@@ -189,6 +390,8 @@ def procesar(actualizar):
             descargas.guardar_bruto(ruta, descargas.pedir(documento["url"]), BRUTOS)
             time.sleep(PAUSA)
         contenido, apunte = descargas.leer_bruto(ruta, BRUTOS)
+        print(f"  {'descargado' if descargado else 'ya estaba'}: {documento['titulo'][:70]}")
+        texto, paginas = leer(contenido, documento)
         articulo = {
             "documento_id": documento["documento_id"],
             "huella": apunte["sha1"],
@@ -199,19 +402,19 @@ def procesar(actualizar):
             "idioma": documento["idioma"],
             "url": documento["url"],
             "fecha_extraccion": apunte["fecha_descarga"],
-            "texto": leer(contenido, documento),
+            "texto": texto,
         }
         palabras = len(articulo["texto"].split())
         if palabras < MIN_PALABRAS:
             sys.exit(f"{documento['documento_id']}: solo salen {palabras} palabras. El bruto no parece "
                      "el documento; míralo antes de seguir.")
-        print(f"  {'descargado' if descargado else 'ya estaba'}: {documento['titulo'][:70]}")
         sus_padres, sus_hijas = troceado.trocear(articulo, documento["temas"].split("|"), IDENTIDAD)
         for padre in sus_padres:
             if padre["n_seccion"] == 0:
                 # El troceado llama «Introducción» a lo que va antes del primer título (la entradilla
                 # de Wikipedia). Aquí es texto sin título encima: no hay sección que citar.
                 padre["seccion"] = ""
+        sus_padres = poner_paginas(sus_padres, paginas)
         padres += sus_padres
         hijas += sus_hijas
         filas.append(resumir(articulo, apunte, sus_padres, sus_hijas, descargado))
