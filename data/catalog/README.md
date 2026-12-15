@@ -126,15 +126,17 @@ paso 1a. Comprobado desde el Mac el 8 dic 2026:
 documentos.csv ──< corpus.csv      (cada fila elige un documento del inventario)
 ```
 
-Lista los documentos del inventario que se descargan y se procesan. El script
-`src/1_extraer_wikipedia.py` lee de aquí qué artículos tocan: ampliar el corpus es
-añadir filas, sin tocar código. Lee Wikipedia en español y en inglés; los demás tipos de
-documento del inventario todavía no tienen lector.
+Lista los documentos del inventario que se descargan y se procesan: ampliar el corpus es
+añadir filas, sin tocar código. Cada script se queda con los suyos:
+`src/1_extraer_wikipedia.py`, con los artículos de Wikipedia (en español y en inglés), y
+`src/1_extraer_documentos.py`, con los demás. De estos, por ahora solo sabe leer páginas
+web de dos sitios (Office of the Historian y The American Presidency Project); los PDF
+todavía no tienen lector.
 
 | Columna | Qué contiene | Ejemplo |
 |---|---|---|
 | documento_id | Clave de `documentos.csv`; no se repite | wiki_es_33437 |
-| tanda | En qué tanda entró: `1` son los 7 artículos que nombra la guía; `2`, el resto de los seis temas elegidos; `3`, los demás artículos de prioridad 1 de Wikipedia en español; `4`, los de prioridad 1 de Wikipedia en inglés | 1 |
+| tanda | En qué tanda entró: `1` son los 7 artículos que nombra la guía; `2`, el resto de los seis temas elegidos; `3`, los demás artículos de prioridad 1 de Wikipedia en español; `4`, los de prioridad 1 de Wikipedia en inglés; `5`, las páginas web de prioridad 1 que son de dominio público | 1 |
 
 ## Qué es un buen CSV
 
