@@ -89,9 +89,10 @@ def leer_corpus():
     desconocidos = [documento_id for documento_id in elegidos if documento_id not in inventario]
     if desconocidos:
         sys.exit(f"corpus.csv nombra documentos que no están en el inventario: {desconocidos}")
-    documentos = [inventario[documento_id] for documento_id in elegidos]
-    otros = [d["documento_id"] for d in documentos
-             if d["tipo"] != "wikipedia" or d["idioma"] not in troceado.IDIOMAS]
+    # Los documentos que no son de Wikipedia son del paso 1c (1_extraer_documentos.py)
+    documentos = [inventario[documento_id] for documento_id in elegidos
+                  if inventario[documento_id]["tipo"] == "wikipedia"]
+    otros = [d["documento_id"] for d in documentos if d["idioma"] not in troceado.IDIOMAS]
     if otros:
         sys.exit(f"Este paso solo sabe leer Wikipedia en los idiomas {troceado.IDIOMAS}; no puede con: {otros}")
     # El pageid es propio de cada Wikipedia y da nombre al bruto: dos artículos con el
