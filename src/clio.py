@@ -9,6 +9,7 @@ Uso, para ver lo que un modelo devuelve con un padre:
 Del id basta el principio, si no hay otro padre que empiece igual.
 """
 
+import hashlib
 import json
 import re
 import sys
@@ -37,20 +38,36 @@ class RespuestaInvalida(Exception):
     """El modelo ha contestado, pero su respuesta no sirve."""
 
 
+def montar_prompt(padre):
+    return prompts.PROMPT_ORGANIZAR_CHUNK.format(cabecera=prompts.cabecera(padre), texto=padre["texto"])
+
+
+def opciones():
+    return {"temperature": prompts.TEMPERATURA, "seed": SEMILLA, "num_ctx": CONTEXTO, "num_predict": MAX_SALIDA}
+
+
+def huella(padre):
+    """Identifica lo que se le pide al modelo para un padre.
+
+    Cambia si cambian el prompt, el texto del padre, el esquema o las opciones: una
+    respuesta guardada con otra huella ya no vale como «hecha».
+    """
+    pedido = json.dumps([montar_prompt(padre), prompts.ESQUEMA_CHUNK, opciones()], ensure_ascii=False, sort_keys=True)
+    return hashlib.sha1(pedido.encode("utf-8")).hexdigest()[:16]
+
+
 def organizar(padre, modelo=MODELO):
     """Pide al modelo los seis campos de un padre.
 
     Devuelve (datos, tecnica): los seis campos, ya comprobados, y cuánto ha costado.
     Lanza RespuestaInvalida si la respuesta se corta, no es JSON o no cumple el esquema.
     """
-    prompt = prompts.PROMPT_ORGANIZAR_CHUNK.format(cabecera=prompts.cabecera(padre), texto=padre["texto"])
     inicio = time.perf_counter()
     respuesta = ollama.chat(
         model=modelo,
-        messages=[{"role": "user", "content": prompt}],
+        messages=[{"role": "user", "content": montar_prompt(padre)}],
         format=prompts.ESQUEMA_CHUNK,
-        options={"temperature": prompts.TEMPERATURA, "seed": SEMILLA,
-                 "num_ctx": CONTEXTO, "num_predict": MAX_SALIDA},
+        options=opciones(),
         think=False,
         keep_alive=EN_MEMORIA,
     )
