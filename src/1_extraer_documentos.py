@@ -12,6 +12,7 @@ Uso: python src/1_extraer_documentos.py [--actualizar]
 """
 
 import argparse
+import copy
 import csv
 import json
 import sys
@@ -40,6 +41,7 @@ PARA_CITAR = ("titulo", "autor", "url", "huella", "fecha_extraccion")
 SITIOS = {
     "history.state.gov": {"bloque": "div.hsg-main", "titulo": "span.strong"},
     "www.presidency.ucsb.edu": {"bloque": "div.field-docs-content", "titulo": None},
+    "www.g7.utoronto.ca": {"bloque": "div.BodyText", "titulo": "h4"},
 }
 
 
@@ -50,6 +52,20 @@ SITIOS = {
 def en_una_linea(elemento):
     """El texto de un elemento, con el de sus enlaces y cursivas, y un solo espacio entre palabras."""
     return " ".join(elemento.get_text().split())
+
+
+def sin_parrafos_dentro(parrafo):
+    """El párrafo sin los párrafos que lleve dentro: su texto propio.
+
+    Una página que abre <p> y no lo cierra deja cada párrafo dentro del anterior. Si se
+    leyera entero, el texto de los de dentro saldría repetido en todos los de fuera.
+    """
+    if parrafo.find("p") is None:
+        return parrafo             # lo normal: no lleva ninguno dentro
+    propio = copy.copy(parrafo)    # copia suelta: la página no se toca
+    while (dentro := propio.find("p")) is not None:
+        dentro.decompose()
+    return propio
 
 
 def leer_html(contenido, documento):
@@ -72,21 +88,26 @@ def leer_html(contenido, documento):
     for salto in bloque.find_all("br"):
         salto.replace_with(" ")
     parrafos = bloque.find_all("p")
-    # Una página que abre <p> y no lo cierra deja cada párrafo dentro del anterior:
-    # el texto de los de dentro saldría dos veces.
-    if any(parrafo.find("p") for parrafo in parrafos):
-        sys.exit(f"{quien}: hay párrafos dentro de párrafos (la página no los cierra). "
-                 "Este lector repetiría texto: no sirve para esta página.")
-    lineas = []
+    lineas, palabras = [], []
     for parrafo in parrafos:
-        texto = en_una_linea(parrafo)
+        propio = sin_parrafos_dentro(parrafo)
+        texto = en_una_linea(propio)
         if not texto:
             continue
+        palabras += texto.split()
         # Un párrafo cuyo texto entero va dentro de la marca de título es un título de sección
-        marca = parrafo.select_one(sitio["titulo"]) if sitio["titulo"] else None
+        marca = propio.select_one(sitio["titulo"]) if sitio["titulo"] else None
         if marca is not None and en_una_linea(marca) == texto:
             texto = f"== {texto} =="
         lineas.append(texto)
+    # Contraste: lo que sale son las letras de los párrafos de la página, las mismas y en su
+    # orden. Los de fuera (los que no van dentro de otro) ya contienen a todos los demás. Se
+    # compara sin espacios porque «uno<p>dos» son dos párrafos aunque no haya espacio entre ellos.
+    todos = {id(parrafo) for parrafo in parrafos}
+    de_fuera = [parrafo for parrafo in parrafos if not any(id(padre) in todos for padre in parrafo.parents)]
+    if "".join(palabras) != "".join(en_una_linea(parrafo) for parrafo in de_fuera).replace(" ", ""):
+        sys.exit(f"{quien}: al separar los párrafos que la página no cierra, el texto no sale "
+                 "en el orden de la página. Este lector no sirve para ella.")
     return "\n".join(lineas)
 
 
