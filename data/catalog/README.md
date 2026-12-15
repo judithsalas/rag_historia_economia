@@ -137,7 +137,7 @@ corrido, saca las secciones de sus marcadores y apunta las páginas de cada frag
 | Columna | Qué contiene | Ejemplo |
 |---|---|---|
 | documento_id | Clave de `documentos.csv`; no se repite | wiki_es_33437 |
-| tanda | En qué tanda entró: `1` son los 7 artículos que nombra la guía; `2`, el resto de los seis temas elegidos; `3`, los demás artículos de prioridad 1 de Wikipedia en español; `4`, los de prioridad 1 de Wikipedia en inglés; `5`, las páginas web de prioridad 1: nueve de dominio público y el comunicado del Plaza, cuya página lo reproduce con permiso de su editor (su texto se usa para el trabajo y, como todo lo descargado, no se sube al repositorio); `6`, el primer informe en PDF | 1 |
+| tanda | En qué tanda entró: `1` son los 7 artículos que nombra la guía; `2`, el resto de los seis temas elegidos; `3`, los demás artículos de prioridad 1 de Wikipedia en español; `4`, los de prioridad 1 de Wikipedia en inglés; `5`, las páginas web de prioridad 1: nueve de dominio público y el comunicado del Plaza, cuya página lo reproduce con permiso de su editor (su texto se usa para el trabajo y, como todo lo descargado, no se sube al repositorio); `6`, el primer informe en PDF; `7`, los artículos de Wikipedia que tapan huecos de cobertura: 30 que ya estaban en el inventario con prioridad 2 o 3 y 32 añadidos al inventario para eso | 1 |
 
 ## Qué es un buen CSV
 
