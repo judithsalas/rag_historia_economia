@@ -45,6 +45,10 @@ la fuente tiene dato: la deuda del gobierno central no existe para la zona euro 
 el mundo, así que no los lista. El precio del petróleo no es de ningún país y va en
 `WLD`. Añadir un ámbito a una serie es añadirlo aquí, sin tocar código.
 
+En Maddison, `codigo_fuente` es el nombre de la columna en la hoja «Full data» del Excel
+(`gdppc`, `pop`). Sus series salen todas del mismo fichero, que se descarga una sola vez,
+y solo se guardan los años desde 1900, aunque la base tiene estimaciones anteriores.
+
 ## ambitos.csv
 
 | Columna | Qué contiene |
@@ -69,6 +73,13 @@ la URSS no debe contestarse con cifras de Rusia.
 | acceso | Cómo se descargan los datos |
 | licencia | Condiciones de reutilización |
 | cita | Cómo citarla en las respuestas y en la memoria |
+
+La cita de Maddison tiene condiciones. La base se puede citar como un todo, con la cita
+de `fuentes.csv`, salvo en dos casos: si sus datos se enseñan en un gráfico, o si se usan
+menos de 12 países. El catálogo pide exactamente 12, así que la cita general basta
+mientras no se dibuje ningún gráfico con estas series y no se quite ningún país. En
+cualquiera de los dos casos hay que citar además los trabajos originales de cada país,
+que están en las hojas «Sources» y «Maddison original sources» del Excel.
 
 ## observaciones.csv (la genera el script de extracción)
 
