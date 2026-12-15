@@ -4,8 +4,8 @@ Lee qué series tocan en data/catalog/indicadores.csv, guarda cada respuesta tal
 data/raw/series/<fuente>/ y escribe en data/processed/ las observaciones en formato
 largo (una fila por serie, ámbito y periodo) y un informe de cobertura.
 
-Fuentes que ya sabe leer: Banco Mundial (bm) y Maddison Project (maddison). Las demás se
-añaden en FUENTES.
+Fuentes que sabe leer: Banco Mundial (bm), Maddison Project (maddison) y FRED (fred), que
+pide una clave gratuita en FRED_API_KEY. Una fuente nueva se añade en FUENTES.
 
 Uso: python src/1_extraer_series.py [--actualizar]
 """
@@ -24,6 +24,7 @@ import zipfile
 from datetime import datetime, timezone
 from decimal import Decimal
 from pathlib import Path
+from urllib.parse import urlsplit, urlunsplit
 
 import requests
 from dotenv import load_dotenv
@@ -43,6 +44,9 @@ URL_MADDISON = "https://dataverse.nl/api/access/datafile/421302"
 PUBLICADO_MADDISON = "2024-04-26"
 HOJA_MADDISON = "Full data"  # la hoja en formato largo: una fila por país y año
 ANIO_INICIAL = 1900  # el proyecto empieza en 1900; Maddison trae estimaciones desde el año 1
+API_FRED = "https://api.stlouisfed.org/fred/series/observations"
+# FRED fecha cada dato en el primer día de su periodo (1929-01-01): el periodo son sus primeros caracteres.
+RECORTE_FRED = {"anual": 4, "mensual": 7}
 VERSION = "0.1"
 INTENTOS = 4
 PAUSA = 1  # segundos entre descargas, por cortesía con la fuente
@@ -80,7 +84,11 @@ def pedir(url, parametros):
             print(f"  HTTP {respuesta.status_code}: espero {espera} s (intento {intento} de {INTENTOS})")
             time.sleep(espera)
             continue
-        respuesta.raise_for_status()
+        if not respuesta.ok:
+            # No se usa raise_for_status(): su mensaje trae la URL entera, y la de FRED lleva la clave.
+            clave = (parametros or {}).get("api_key")
+            mensaje = respuesta.text[:200]
+            sys.exit(f"HTTP {respuesta.status_code} de {url}: {mensaje.replace(clave, '***') if clave else mensaje}")
         return respuesta
 
 
@@ -91,6 +99,13 @@ def leer_registro():
     return json.loads(REGISTRO.read_text(encoding="utf-8")) if REGISTRO.exists() else {}
 
 
+def sin_clave(url):
+    """La misma URL sin el parámetro api_key: la clave no se escribe en ningún fichero."""
+    partes = urlsplit(url)
+    consulta = "&".join(trozo for trozo in partes.query.split("&") if not trozo.startswith("api_key="))
+    return urlunsplit(partes._replace(query=consulta))
+
+
 def guardar_bruto(ruta, respuesta):
     """Guarda la respuesta byte a byte y la apunta en el registro."""
     ruta.parent.mkdir(parents=True, exist_ok=True)
@@ -99,7 +114,7 @@ def guardar_bruto(ruta, respuesta):
     pedida = respuesta.history[0] if respuesta.history else respuesta
     registro = leer_registro()
     registro[ruta.relative_to(BRUTOS).as_posix()] = {
-        "url": pedida.url,
+        "url": sin_clave(pedida.url),
         "fecha_descarga": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "bytes": len(respuesta.content),
         "sha1": hashlib.sha1(respuesta.content).hexdigest(),
@@ -262,12 +277,71 @@ def filas_maddison(serie, contenido):
     return filas, PUBLICADO_MADDISON
 
 
+# ---------- FRED ----------
+
+def forma_fred(datos, serie):
+    """Errores de forma de una respuesta de FRED; lista vacía si es la esperada."""
+    if not (isinstance(datos, dict) and isinstance(datos.get("observations"), list)):
+        return [f"respuesta inesperada: {json.dumps(datos, default=str, ensure_ascii=False)[:200]}"]
+    if serie["frecuencia"] not in RECORTE_FRED or "|" in serie["ambitos"]:
+        return ["una serie de FRED tiene que ser anual o mensual y de un solo ámbito en el catálogo"]
+    observaciones = datos["observations"]
+    if not observaciones:
+        return ["no trae ninguna observación"]
+    errores = []
+    if datos.get("count") != len(observaciones):
+        errores.append(f"anuncia {datos.get('count')} observaciones y trae {len(observaciones)}")
+    # FRED devuelve todos los periodos del primero al último, tengan dato o no. Si al
+    # recortar las fechas no salen seguidos, la frecuencia de la serie no es la del catálogo.
+    recorte = RECORTE_FRED[serie["frecuencia"]]
+    primero, ultimo = observaciones[0]["date"][:recorte], observaciones[-1]["date"][:recorte]
+    if periodos_entre(primero, ultimo) != len(observaciones):
+        errores.append(f"no es una serie {serie['frecuencia']}: trae {len(observaciones)} fechas y de "
+                       f"{primero} a {ultimo} hay {periodos_entre(primero, ultimo)} periodos")
+    return errores
+
+
+def descargar_fred(serie, ruta):
+    """Pide la serie entera a la API de FRED y guarda la respuesta."""
+    clave = os.environ.get("FRED_API_KEY")
+    if not clave:
+        sys.exit("Falta FRED_API_KEY en el fichero .env (mira .env.example): FRED pide una clave gratuita.")
+    respuesta = pedir(API_FRED, {"series_id": serie["codigo_fuente"], "file_type": "json", "api_key": clave})
+    errores = forma_fred(leer_json(respuesta.content), serie)
+    if clave.encode() in respuesta.content:
+        errores.append("la respuesta repite la clave, y un bruto no puede llevarla")
+    if errores:
+        sys.exit(f"{serie['indicador_id']}: {'; '.join(errores)}. No se ha guardado nada.")
+    guardar_bruto(ruta, respuesta)
+
+
+def filas_fred(serie, contenido):
+    """Convierte un bruto de FRED en observaciones.
+
+    Devuelve las filas y None: esta respuesta de FRED no dice cuándo se actualizó la serie.
+    """
+    datos = leer_json(contenido)
+    errores = forma_fred(datos, serie)
+    if errores:
+        sys.exit(f"{serie['indicador_id']}: {'; '.join(errores)}. Revisa la frecuencia y el ámbito de "
+                 "la serie en el catálogo.")
+    recorte = RECORTE_FRED[serie["frecuencia"]]
+    filas = [
+        {"indicador_id": serie["indicador_id"], "codigo_ambito": serie["ambitos"],
+         "periodo": observacion["date"][:recorte], "valor": observacion["value"]}  # el valor ya llega como texto
+        for observacion in datos["observations"]
+        if observacion["value"] != "."  # FRED escribe un punto donde no hay dato: no lleva fila
+    ]
+    return filas, None
+
+
 # Qué sabe hacer el script con cada fuente: descargar una serie, leerla y cómo se llama su
 # bruto dentro de data/raw/series/<fuente>/. Las series de una fuente que no está aquí
 # quedan pendientes.
 FUENTES = {
     "bm": (descargar_bm, filas_bm, "{codigo_fuente}.json"),
     "maddison": (descargar_maddison, filas_maddison, "mpd2023_web.xlsx"),  # un fichero para todas sus series
+    "fred": (descargar_fred, filas_fred, "{codigo_fuente}.json"),
 }
 
 
@@ -314,22 +388,22 @@ def imprimir_informe(resumen):
 
     El detalle completo, ámbito por ámbito, queda en 01_informe_series.json.
     """
-    print(f"\n  {'serie':24} {'ámbitos':>7}  {'periodo':17} {'datos':>6}")
+    print(f"\n  {'serie':26} {'ámbitos':>7}  {'periodo':17} {'datos':>6}")
     for fila in resumen:
         tramos = {ambito: tramo for ambito, tramo in fila["cobertura"].items() if tramo}
         if not tramos:
-            print(f"  {fila['indicador_id']:24} {0:>7}  {'sin datos':17} {0:>6}")
+            print(f"  {fila['indicador_id']:26} {0:>7}  {'sin datos':17} {0:>6}")
             continue
         desde = min(tramo["desde"] for tramo in tramos.values())
         hasta = max(tramo["hasta"] for tramo in tramos.values())
-        print(f"  {fila['indicador_id']:24} {len(tramos):>7}  {desde + '–' + hasta:17} {fila['observaciones']:>6}")
+        print(f"  {fila['indicador_id']:26} {len(tramos):>7}  {desde + '–' + hasta:17} {fila['observaciones']:>6}")
         menos = [f"{ambito} {tramo['desde']}" + (f"–{tramo['hasta']}" if tramo["hasta"] != tramo["desde"] else "")
                  for ambito, tramo in tramos.items() if (tramo["desde"], tramo["hasta"]) != (desde, hasta)]
         if menos:
             print(textwrap.fill("; ".join(menos), width=96, initial_indent="      cubren menos: ",
                                 subsequent_indent="      "))
     total = sum(fila["observaciones"] for fila in resumen)
-    print(f"  {'TOTAL':24} {'':>7}  {'':17} {total:>6}")
+    print(f"  {'TOTAL':26} {'':>7}  {'':17} {total:>6}")
 
     print("\nAvisos (no son errores; conviene mirarlos):")
     hay = False
@@ -385,8 +459,9 @@ def procesar(actualizar):
         sus_filas, actualizado = leer_serie(serie, contenido)
         for fila in sus_filas:
             fila["fecha_extraccion"] = apunte["fecha_descarga"][:10]
+        cuando = f"; la fuente actualizó sus datos el {actualizado}" if actualizado else ""
         print(f"  {'descargado' if descargado else 'ya estaba'}: {serie['indicador_id']} "
-              f"({len(sus_filas)} observaciones; la fuente actualizó sus datos el {actualizado})")
+              f"({len(sus_filas)} observaciones{cuando})")
         filas += sus_filas
         resumen.append(resumir(serie, sus_filas, apunte, actualizado, descargado))
 
