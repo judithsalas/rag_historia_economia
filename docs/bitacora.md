@@ -483,3 +483,43 @@ acaba (`pagina_inicial` y `pagina_final`; vacías en las páginas web).
   líneas no vienen de arriba abajo (dos columnas), si no hay marcadores o si un título
   no aparece en su página, el script se para: mejor no leer que entregar texto
   desordenado.
+
+## Cobertura medida y corpus de 2.950 padres (15 dic 2026)
+
+Resultado: el corpus de texto pasa de 1.915 a 2.950 padres (1.921 en español y 1.029 en
+inglés), con 14.810 hijas y 843.798 palabras. Entran 62 artículos de Wikipedia (tanda 7):
+30 que ya estaban en el inventario y 32 nuevos. De una lista de 143 sucesos principales,
+los que tienen documento propio pasan de 85 a 122, y los que no lo tenían y aparecían en
+menos de 10 padres, de 37 a 1.
+
+- **Una preocupación se convierte en un número con una lista de control.** «Que no haya
+  huecos» no se puede comprobar; «cuántos de estos 143 sucesos tienen texto» sí. La
+  lista está en el README del inventario, para poder discutirla y repetir la cuenta.
+- **Tener un documento en el inventario no es tener su texto.** La auditoría del 7 de
+  diciembre daba 42 de 42 hitos con documento. Midiendo sobre el texto descargado había
+  6 sucesos sin una sola mención (Revolución verde, ampliación de la UE de 2004, Brexit,
+  rescate bancario de EE. UU. de 2008, ERTE y microcréditos) y 10 con una o dos.
+- **Más texto no es más cobertura.** Los 113 artículos del inventario sin descargar eran
+  unos 2.190 padres, pero solo 30 tocaban un suceso flojo o un tema flojo. Los otros 83
+  son casi todos la versión en otro idioma de algo ya cubierto. Se eligió por huecos, no
+  por volumen: 62 artículos y 1.035 padres.
+- **Los dos temas más flojos estaban a la vista.** La pandemia tenía 13 padres y la
+  economía de la Segunda Guerra Mundial, 22. Ahora tienen 169 y 192. El más flojo pasa a
+  ser la inflación de 2021-2023: 42 padres, todos en inglés.
+- **«No existe» pide más de una búsqueda.** El inventario daba por inexistentes en
+  español tres artículos que sí están, con otro título: «Ley Hawley-Smoot», «Crisis de
+  la deuda soberana en Grecia» e «Impacto socioeconómico de la pandemia de COVID-19».
+- **El tamaño predice el conjunto, no cada artículo.** Lo ya descargado da 324 padres
+  por MB de wikitexto en español y 220 en inglés. Con esa razón se estimaron 1.120
+  padres y salieron 1.035 (un 8 % menos). Pero «Zona económica especial», con 27 kB, da
+  un solo padre: casi todo son listas y tablas que el texto plano no trae.
+- **Un patrón acierta de más y de menos.** «troika» encontraba «Perestroika», «New
+  Economic Policy» encontraba un discurso de Nixon y «crisis rusa» no reconocía el
+  título «Crisis financiera en Rusia de 1998». Cada resultado se leyó antes de darlo
+  por bueno.
+- **Cada artículo nuevo se comprueba antes de entrar.** De los 32 se pidió a la API que
+  existieran, que no fueran desambiguaciones, su `pageid`, su revisión y su tamaño, y
+  que el `pageid` no coincidiera con ninguno del corpus (el bruto se llama por él).
+- **Lo que sigue sin cubrir se sabe y se dice.** Siempre habrá preguntas sin texto: por
+  eso el sistema se abstiene y las preguntas de control tienen que incluir algunas que
+  deban acabar así. Y las cifras anteriores a 1960 siguen siendo pocas.
