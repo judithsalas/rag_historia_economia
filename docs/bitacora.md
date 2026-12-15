@@ -299,3 +299,34 @@ dan 506 padres (de 9 a 400 palabras, mediana 307,5; 143.117 palabras) y 2.498 hi
 - **Probar en una copia y comparar.** La ampliación se ejecutó antes en una copia del
   proyecto. El resultado real coincide con el de la copia en todo salvo en la fecha de
   extracción, y repetir sin red da los mismos ficheros byte a byte.
+
+## Corpus ampliado a 85 artículos (15 dic 2026)
+
+Resultado: con las 54 filas de la tanda 3, el corpus es toda la prioridad 1 de Wikipedia
+en español: 85 artículos, 1.168 padres (de 9 a 400 palabras, mediana 304; 325.859
+palabras) y 5.719 hijas, con 6.887 ids distintos. Hay texto de 24 de los 25 temas.
+
+- **Preparar no es entrenar.** Entrenar es cambiar los pesos de un modelo. Aquí ningún
+  modelo cambia: el de lenguaje lee cada padre una vez y el de embeddings convierte
+  texto en vectores. Lo que crece con el corpus es el tiempo de esa lectura: a unos 9 s
+  por padre con el modelo de prueba, cerca de 3 horas para 1.168.
+- **La estimación sirve para decidir; la cifra buena es la medida.** Por el tamaño en
+  bytes se estimaron 1.130 padres para los 85 artículos. Antes de descartar nada
+  salieron 1.173, un 3,8 % más.
+- **Cada tanda trae títulos de sección nuevos.** Los 54 artículos tienen 199 títulos de
+  nivel 2 distintos. Cuatro son listas de títulos o de enlaces («Publicaciones»,
+  «Obra», «Bibliografía adicional» y «Enlaces externos y fuentes») y se descartan con
+  el criterio ya decidido: salen 5 padres y 618 palabras. Las listas de países
+  miembros o de instituciones se quedan, porque son contenido.
+- **Descartar una sección no mueve las demás.** El número de sección cuenta todas las
+  secciones principales, también las descartadas: al quitar esos 5 padres no cambió
+  ningún otro id, y los 506 padres anteriores siguen idénticos.
+- **Un fallo de red no puede costar lo ya descargado.** En la prueba, tras 52 descargas
+  el equipo no resolvió el nombre del servidor y el script acabó con un error de
+  conexión: solo reintenta cuando el servidor responde 429 o 503. No se perdió nada,
+  porque cada artículo se guarda al llegar; al relanzar bajó los 2 que faltaban.
+  Pendiente: reintentar también ante fallos de conexión.
+- **La prioridad 1 no es solo Wikipedia en español.** Quedan 35 artículos de Wikipedia
+  en inglés y 33 documentos institucionales (Banco Mundial, Banco de España, FMI, OMC,
+  BIS…). La guía pide informes institucionales y extraer el texto por página, y hoy
+  todo el texto del corpus viene de Wikipedia: hace falta un lector nuevo.
