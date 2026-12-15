@@ -265,3 +265,37 @@ Resultado: 22 series de tres fuentes dan 16.839 observaciones (7.440 del Banco M
 - **Cifras para comprobar más adelante.** PIB per cápita de EE. UU. (Maddison): 11.954 en
   1929 y 8.048 en 1933, un −32,7 %. Dow Jones: 362,35 en septiembre de 1929 y 46,85 en
   junio de 1932, un −87,1 %. Crecimiento del PIB de España en 2009: −3,77 %.
+
+## Corpus ampliado a 31 artículos (15 dic 2026)
+
+Resultado: con las 24 filas de la tanda 2 en `data/catalog/corpus.csv`, los 31 artículos
+dan 506 padres (de 9 a 400 palabras, mediana 307,5; 143.117 palabras) y 2.498 hijas, con
+3.004 ids distintos. No ha cambiado ninguna línea de código.
+
+- **El tamaño del corpus se paga al preparar, no al preguntar.** Descargar, trocear,
+  organizar con el modelo y vectorizar se hace una vez. Cada pregunta solo vectoriza la
+  pregunta, busca entre unos miles de vectores y hace una llamada al modelo con los
+  mismos 4 fragmentos, haya 7 artículos o 85.
+- **Medir antes de decidir cuánto ampliar.** El inventario tiene 85 artículos de
+  Wikipedia en español de prioridad 1. Su tamaño (`prop=info`, campo `length`) es de
+  3,6 MB, frente a los 1,6 MB de los 31: con la misma razón de padres por megabyte
+  serían unos 1.130 padres. Es una estimación; los 506 de los 31 estaban medidos.
+- **Elegir con un criterio escrito.** Las 24 filas salen de filtrar el inventario
+  (español, prioridad 1, seis temas), no de una lista hecha a mano. Como un artículo
+  puede llevar varios temas, los 31 tocan 13 de los 25: entran, por ejemplo, tres de
+  economía española a través de la crisis de 2008 y de la pandemia.
+- **Ampliar no toca lo que había.** Los 128 padres y las 632 hijas de la primera tanda
+  siguen siendo los primeros y son idénticos campo a campo: el id depende de la página,
+  la revisión y la posición, no de qué más hay en el corpus. Los pasos siguientes
+  pueden procesar solo lo nuevo.
+- **Los casos raros aparecen al crecer.** Con 7 artículos ningún padre bajaba de 100
+  palabras; con 31 hay 20, y 7 no llegan a 50. El más corto tiene 9: «Fueron
+  presidentes de la Alta Autoridad de la CECA:», el arranque de una lista que no llega
+  en el texto plano. Se quedan, por la regla ya decidida, y sirven para ver si el
+  modelo deja campos vacíos o inventa.
+- **Wikipedia se mueve.** En una semana, 3 de los 24 artículos nuevos tenían una
+  revisión posterior a la comprobada en el inventario. No es un error: el bruto
+  guardado fija la revisión que se cita, y el informe avisa de la diferencia.
+- **Probar en una copia y comparar.** La ampliación se ejecutó antes en una copia del
+  proyecto. El resultado real coincide con el de la copia en todo salvo en la fecha de
+  extracción, y repetir sin red da los mismos ficheros byte a byte.
