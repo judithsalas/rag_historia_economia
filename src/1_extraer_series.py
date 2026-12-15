@@ -4,25 +4,30 @@ Lee qué series tocan en data/catalog/indicadores.csv, guarda cada respuesta tal
 data/raw/series/<fuente>/ y escribe en data/processed/ las observaciones en formato
 largo (una fila por serie, ámbito y periodo) y un informe de cobertura.
 
-Fuentes que ya sabe leer: Banco Mundial (bm). Las demás se añaden en FUENTES.
+Fuentes que ya sabe leer: Banco Mundial (bm) y Maddison Project (maddison). Las demás se
+añaden en FUENTES.
 
 Uso: python src/1_extraer_series.py [--actualizar]
 """
 
 import argparse
 import csv
+import functools
 import hashlib
+import io
 import json
 import os
 import sys
 import textwrap
 import time
+import zipfile
 from datetime import datetime, timezone
 from decimal import Decimal
 from pathlib import Path
 
 import requests
 from dotenv import load_dotenv
+from openpyxl import load_workbook
 
 from validar_catalogo import COLUMNAS, comprobar_observaciones
 
@@ -33,6 +38,11 @@ PROCESADOS = RAIZ / "data" / "processed"
 REGISTRO = BRUTOS / "descargas.json"
 API_BM = "https://api.worldbank.org/v2"
 POR_PAGINA = 5000  # una serie anual desde 1960 con 14 ámbitos son 924 observaciones: cabe en una página
+# Maddison Project Database 2023: el Excel completo, versión 1.0 en Dataverse (DOI 10.34894/INZBF2).
+URL_MADDISON = "https://dataverse.nl/api/access/datafile/421302"
+PUBLICADO_MADDISON = "2024-04-26"
+HOJA_MADDISON = "Full data"  # la hoja en formato largo: una fila por país y año
+ANIO_INICIAL = 1900  # el proyecto empieza en 1900; Maddison trae estimaciones desde el año 1
 VERSION = "0.1"
 INTENTOS = 4
 PAUSA = 1  # segundos entre descargas, por cortesía con la fuente
@@ -85,9 +95,11 @@ def guardar_bruto(ruta, respuesta):
     """Guarda la respuesta byte a byte y la apunta en el registro."""
     ruta.parent.mkdir(parents=True, exist_ok=True)
     ruta.write_bytes(respuesta.content)
+    # Si el servidor redirige a una dirección temporal, se apunta la que se pidió.
+    pedida = respuesta.history[0] if respuesta.history else respuesta
     registro = leer_registro()
     registro[ruta.relative_to(BRUTOS).as_posix()] = {
-        "url": respuesta.url,
+        "url": pedida.url,
         "fecha_descarga": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "bytes": len(respuesta.content),
         "sha1": hashlib.sha1(respuesta.content).hexdigest(),
@@ -128,6 +140,8 @@ def leer_json(contenido):
 
 def numero_a_texto(valor):
     """El número con las cifras de la fuente, sin notación científica."""
+    if isinstance(valor, float):  # así llegan los números de un Excel
+        valor = Decimal(repr(valor))  # repr da las cifras justas que identifican ese float
     return format(valor, "f") if isinstance(valor, Decimal) else str(valor)
 
 
@@ -187,10 +201,73 @@ def filas_bm(serie, contenido):
     return filas, metadatos["lastupdated"]
 
 
-# Qué sabe hacer el script con cada fuente: descargar una serie, leerla y con qué extensión
-# se guarda su bruto. Las series de una fuente que no está aquí quedan pendientes.
+# ---------- Maddison ----------
+
+@functools.lru_cache(maxsize=1)  # todas las series de Maddison salen del mismo fichero: se lee una vez
+def leer_maddison(contenido):
+    """Cabecera y filas de la hoja de datos del Excel; un texto si no es el fichero esperado."""
+    try:
+        libro = load_workbook(io.BytesIO(contenido), read_only=True, data_only=True)
+    except zipfile.BadZipFile:  # un .xlsx es un zip; una página de error no lo es
+        return f"no es un fichero Excel: empieza por {contenido[:60]!r}"
+    if HOJA_MADDISON not in libro.sheetnames:
+        return f"no tiene la hoja «{HOJA_MADDISON}», sino {libro.sheetnames}"
+    filas = libro[HOJA_MADDISON].iter_rows(values_only=True)
+    return next(filas), list(filas)
+
+
+def forma_maddison(datos, serie):
+    """Errores de forma del Excel de Maddison; lista vacía si es el esperado."""
+    if isinstance(datos, str):
+        return [datos]
+    cabecera, filas = datos
+    faltan = {"countrycode", "year", serie["codigo_fuente"]} - set(cabecera)
+    if faltan:
+        return [f"a la hoja «{HOJA_MADDISON}» le faltan las columnas {sorted(faltan)}"]
+    paises = {fila[cabecera.index("countrycode")] for fila in filas}
+    sin_pais = set(serie["ambitos"].split("|")) - paises
+    return [f"no trae los ámbitos {sorted(sin_pais)} que pide el catálogo"] if sin_pais else []
+
+
+def descargar_maddison(serie, ruta):
+    """Descarga el Excel completo: Maddison no sirve las series por separado."""
+    respuesta = pedir(URL_MADDISON, None)
+    errores = forma_maddison(leer_maddison(respuesta.content), serie)
+    if errores:
+        sys.exit(f"{serie['indicador_id']}: {'; '.join(errores)}. No se ha guardado nada.")
+    guardar_bruto(ruta, respuesta)
+
+
+def filas_maddison(serie, contenido):
+    """Convierte la columna de la serie en observaciones, desde ANIO_INICIAL.
+
+    Devuelve las filas y la fecha en la que se publicó esta versión de la base.
+    """
+    datos = leer_maddison(contenido)
+    errores = forma_maddison(datos, serie)
+    if errores:
+        sys.exit(f"{serie['indicador_id']}: {'; '.join(errores)}. Revisa el codigo_fuente y los "
+                 "ámbitos de la serie en el catálogo.")
+    cabecera, registros = datos
+    pais, anio, columna = (cabecera.index(nombre) for nombre in ("countrycode", "year", serie["codigo_fuente"]))
+    orden = serie["ambitos"].split("|")
+    filas = [
+        {"indicador_id": serie["indicador_id"], "codigo_ambito": registro[pais],
+         "periodo": str(int(registro[anio])), "valor": numero_a_texto(registro[columna])}
+        for registro in registros
+        if registro[pais] in orden and registro[anio] >= ANIO_INICIAL
+        and registro[columna] is not None  # una celda vacía es un dato que no existe: no lleva fila
+    ]
+    filas.sort(key=lambda fila: (orden.index(fila["codigo_ambito"]), fila["periodo"]))
+    return filas, PUBLICADO_MADDISON
+
+
+# Qué sabe hacer el script con cada fuente: descargar una serie, leerla y cómo se llama su
+# bruto dentro de data/raw/series/<fuente>/. Las series de una fuente que no está aquí
+# quedan pendientes.
 FUENTES = {
-    "bm": (descargar_bm, filas_bm, "json"),
+    "bm": (descargar_bm, filas_bm, "{codigo_fuente}.json"),
+    "maddison": (descargar_maddison, filas_maddison, "mpd2023_web.xlsx"),  # un fichero para todas sus series
 }
 
 
@@ -290,18 +367,20 @@ def escribir_json(nombre, datos):
 def procesar(actualizar):
     series = leer_csv("indicadores.csv")
     print(f"Paso 1b: {len(series)} series en data/catalog/indicadores.csv")
-    filas, resumen, pendientes = [], [], []
+    filas, resumen, pendientes, descargados = [], [], [], set()
     for serie in series:
         if serie["fuente_id"] not in FUENTES:
             pendientes.append(serie["indicador_id"])
             print(f"  pendiente: {serie['indicador_id']} (la fuente «{serie['fuente_id']}» aún no se sabe leer)")
             continue
-        descargar_serie, leer_serie, extension = FUENTES[serie["fuente_id"]]
-        ruta = BRUTOS / serie["fuente_id"] / f"{serie['codigo_fuente']}.{extension}"
-        descargado = actualizar or leer_bruto(ruta) is None
-        if descargado:
+        descargar_serie, leer_serie, nombre_bruto = FUENTES[serie["fuente_id"]]
+        ruta = BRUTOS / serie["fuente_id"] / nombre_bruto.format(**serie)
+        # Un bruto que comparten varias series se descarga una sola vez por ejecución.
+        if ruta not in descargados and (actualizar or leer_bruto(ruta) is None):
             descargar_serie(serie, ruta)
+            descargados.add(ruta)
             time.sleep(PAUSA)
+        descargado = ruta in descargados
         contenido, apunte = leer_bruto(ruta)
         sus_filas, actualizado = leer_serie(serie, contenido)
         for fila in sus_filas:
