@@ -19,6 +19,9 @@ SECCIONES_DESCARTADAS = {
     "Bibliografía complementaria", "Bibliografía recomendada", "Obras",
     # Añadidas tras revisar los 54 artículos de la tanda 3, con el mismo criterio.
     "Publicaciones", "Obra", "Bibliografía adicional", "Enlaces externos y fuentes",
+    # Wikipedia en inglés: revisados los 35 artículos de la tanda 4, con el mismo criterio.
+    "See also", "References", "External links", "Further reading", "Notes", "Footnotes",
+    "Bibliography", "Sources", "Citations", "Notes and references", "Notes and References",
 }
 
 PERSONALIDAD = """Eres Clío, archivista e historiadora económica de la universidad.
