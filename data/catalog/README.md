@@ -128,12 +128,13 @@ documentos.csv ──< corpus.csv      (cada fila elige un documento del inventa
 
 Lista los documentos del inventario que se descargan y se procesan. El script
 `src/1_extraer_wikipedia.py` lee de aquí qué artículos tocan: ampliar el corpus es
-añadir filas, sin tocar código.
+añadir filas, sin tocar código. Lee Wikipedia en español y en inglés; los demás tipos de
+documento del inventario todavía no tienen lector.
 
 | Columna | Qué contiene | Ejemplo |
 |---|---|---|
 | documento_id | Clave de `documentos.csv`; no se repite | wiki_es_33437 |
-| tanda | En qué tanda entró: `1` son los 7 artículos que nombra la guía; `2`, el resto de los seis temas elegidos; `3`, los demás artículos de prioridad 1 de Wikipedia en español | 1 |
+| tanda | En qué tanda entró: `1` son los 7 artículos que nombra la guía; `2`, el resto de los seis temas elegidos; `3`, los demás artículos de prioridad 1 de Wikipedia en español; `4`, los de prioridad 1 de Wikipedia en inglés | 1 |
 
 ## Qué es un buen CSV
 
