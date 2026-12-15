@@ -49,6 +49,13 @@ En Maddison, `codigo_fuente` es el nombre de la columna en la hoja «Full data»
 (`gdppc`, `pop`). Sus series salen todas del mismo fichero, que se descarga una sola vez,
 y solo se guardan los años desde 1900, aunque la base tiene estimaciones anteriores.
 
+En FRED, `codigo_fuente` es el identificador de la serie (`UNRATE`, `CPIAUCNS`) y cada
+serie tiene un solo ámbito. La descarga pide una clave gratuita, que va en `FRED_API_KEY`
+del fichero `.env` y no se escribe en ningún otro sitio. FRED pone un punto donde no
+tiene dato (el paro y el IPC de octubre de 2025): ese periodo no lleva fila. Los títulos,
+unidades y ajustes estacionales de sus diez series se contrastaron con los metadatos de
+FRED el 15 dic 2026.
+
 ## ambitos.csv
 
 | Columna | Qué contiene |
