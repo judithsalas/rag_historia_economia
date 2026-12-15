@@ -133,7 +133,7 @@ añadir filas, sin tocar código.
 | Columna | Qué contiene | Ejemplo |
 |---|---|---|
 | documento_id | Clave de `documentos.csv`; no se repite | wiki_es_33437 |
-| tanda | En qué tanda entró: `1` son los 7 artículos que nombra la guía; `2`, el resto de la selección | 1 |
+| tanda | En qué tanda entró: `1` son los 7 artículos que nombra la guía; `2`, el resto de los seis temas elegidos; `3`, los demás artículos de prioridad 1 de Wikipedia en español | 1 |
 
 ## Qué es un buen CSV
 

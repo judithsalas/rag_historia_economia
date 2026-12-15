@@ -45,7 +45,7 @@ VALORES_PERMITIDOS = {
         "idioma": {"es", "en"},
         "prioridad": {"1", "2", "3"},
     },
-    "corpus.csv": {"tanda": {"1", "2"}},
+    "corpus.csv": {"tanda": {"1", "2", "3"}},
 }
 # pageid y revid_verificado solo se rellenan en Wikipedia: eso se comprueba en validar().
 OPCIONALES = {"notas", "pageid", "revid_verificado"}
