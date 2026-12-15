@@ -8,3 +8,4 @@ openpyxl
 mlflow
 python-dotenv
 beautifulsoup4
+jsonschema
