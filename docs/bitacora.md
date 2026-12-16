@@ -1369,3 +1369,60 @@ pulsar.
   tipos, abstención con sus cuatro documentos descartados y vista de móvil.
 - **Falta:** registro de consultas con lo que se envía al modelo, exportación a Excel de las
   cinco últimas respuestas y versión publicada.
+
+## Paso 5: registro de consultas y exportación a Excel (16 dic 2026)
+
+El enunciado dice que en la demostración se preguntará «de dónde salen las evidencias, qué se
+envía al LLM» y que se observarán la recuperación, la latencia y la abstención; y pide
+registrar las cinco respuestas con sus referencias, o con la indicación de evidencia
+insuficiente, en una plantilla de Excel. Hasta aquí todo eso existía mientras se respondía y
+después se perdía.
+
+- **Qué se perdía.** `pedir` devolvía solo el texto del modelo y `redactar` montaba el prompt
+  dentro: ni el prompt ni los tokens salían de ahí. Ahora las dos funciones rellenan una
+  «traza» (un diccionario que reciben) y `responder` la devuelve en `llamada`: el prompt
+  exacto, el texto crudo del modelo (antes de quitarle nada), los segundos de la llamada, los
+  tokens de entrada y de salida y si se sirvió en modo rápido. Si no se llama a ningún modelo
+  (una cifra, o una abstención porque ningún documento llega al mínimo), `llamada` es `None`.
+  De una respuesta que no vale queda el prompt, sin texto crudo.
+- **El registro** (`src/registro.py`): `logs/consultas.jsonl`, una línea JSON por pregunta
+  respondida, al que solo se añade. Cada línea lleva la fecha, la pregunta, el camino, el
+  modelo, la respuesta completa, si es abstención y por qué, los segundos, lo que las reglas
+  entendieron, los documentos recuperados (con su similitud, si se pasaron al modelo y si se
+  citaron) y la llamada al modelo con su coste. El texto de las evidencias no se repite: va
+  entero dentro del prompt. Apuntan la aplicación web y la terminal. Una línea ocupa unos
+  14 KB cuando hay llamada al modelo.
+- **Por qué un fichero de líneas** y no una base de datos: se escribe con una sola operación
+  (dos procesos no se mezclan), se lee con cualquier editor y no hay nada que mantener. Es el
+  mismo formato de las respuestas del paso 2. No va a git: lleva texto de los documentos y lo
+  que se ha preguntado.
+- **El coste** se calcula al apuntar: tokens de entrada y de salida por su precio, y por dos
+  si la llamada se sirvió en modo rápido. Si el modo rápido llega a su límite y la llamada se
+  repite a velocidad normal, se apunta como normal. De un modelo local no hay coste.
+- **Si el registro falla** (disco lleno, carpeta protegida), la respuesta se entrega igual y
+  la página lo dice debajo: sin apunte, esa respuesta no saldrá en la hoja de cálculo.
+- **La hoja de cálculo** sale del registro, no de la pantalla: si la página se recarga en mitad
+  de la demostración no se pierde nada. «Exportar a Excel» (en la cabecera, cuando hay alguna
+  respuesta) descarga las cinco últimas; desde la terminal, `python src/registro.py --excel`.
+  Tiene dos hojas: «Respuestas» (una fila por pregunta: respuesta, referencias en su columna,
+  «Evidencia insuficiente» sí o no, motivo, tipo, modelo y segundos) y «Evidencias» (una fila
+  por documento recuperado: similitud, si se pasó al modelo y si se citó). La plantilla
+  oficial todavía no está: de esta hoja se copia a ella.
+- **Un texto no se escribe nunca como fórmula.** La biblioteca convierte en fórmula cualquier
+  texto que empiece por «=», y la pregunta la escribe quien usa la aplicación. Cada celda de
+  texto se marca como texto y se le quitan los caracteres de control, que la hoja no admite.
+- **Lo que se envió al modelo se ve en la página.** Dentro de «Cómo se ha respondido» hay un
+  apartado plegado con el prompt tal como salió (instrucciones, evidencias y pregunta) y los
+  tokens que ocupó. Cuando no se llamó a ningún modelo, lo dice.
+- **Pruebas.** 12 nuevas del registro y de la hoja (`tests/prueba_registro.py`), 5 más en las
+  del servidor (21) y 5 más en las de la consulta (91). Escriben en una carpeta temporal: el
+  registro de verdad no se toca. Detectan diez roturas hechas a propósito (reescribir el
+  registro en vez de añadir, exportar las cinco primeras, escribir una fórmula, no apuntar,
+  guardar el texto ya comprobado en lugar del crudo, olvidar el recargo del modo rápido…).
+  En el navegador: una cifra (sin modelo, lo dice), una explicación con el modelo local en
+  15,8 s con su prompt de 1.829 tokens a la vista, la descarga (7.826 bytes, tipo de hoja de
+  cálculo) y la cabecera en móvil.
+- **Límites.** Una tabla de cifras va en su celda como texto alineado con espacios, que en
+  Excel no queda en columnas. Las peticiones que no llegan a responderse (pregunta vacía,
+  fallo del servicio) no se apuntan. El registro crece sin límite: para empezar de cero se
+  borra o se renombra el fichero.

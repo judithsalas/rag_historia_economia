@@ -39,6 +39,7 @@ rag_historia_economia/
 │   ├── 4_consultar.py      Pregunta al sistema desde la terminal
 │   ├── 5_servir.py         Servidor local de la aplicación web: sirve la página y responde sus preguntas
 │   ├── consulta.py         Decide el camino de cada pregunta, busca, redacta con citas y escribe las referencias
+│   ├── registro.py         Registro de consultas (qué se recuperó, qué se envió al modelo, cuánto tardó) y su hoja de Excel
 │   ├── series.py           Consulta exacta de un valor y cálculos (variación, acumulado, caída) sin modelo de lenguaje
 │   ├── clio.py             Llamada al modelo (Ollama o API de Claude), comprobaciones e indicadores
 │   ├── muestra_clio.py     Elige la muestra fija de 60 padres para comparar modelos
@@ -60,7 +61,9 @@ rag_historia_economia/
 │   └── fuentes/            Tipografías de la página, con su licencia
 ├── tests/
 │   ├── prueba_consulta.py      Pruebas de la consulta que no llaman a ningún modelo de lenguaje
-│   └── prueba_servidor.py      Pruebas del servidor local, sin modelo de lenguaje y sin navegador
+│   ├── prueba_servidor.py      Pruebas del servidor local, sin modelo de lenguaje y sin navegador
+│   └── prueba_registro.py      Pruebas del registro de consultas y de su hoja de Excel
+├── logs/                   Registro de consultas (`consultas.jsonl`). Se genera, no va a git
 └── mlruns/                 Métricas de MLflow (paso 6). Se genera, no va a git
 ```
 
@@ -112,7 +115,10 @@ python src/4_consultar.py "¿Cuál fue la inflación de España en 2022?" --depu
 python src/4_consultar.py             # sin pregunta: las va pidiendo
 python src/5_servir.py                # aplicación web: después, abrir http://localhost:8000 en el navegador
 python tests/prueba_consulta.py       # pruebas de la consulta, sin modelo de lenguaje (unos segundos)
+python src/registro.py                # las últimas consultas del registro, una por línea
+python src/registro.py --excel        # escribe logs/respuestas.xlsx con las cinco últimas respuestas
 python tests/prueba_servidor.py       # pruebas del servidor local, sin modelo de lenguaje (unos segundos)
+python tests/prueba_registro.py       # pruebas del registro y de la hoja de Excel (unos segundos)
 ```
 
 La aplicación web es un chat: se escribe la pregunta y, mientras llega la respuesta, la página
@@ -122,7 +128,14 @@ con el mismo código que la terminal. El texto se enseña cuando está entero y 
 letra a letra: antes hay que quitar lo que no lleve cita. Cada cita [n] se puede pulsar: abre
 el texto que recibió el modelo, con el fragmento por el que se encontró marcado. Las cifras
 de una evolución van en una tabla, y «Cómo se ha respondido» lista los documentos
-recuperados con su similitud. Las tipografías de `web/fuentes/`
+recuperados con su similitud y enseña, plegado, el texto exacto que se envió al modelo.
+
+Cada pregunta respondida, desde la página o desde la terminal, deja una línea en
+`logs/consultas.jsonl`: lo que se entendió de la pregunta, los documentos recuperados, el
+prompt enviado, lo que devolvió el modelo, la respuesta final, los segundos y, si se usó la
+API, los tokens y el coste. «Exportar a Excel» descarga las cinco últimas respuestas con sus
+referencias, o con la indicación de evidencia insuficiente, y una segunda hoja con los
+documentos recuperados para cada una. Las tipografías de `web/fuentes/`
 (Libre Franklin y Old Standard TT) son libres, con la licencia SIL Open Font License 1.1 que va
 en esa carpeta.
 
