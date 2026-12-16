@@ -62,7 +62,8 @@ y cómo se hace. Se amplía al terminar cada paso.
 - Si `ollama` da «command not found», la app no está instalada, no se ha abierto o el
   comando no está en el PATH (`/Applications/Ollama.app/Contents/Resources`).
 - En zsh, pegar comandos con comentarios `#` puede dar errores raros.
-- `ANTHROPIC_API_KEY` como variable global hace que Claude Code cobre uso de API.
+- `ANTHROPIC_API_KEY` como variable global hace que cualquier herramienta que la lea gaste
+  de esa clave sin avisar: la del proyecto va en `.env` y con otro nombre (`API_CLAUDE`).
 - El puerto 5000 lo usa AirPlay: `mlflow ui --port 5001`.
 
 ## Inventario de fuentes y validador (8 dic 2026)
@@ -523,3 +524,689 @@ menos de 10 padres, de 37 a 1.
 - **Lo que sigue sin cubrir se sabe y se dice.** Siempre habrá preguntas sin texto: por
   eso el sistema se abstiene y las preguntas de control tienen que incluir algunas que
   deban acabar así. Y las cifras anteriores a 1960 siguen siendo pocas.
+
+## Paso 2: procesar conocimiento (cerrado el 16 dic 2026)
+
+Resultado: los 2.950 padres tienen sus seis campos (título del tema, entidades, resumen
+técnico, resumen didáctico, ecuaciones y pares de pregunta y respuesta). Los escribió
+el modelo mayor de la API de Claude, en un lote: 2.950 respuestas válidas de 2.950,
+41.482 de 41.569 entidades copiadas tal cual del fragmento (99,8 %), ningún resumen en
+otro idioma y 11.621 pares. La pasada costó 53,24 $ y, con las pruebas, 57,42 $.
+Salidas: `02_conocimiento.json`, `tabla_conocimiento.csv` (una fila por padre) y
+`evaluation/qa_generadas.jsonl`.
+
+- **El modelo se elige con una muestra fija y con la regla escrita antes de mirar.** 60
+  padres: 52 al azar por origen (24 de Wikipedia en español, 16 en inglés, 8 del PDF y 4
+  de páginas web) y 8 casos difíciles elegidos por regla (los más cortos, los de más
+  cifras, listas y varios apartados). Siempre los mismos, para que dos modelos se midan
+  con lo mismo. La regla: el modelo más barato sin respuestas no válidas, con el 99 % de
+  entidades literales, sin cifras señaladas, con todo en español, sin inventar en los
+  fragmentos vacíos y sin errores de hecho al leer 12 padres.
+- **Una muestra que no es proporcional se pondera.** Del PDF son 8 de los 52 padres al
+  azar (un 15 %), y en el corpus pesa un 6 %. La media para el corpus es $\hat\mu=\sum_h \frac{N_h}{N}\,\bar y_h$,
+  con $N_h$ = 1.734, 988, 187 y 41 padres por origen y $\bar y_h$ la media de cada
+  origen en la muestra. Lo mismo para el coste: $\hat C=\sum_h N_h\,(\bar e_h\,p_e+\bar
+  s_h\,p_s)/10^6$, con los tokens medios de entrada y de salida y sus precios por millón.
+- **Siete modelos, la misma muestra y el mismo prompt:**
+
+  | Modelo | Válidas | Entidades literales | Padres con cifra señalada | s por padre | Corpus entero |
+  |---|---|---|---|---|---|
+  | `llama3.2:3b` | 59 de 60 | 444 de 479 (92,7 %) | 16 | 11,3 | 9,3 h |
+  | `qwen3.5:4b` | 60 | 797 de 814 (97,9 %) | 5 | 20,4 | 16,7 h |
+  | `qwen3.5:9b` | 60 | 1.274 de 1.302 (97,9 %) | 3 | 30,8 | 25,2 h |
+  | `gemma4:12b` | 60 | 1.062 de 1.064 (99,8 %) | 1 | 28,0 | 22,9 h |
+  | API de Claude, modelo menor | 60 | 1.187 de 1.218 (97,5 %) | 3 | 6,4 | 3 $ |
+  | API de Claude, modelo intermedio | 60 | 1.148 de 1.152 (99,7 %) | 1 | 8,1 | 43 $ |
+  | API de Claude, modelo mayor | 60 | 952 de 953 (99,9 %) | 0 | 10,7 | 100 $ |
+
+  Los cuatro primeros corren en el portátil con Ollama; los otros tres son los tres
+  tamaños de modelo de la API de Claude (el precio es pidiendo de uno en uno; en un lote,
+  la mitad). Recuentos en `evaluation/comparacion_clio.csv`.
+- **Qué modelo de la API se usa es configuración, no código.** El identificador de cada
+  uno está en `.env`, junto a la clave (`MODELO_API_CLAUDE` y, para repetir esta
+  comparación, `MODELO_API_CLAUDE_INTERMEDIO` y `MODELO_API_CLAUDE_MENOR`); el código y
+  las tablas los distinguen por su tamaño. Cambiar de modelo no toca el código; a cambio,
+  quien clone el repositorio tiene que escribir el suyo en `.env`.
+- **Local o remoto, con números.** El mejor modelo local (`gemma4:12b`) casi iguala a
+  los de pago en estos indicadores, pero tarda 23 horas con el portátil al máximo; el
+  más rápido de los locales escribe cifras que no están en el fragmento en uno de cada
+  tres padres. Con la API, los
+  2.950 padres volvieron en 4 minutos. A cambio se paga, se depende de un servicio y se
+  pierde control: los modelos de la API de Claude no dejan fijar la temperatura (la regla de
+  0,1 solo puede cumplirse en Ollama) ni una semilla.
+- **Entre los dos mejores decidió la regla, no el precio.** El modelo intermedio se quedó
+  muy cerca y habría costado unos 21 $ en un lote. No pasó por una cifra señalada (un
+  cambio de notación: «artículo 203.2» por «apartado 2 del artículo 203») y, al leer,
+  por una inferencia que el fragmento no hace y por resúmenes menos completos. Con la
+  regla escrita antes, la decisión no se puede acomodar al resultado; el coste de esa
+  rigidez fueron unos 30 $.
+- **Leer encuentra lo que los indicadores no ven.** Todos los resúmenes contaban como
+  «en español», pero con fragmentos en inglés decían «en January 1991», «el GDP» o «70
+  per cent». La causa era el prompt: «conserva cifras, unidades y periodos exactamente
+  como aparecen» se obedecía al pie de la letra. La versión 3 pide traducir meses,
+  países, instituciones y siglas, avisa de que «billion» es «mil millones» y deja las
+  entidades sin traducir. En los 24 padres en inglés de la muestra, las palabras
+  inglesas dentro de frases en español bajaron de 168 a 6.
+- **Una instrucción más también cuesta.** Con el párrafo nuevo, cada respuesta gastaba
+  un 22 % más de tokens de salida (el modelo razona más), también en los padres en
+  español, a los que no les hacía falta. El párrafo se añade solo si el padre está en
+  inglés (`aviso_ingles` en `src/prompts.py`): 1.029 padres en vez de 2.950.
+- **Un indicador es una alarma, no una nota.** De los 2.950 padres, 49 (1,7 %) tienen
+  una cifra que no está en su fragmento. Mirados: casi todos son un cambio de forma
+  («años 80» por «1980s», «9,9» por «9.9», «34 veces» por «trigesimocuarta vez»);
+  algunos, un redondeo en el resumen didáctico («casi el 90 %» por 89,79 %); y unos 6,
+  un año en el título que el fragmento no escribe. De las 87 entidades que no están
+  letra a letra, casi todas son el título del artículo (el fragmento dice «Keynes» y la
+  entidad «John Maynard Keynes»). Las listas están en `02_informe.json`.
+- **«Ya procesado» se reconoce por una huella, no por el id.** El id del padre no
+  cambia si cambian el prompt o el modelo. Cada respuesta guarda la huella de lo que se
+  pidió (prompt montado, esquema y opciones) y solo vale si coincide con la de hoy: al
+  pasar a la versión 3 del prompt, ninguna respuesta vieja se coló.
+- **Un lote cuesta la mitad y obliga a guardar el recibo.** Las 2.945 peticiones van
+  juntas, la API las procesa cuando puede (casi siempre en menos de una hora) y los
+  resultados se piden con el identificador del lote. Por eso se apunta nada más
+  crearlo: si el script se para, el lote sigue allí y repetir el comando lo recoge sin
+  pagar otra vez. Y el script no gasta nada si no se le dice `--enviar`.
+- **El coste se mide, no se calcula a ojo.** La primera cuenta suponía de 1.100 a 1.500
+  tokens de entrada por padre y fueron unos 2.300: el esquema de la respuesta también
+  se cobra y cada modelo cuenta los tokens a su manera. Las 60 respuestas de la muestra
+  daban 0,034 $ por padre y 49,9 $ en un lote; salieron 53,24 $ por el párrafo añadido
+  a los padres en inglés.
+- **Antes del lote grande, uno de 5.** El código se había probado con una imitación del
+  paquete de la API (envío, recogida cortada a mitad, peticiones con error, respuestas
+  cortadas, cortes de red), pero una imitación solo comprueba lo que uno cree que hace
+  el servicio. Cinco padres reales costaron 8 céntimos y confirmaron el camino entero.
+- **Los seis campos no son evidencia.** Sirven para la tabla de conocimiento, para
+  evaluar y quizá para buscar; lo que se cita y se pasa al modelo al responder sigue
+  siendo el texto original, que va tal cual en `02_conocimiento.json`.
+- **Los pares sirven para evaluar, con dos avisos.** Salen del mismo texto que habrá que
+  recuperar, así que darán resultados optimistas: hay que combinarlos con preguntas
+  escritas a mano. Y 15 preguntas se repiten en padres distintos: una pregunta puede
+  tener más de un fragmento válido.
+- **Lo que queda por hacer.** La revisión a mano de 10 filas al azar
+  (`python src/2_procesar_conocimiento.py --revisar`). La lectura a ciegas de 60
+  respuestas está preparada y sin hacer (`evaluation/lectura_clio.csv`): la elección se
+  apoyó en los indicadores y en una lectura de 12 padres que no fue a ciegas. Y las
+  respuestas (`02_respuestas_clio.jsonl`) no van a git: conviene una copia.
+
+## Paso 3: vectorizar (cerrado el 16 dic 2026)
+
+Resultado: la base vectorial está en `data/vectors/` (Chroma, unos 200 MB). La colección
+`conocimiento` tiene 35.865 vectores, uno por hija de 30 palabras con el título del
+documento delante, y la colección `indicadores`, 22, uno por serie del catálogo. Con las
+11.621 preguntas generadas en el paso 2, el padre del que salió cada pregunta queda entre
+los 4 primeros en el 80,1 % de los casos (con las hijas de 75 palabras, en el 73,4 %).
+
+- **Un vector es el resumen de 128 tokens, no del texto entero.** Vectorizando el padre
+  entero, el modelo corta el 96 % de los padres y solo lee el principio: el padre correcto
+  queda entre los 4 primeros en el 44,5 % de las preguntas. Por eso se buscan hijas
+  pequeñas y se cita el padre.
+- **Con vectores de norma 1, el coseno es un producto escalar.** $\cos(q,h)=q\cdot h$ si
+  $\lVert q\rVert=\lVert h\rVert=1$. Chroma devuelve la distancia $d=1-q\cdot h$:
+  la similitud es $1-d$. Comprobado con los vectores guardados: normas entre 0,9999999 y
+  1,0000001, y la distancia de Chroma se separa de $1-q\cdot h$ menos de $10^{-6}$.
+- **La similitud de un padre es la de su mejor hija.** $s(q,p)=\max_{h\in p}\,q\cdot h$.
+  El puesto del padre esperado $p^*$ es $1+\#\{p: s(q,p)>s(q,p^*)\}$;
+  $\text{Recall@}K$ es la proporción de preguntas con puesto $\le K$ y
+  $\text{MRR}$, la media de $1/\text{puesto}$. Decide Recall@4, porque al responder se
+  pasan 4 padres.
+- **El tamaño de la hija se mide, no se copia de la guía.** Mismo modelo, mismas
+  preguntas, 16 configuraciones (`evaluation/comparacion_hijas.csv`):
+
+  | Ventana / paso | Delante | Hijas | Recall@1 | Recall@4 | Recall@10 | R@4, padres en inglés |
+  |---|---|---|---|---|---|---|
+  | padre entero | nada | 2.950 | 28,8 | 44,5 | 54,6 | 40,3 |
+  | 75 / 60 (la de la guía) | nada | 14.810 | 51,5 | 73,4 | 83,6 | 71,7 |
+  | 75 / 60 | título | 14.810 | 51,6 | 73,7 | 84,3 | 69,8 |
+  | 50 / 40 | título | 21.808 | 56,1 | 78,2 | 87,6 | 73,1 |
+  | 40 / 32 | título | 27.094 | 57,5 | 79,1 | 88,4 | 75,4 |
+  | 30 / 24 | nada | 35.865 | 53,4 | 74,1 | 84,1 | 76,2 |
+  | **30 / 24** | **título** | 35.865 | **57,6** | **80,2** | 88,6 | 78,2 |
+  | 25 / 20 | título | 42.885 | 57,2 | 79,1 | 88,6 | 78,9 |
+  | 20 / 16 | título | 53.402 | 55,6 | 77,7 | 87,3 | 78,7 |
+
+- **Un máximo hay que verlo bajar por los dos lados.** La primera rejilla acababa en 50
+  palabras y la mejor estaba justo ahí. Se amplió a 40 y 30, y otra vez la mejor era la
+  última. Solo al probar 25 y 20 el resultado bajó: el máximo está en 30. Si el mejor
+  valor queda en el borde de lo que se ha probado, no se sabe si es el mejor.
+- **Una hija corta necesita que le digan de qué habla.** Treinta palabras sacadas de la
+  mitad de un artículo casi nunca nombran el tema. Sin nada delante, bajar de 50 a 30
+  palabras empeora (76,0 → 74,1); con el título delante, mejora (78,2 → 80,2). El título
+  solo se usa para calcular el vector: lo que se guarda es el texto de la hija.
+- **Más contexto no siempre ayuda.** Añadir también la sección baja el resultado en
+  todos los tamaños (con 50 palabras, de 78,2 a 75,2; en inglés, de 73,1 a 67,3). Los
+  títulos de sección («Historia», «Causas», «Background») se repiten entre artículos y
+  acercan entre sí hijas que no tienen que ver.
+- **Diferencia pequeña, contraste pareado.** Las dos configuraciones responden a las
+  mismas preguntas, así que se cuentan las que acierta una y falla la otra: $b$ y $c$.
+  Si fueran igual de buenas, $z=(b-c)/\sqrt{b+c}$ sería una normal estándar (prueba de
+  McNemar). 30/24 frente a 40/32, las dos con título: 837 y 707, $z=3{,}3$. 30/24 con
+  título frente a 75/60: 1.705 y 909, $z=15{,}6$.
+- **El modelo multilingüe cruza idiomas.** Las preguntas están en español y un tercio de
+  los padres, en inglés: su Recall@4 es del 78,2 %, tres puntos menos que el de los
+  padres en español (81,3 %).
+- **Lo que esta medida no dice.** Las preguntas las escribió un modelo leyendo el padre,
+  preguntan por un dato concreto y un 17 % contiene el título del documento: se parecen
+  al texto más que las de una persona y favorecen las ventanas pequeñas. Sirven para
+  comparar configuraciones; la nota del buscador hay que ponerla con preguntas escritas a
+  mano. En las preguntas sin el título, la configuración elegida también es la mejor
+  (79,2 %).
+- **Cambiar las hijas no toca los padres.** Al rehacer el paso 1 con 30 y 24, los
+  ficheros de padres salieron idénticos byte a byte: los 6 campos del paso 2 siguen
+  valiendo y no hubo que pagar nada otra vez.
+- **Chroma busca de forma aproximada.** No compara la pregunta con los 35.865 vectores:
+  recorre un grafo de vecinos (HNSW) y puede dejarse alguno. Con los valores por
+  defecto coincidía con la cuenta exacta en el 98,2 % de los 10 primeros resultados; con
+  32 vecinos por vector y 400 candidatos al construir y al buscar, en el 99,9 %, a 3 ms
+  por búsqueda. El número de candidatos al buscar hay que darlo al crear la colección:
+  cambiado después, no tuvo efecto en la prueba.
+- **Repetir no duplica.** Cada vector entra con el id de su hija y con `upsert`. La
+  colección apunta el modelo, la forma de montar el texto y una huella de su contenido:
+  si nada cambia, la segunda ejecución no vectoriza (12 s); si cambia el modelo o la
+  forma, se rehace entera, porque vectores de dos modelos no se pueden comparar; lo que
+  ya no está en el corpus se borra.
+- **El catálogo de series también se vectoriza, pero solo para saber qué serie se
+  pregunta.** Un vector por serie con sus nombres, sinónimos y definición (de 50 a 130
+  tokens). «GDP» devuelve PIB real (0,757), PIB per cápita real y PIB nominal. El valor
+  saldrá siempre de `observaciones.csv`.
+- **El umbral provisional de 0,35 ya no vale.** Con esta configuración, la similitud del
+  mejor padre tiene mediana 0,78 con las preguntas generadas (el 5 % queda por debajo
+  de 0,62), y una pregunta sin nada que ver («receta de tortilla de patatas») da 0,45.
+  Hay que calibrarlo en el paso de evaluación con preguntas con y sin respuesta.
+- **Un tropiezo con Chroma.** Pedir de una vez los metadatos de los 35.865 vectores
+  falla («too many SQL variables»); pedir solo los vectores o solo los ids, no.
+
+## Paso 4: consulta (cerrado el 16 dic 2026)
+
+Resultado: `python src/4_consultar.py "pregunta"` responde los tres tipos de pregunta de la
+guía. `src/consulta.py` decide el camino, busca y redacta; `src/series.py` lee los valores y
+hace las cuentas. 62 comprobaciones sin modelo de lenguaje pasan (tipos de 45 preguntas,
+ámbitos, rangos, valores iguales a los del CSV, abstenciones, citas y referencias).
+
+- **Tres caminos, decididos con reglas y no con un modelo.** Cuantitativa: hay un año, la
+  pregunta se parece a una serie del catálogo y no pide explicación. Mixta: compara años, o
+  pide a la vez una cifra («cuánto») y una explicación («por qué»). Cualitativa: lo demás.
+  Las reglas son expresiones regulares sobre palabras («cuánto», «por qué», «compara»), los
+  años y los sinónimos de `ambitos.csv`. Sobre 45 preguntas escritas para probarlas fallaban
+  3, las tres por «¿cuál fue…?», que puede pedir una cifra («¿cuál fue la inflación?») o una
+  causa («¿cuál fue la causa?»): ahora, si hay una palabra de explicación al lado, manda la
+  explicación. Límite: las reglas se han ajustado con esas mismas 45 preguntas; el acierto
+  real se medirá con las preguntas de control.
+- **Qué serie se pregunta lo dice un vector; el valor, nunca.** A la pregunta se le quitan
+  países y fechas y lo que queda se compara con el vector de cada serie. Con la pregunta
+  entera acertaba el concepto en 18 de 21 preguntas de prueba; sin países ni fechas, en 21
+  de 21 (el nombre del país pesaba más que el del indicador). El valor sale de
+  `observaciones.csv` por clave exacta (serie, ámbito, periodo) y se guarda como `Decimal`.
+- **Las cuentas, con fórmula y en Python.** Variación entre niveles
+  $g = 100\,(X_b/X_a - 1)$; acumulado de tasas $G = 100\,(\prod_t (1 + g_t/100) - 1)$;
+  diferencia de ratios en puntos. Comprobado que componer las tasas de crecimiento del
+  Banco Mundial da lo mismo que dividir sus niveles (España 2000–2010: 22,715 % por los dos
+  caminos; China 1990–2020: 1.333,002 %). Sumar las tasas no da eso. De una serie mensual,
+  el valor de un año es la media de sus meses, y se dice cuántos tenía.
+- **Profundidad de una caída.** Para comparar crisis no basta el año siguiente: en 1929 el
+  mínimo llega cuatro años después. $m = \min_{k=1..5} 100\,(X_{a+k}/X_a - 1)$. PIB per
+  cápita de Estados Unidos (Maddison): −32,67 % tras 1929 (mínimo en 1933) y −3,63 % tras
+  2008 (mínimo en 2009); España: −11,58 % (1933) y −7,66 % (2013). El horizonte de 5 años
+  es una elección: está en `series.HORIZONTE`.
+- **Si dos fuentes dan la misma magnitud, se enseñan las dos.** El paro de Estados Unidos en
+  2010 es 9,63 según el Banco Mundial y 9,61 según la media de los 12 meses de FRED: salen
+  ambas, cada una con su referencia y con la nota del catálogo (qué mide, desde cuándo).
+  Las notas resuelven una de las validaciones de la guía: la inflación del Banco Mundial es
+  la media anual, no la tasa interanual de diciembre.
+- **Lo que no se calcula.** El tipo de cambio de España, Alemania, Francia e Italia pasa en
+  1999 de la moneda nacional al euro dentro de la misma serie: una variación que cruce ese
+  año no se calcula y la respuesta dice por qué.
+- **Sin país en la pregunta, se avisa.** Se dan Mundo y Estados Unidos y se dice que es una
+  elección por defecto, con la lista de ámbitos disponibles. Si la pregunta nombra un lugar
+  que no está en el catálogo («Portugal»), no se da ninguna cifra: sería contestar con los
+  datos de otro sitio. Se reconoce por una regla sencilla (palabra con mayúscula que no
+  abre la frase, no es una sigla y no aparece en el catálogo), que puede equivocarse.
+- **Abstención en dos capas, y las dos hacen falta.** Primera, en código: si el padre más
+  parecido no llega al umbral, no se llama al modelo. Segunda, en el prompt: si las
+  evidencias no tratan de lo que se pregunta, el modelo contesta la frase exacta. Ningún
+  umbral separa bien: «¿Qué política económica aplicó Napoleón?» da 0,70 y «¿Qué cambió con
+  Bretton Woods?» 0,63, porque el corpus tiene texto de economía parecido al de la primera.
+  Con 0,55 (provisional) la primera capa rechaza 17 de 20 preguntas ajenas a la economía y
+  el 1,3 % de las generadas en el paso 2; las de historia económica anterior a 1900 pasan
+  la primera capa y las detiene la segunda (4 de 4 en la prueba). Además, una respuesta sin ninguna cita
+  o cortada se descarta en código.
+- **Las referencias las escribe el código.** El modelo solo pone los números [n]; la lista
+  «Referencias:» sale de los metadatos de cada padre citado (título, sección, páginas si es
+  un PDF, URL, revisión y fecha de extracción). Un modelo copia mal una dirección web y así
+  no puede inventarla. El código avisa además de citas a evidencias que no existen, de
+  párrafos sin cita y de cifras que no están en las evidencias (comparadas por sus dígitos:
+  «12 400» y «12.400» son la misma). Desde el repaso ya no avisa: lo quita (ver «Lo que no
+  se puede comprobar no se entrega», más abajo).
+- **En una pregunta mixta el modelo no ve ninguna cifra de las series.** El contexto lo
+  redacta el modelo con los documentos y el bloque «Cifras» lo escribe el código, con su
+  fórmula y sus referencias. Si los documentos no bastan, la parte de contexto se abstiene y
+  la de cifras responde.
+- **Un año suelto no le dice nada al buscador.** «Compara 1929 y 2008» recupera solo textos
+  de 1929 (similitud 0,64) y nada útil de 2008 (0,50); «Compara la crisis de 1929 y la de
+  2008» recupera los dos sucesos (0,85 y 0,83). Dos mejoras medidas: al comparar dos años
+  se busca por separado con cada uno y se toma la mitad de cada búsqueda; y si la pregunta
+  nombra un año, pasan delante los padres que lo mencionan (en las 4.177 preguntas
+  generadas con año, el padre esperado queda entre los 4 primeros en el 84,2 % en vez de
+  en el 79,4 %; es optimista, porque esas preguntas salen del propio padre).
+- **Modelo que redacta: local, elegido con una regla escrita antes de mirar.** La regla: el
+  más rápido que responda con citas las preguntas con respuesta, se abstenga en las de
+  fuera del corpus y no cite evidencias inexistentes; a igualdad, menos cifras cambiadas.
+  Primera pasada, 12 casos y 4 modelos: `llama3.2:3b` respondió sobre el Imperio romano y
+  dejó dos respuestas sin citas; `qwen3.5:4b` se abstuvo en tres preguntas con respuesta.
+  La prueba tenía tres defectos, corregidos antes de decidir: el tope de 1.024 tokens cortó
+  una respuesta en tres modelos (se añadió al prompt una regla de brevedad), la comprobación
+  de cifras contaba como ajena «12 400» escrita «12.400», y un caso «de fuera» (la economía
+  azteca) sí tiene texto en el corpus. Segunda pasada, 14 casos: `qwen3.5:9b` y `gemma4:12b`
+  cumplen igual (9 de 9 con respuesta, 4 de 4 abstenciones, ninguna cita inventada) y fallan
+  el mismo caso («Compara 1929 y 2008» sin texto). Desempate: `gemma4:12b` no cambia la forma
+  de ninguna cifra y `qwen3.5:9b` una («17 000 millones» → «17 mil millones»). Queda
+  `gemma4:12b` (16 s de media por respuesta; `qwen3.5:9b`, 12 s). Leída una respuesta suya
+  frente a sus evidencias, frase a frase: fiel.
+- **El modelo de pago responde mejor cuando falta una parte, y no es el que se usa por
+  defecto.** Con evidencias que no daban la causa pedida, el local más estricto se abstuvo,
+  el otro local presentó como causa algo que no lo era y el de la API dijo qué faltaba y
+  contestó el resto. Se deja como opción (`--modelo`): la guía pide generación local y sin
+  clave el sistema funciona igual. En esos modelos la temperatura no se puede fijar; la
+  regla de 0,1 se cumple en todas las llamadas a Ollama.
+- **Límites conocidos.** Una pregunta de cifra sin año («¿cuál es el paro de España?») va
+  por el camino cualitativo. El contexto de Ollama pasa a 8.192 tokens en esta llamada:
+  cuatro padres de 400 palabras no caben en los 4.096 por defecto. (El límite de las
+  monedas, «en yenes», se quitó en el repaso: ver la sección siguiente.)
+
+## Repaso del Paso 4: cinco respuestas malas y sus arreglos (16 dic 2026)
+
+Al repasar el paso con 14 preguntas nuevas, que no se habían usado para ajustar las reglas,
+el camino elegido era el correcto en 13, pero 5 respuestas eran malas. **Acertar el camino no
+es acertar la respuesta**: hay que leer lo que sale, no solo contar etiquetas.
+
+- **La serie se reconoce primero por su nombre, y después por el vector.** «Paro en Estados
+  Unidos en abril de 2020» se abstenía teniendo el dato (14,80): sin palabra de pregunta
+  («cuánto», «cuál fue») el camino dependía de un parecido de 0,60 entre la pregunta y la
+  serie, y al quitar país y fecha quedaba «Paro en en», que se parece 0,15 a todo. Un vector
+  de tres palabras no dice nada; el catálogo, en cambio, ya tenía «paro» como sinónimo.
+  Ahora se buscan en la pregunta los nombres y sinónimos del catálogo tal cual, y el vector
+  solo elige entre las series nombradas (sigue haciendo falta: «PIB» nombra cinco). Si
+  además de la serie, el lugar y la fecha no queda nada («Población de la India en 1950»,
+  «Crisis del petróleo de 1973»), no se sabe si se quiere la cifra o el suceso: se dan las
+  dos cosas, y si los documentos no dicen nada salen solo las cifras.
+- **Dos guardas, añadidas al ver fallar la primera versión.** Los sinónimos que son nombres
+  propios («Bretton Woods», «Gran Depresión», «Wall Street») nombran un suceso o un lugar,
+  no una magnitud: sirven para el vector de la serie, pero no cuentan como nombre. Y
+  «¿cuánto duró…?» lleva «cuánto» sin pedir un valor de ninguna serie.
+- **Medido antes de elegir.** Dos variantes: que el nombre literal cuente en todas las
+  reglas, o solo en la regla nueva. Con las 45 preguntas del paso las dos aciertan todas;
+  con 35 nuevas, la primera fallaba 1 y la segunda 0; pero con 13 preguntas más que llevan
+  palabra de pregunta y nombran la serie con un sinónimo («¿cuánto valía el barril en
+  1980?»), la segunda dejaba 5 sin cifra. Quedó la primera con las dos guardas: 45 de 45 y
+  47 de 48. La que no coincide con su etiqueta, «¿Cuánto cayó Wall Street en 1929?», va por
+  los documentos y responde con las caídas de cada jornada, citadas; es mejor respuesta
+  que la media anual del índice. Límite: las preguntas y las reglas las ha escrito la misma
+  mano, y las guardas salen de mirar los fallos. No es una medida independiente.
+- **Si la serie no tiene el dato, antes de abstenerse se miran los documentos.** «¿Cuál fue
+  la inflación de Alemania en 1923?» se abstenía porque la serie empieza en 1960, con la
+  hiperinflación de Weimar en el corpus. Ahora, cuando el camino de cifras no encuentra
+  ninguna, se sigue el de documentos, y la respuesta lleva una nota escrita por el código:
+  lo anterior sale de los documentos citados y no de las series, y qué cubre cada serie. Si
+  tampoco hay texto, la abstención es la frase exacta, con los dos motivos. No rompe la
+  regla de las cifras: lo que el modelo escribe sale de un documento, con su cita, y la
+  nota impide confundirlo con un valor de serie. Coste: esas preguntas pasan de
+  contestarse al instante a esperar al modelo (de 5 a 9 s).
+- **Un valor por defecto puede no tener sentido.** Sin país en la pregunta se daban Mundo y
+  Estados Unidos. En el tipo de cambio, que va en moneda nacional por dólar, el de Estados
+  Unidos es siempre 1: «¿cómo evolucionó el yen entre 1971 y 1985?» contestaba «1,00 →
+  1,00». En ese concepto ya no hay ámbito por defecto: sin país ni moneda no se da cifra y
+  se dice por qué. Y la moneda dice el país: «yen» es Japón (350,68 → 238,54 yenes por
+  dólar, −31,98 %; menos yenes por dólar es un yen más caro: el signo se lee con la unidad).
+- **Las monedas, en dos listas.** Yen, peseta, lira, rublo, yuan, rupia o libra esterlina
+  solo pueden ser monedas: bastan para saber que se pregunta por un tipo de cambio. Libra,
+  marco, franco y euro son también palabras corrientes o un apellido («en el marco del
+  Plan Marshall», «Franco»): solo dicen el país cuando la pregunta ya es de tipo de cambio.
+  «Real» no entra: «tipo de cambio real» no es el de Brasil.
+- **«¿Cuánto subió…?» pide un cambio, no un nivel.** Con un solo año la respuesta daba el
+  valor de ese año (paro de España en 2008: 11,25). Ahora añade el cambio respecto al año
+  anterior, con su fórmula: en un ratio, la diferencia en puntos (2007 → 2008: +3,02); en
+  un nivel o un índice, la variación en % (PIB per cápita de Estados Unidos, 1929 → 1930:
+  −10,53 %). En una tasa de variación no se añade nada: el valor del año ya es ese cambio.
+- **Límites que quedan, vistos en el repaso.** «Tras 1985» se lee igual que «en 1985»: para
+  lo que pasó después hay que dar el rango («entre 1985 y 1987»: −39,36 %). Con mes no se
+  calcula el cambio respecto al mes anterior. «¿Cuántos bancos quebraron en Estados Unidos
+  en 1931?» no nombra ninguna serie, pero se parece 0,35 a la del paro, justo el mínimo, y
+  responde con el paro: ese mínimo está sin calibrar y hay que hacerlo con las preguntas de
+  control. «IPC de Estados Unidos en 1980» da la inflación y no el índice: el nombre vale
+  para dos conceptos y decide el vector.
+- Las comprobaciones sin modelo pasan de 62 a 96 (los cinco casos y sus contrarios: lo que
+  no debe cambiar).
+- **El umbral, vuelto a medir: solo separa lo que no es economía.** Mejor similitud entre
+  las 4 evidencias, que es lo que mira la primera capa. Preguntas con respuesta: las 11.621
+  generadas en el paso 2 (mediana 0,775; percentil 5, 0,623; mínimo 0,367) y 24 escritas a
+  mano (de 0,632 a 0,864). Preguntas sin respuesta en el corpus, 24 en tres grupos de 8:
+  nada que ver con la economía, economía anterior a 1900 y economía sin texto en el corpus.
+  Con 0,55 se pierde el 1,1 % de las generadas (126) y ninguna de las escritas a mano, y se
+  paran 7 de 8, 2 de 8 y 1 de 8. Con 0,65 se pierde el 8,6 % y sigue pasando la mitad de
+  las anteriores a 1900. «¿Qué es una opción financiera europea?» (0,756, sin respuesta)
+  se parece más al corpus que «¿Qué cambió con Bretton Woods?» (0,632, con respuesta):
+  ningún número las separa, porque el vector mide de qué se habla, no si el texto contesta.
+- **La segunda capa hace el trabajo; la primera ahorra la llamada.** Pasadas las 48 por el
+  sistema entero con el modelo local: de las de fuera, el umbral paró 10 y el modelo se
+  abstuvo en 13 de las 14 restantes; las 24 con respuesta se respondieron todas (mediana
+  14 s; una abstención del modelo tarda de 1 a 7 s y una del umbral, nada). La que el
+  modelo respondió, sobre el mercantilismo del siglo XVII, estaba mal etiquetada: el corpus
+  tiene ese párrafo (antecedentes de la industrialización por sustitución de
+  importaciones) y la respuesta lo cita. Es la segunda vez que una pregunta «de fuera»
+  resulta estar dentro: antes de dar una pregunta por ajena hay que buscarla en el corpus.
+- **Una medida que no se puede repetir no vale.** En el paso 4 se apuntó que 0,55 rechazaba
+  el 1,3 % de las generadas y 17 de 20 preguntas ajenas; las 20 preguntas no se guardaron
+  y el 1,3 % no sale al repetirlo (sale 1,1 %). Las listas de hoy y el guion que las mide
+  quedan guardados para poder repetirlo cuando cambie el corpus o el umbral.
+- **El aviso de «párrafos sin cita» da falsas alarmas.** Saltó en 6 de las 24 respuestas y
+  en ninguna había una afirmación sin cita: cinco eran la frase en la que el modelo dice
+  qué no aparece en las evidencias (lo pide el prompt) y una, el encabezado de una lista.
+
+## Repaso del Paso 4: lo que no se puede comprobar no se entrega (16 dic 2026)
+
+Al repasar la redacción salió el hueco: una respuesta sin ninguna cita se descartaba, pero una
+respuesta con citas y además una frase suelta sin cita salía entera, con un aviso que solo se
+veía al depurar. La cifra se contrastaba con las cuatro evidencias juntas, no con la que citaba
+la frase. Requisito: una frase sin cita o con un dato que no está en su fuente no se entrega.
+
+- **Tres salidas posibles y la elegida.** Descartar la respuesta entera (lo más estricto: una
+  frase tira todo lo demás), volver a pedirla al modelo (recupera frases, dobla el tiempo y
+  añade un segundo prompt) o quitar solo lo que no se puede comprobar y decirlo. Se eligió la
+  tercera: no tarda más y nunca es peor que abstenerse.
+- **La unidad es la frase citada, no la frase.** Partir un texto en frases falla con «EE. UU.»
+  o «George C. Marshall». `comprobar` (`src/consulta.py`) corta cada línea en tramos que
+  acaban en cita y junta los tramos hasta el que cierra la frase: «A [3], y B [4].» son dos
+  tramos y una frase. Una cita vale para todo lo escrito desde la cita anterior de su párrafo.
+- **Qué se queda y qué se va.** Se queda la frase que cita evidencias que existen y cuyas
+  cifras y fechas están en esas evidencias o en la pregunta. Se va la que cita una evidencia
+  que no existe o trae una cifra que no está en la evidencia citada. Lo que queda detrás de la
+  última cita de un párrafo se va; y si era el final de una frase, se va la frase entera,
+  porque sin su final no se entiende. Dos excepciones: el encabezado de una lista («…los
+  siguientes:»), que se queda si debajo queda algo citado y no lleva cifras, y la frase que
+  dice qué falta en las evidencias («Las evidencias no mencionan…»), que no puede traer cifras
+  nuevas y se corta donde empieza a explicar («…, ya que…»), para que no lleve pegada una
+  afirmación. Si no queda ninguna frase citada, la respuesta es la abstención.
+- **Lo que se quita, se dice.** La respuesta lleva debajo «Nota: el sistema ha quitado de esta
+  respuesta una frase que no se podía comprobar…», y al depurar se ve cada trozo y su motivo.
+  Los tres avisos antiguos desaparecen: ya no hay nada que avise y no actúe.
+- **Medido con 48 preguntas y dos modelos locales.** `gemma4:12b`: 25 respuestas, 153 frases
+  citadas, ninguna quitada. `qwen3.5:9b`: 26 respuestas, 3 con una frase quitada. Ninguna de
+  las tres era un dato inventado: una dejaba la conclusión detrás de la última cita y dos
+  traían una fecha que estaba en otra de las cuatro evidencias y no en la citada («16 de
+  junio de 1933» citando [4] cuando está en [1]). Ese es el precio de la regla: se pierde
+  una frase cierta si está mal citada. Quien va a la fuente citada tiene que encontrar el dato.
+- **Retocar el prompt salió peor que no tocarlo.** Para reconocer la frase de «qué falta» se
+  le pidió al modelo una forma fija. Primera redacción («acaba con una frase que empiece
+  por…»): `gemma4:12b` pasó a escribirla en 10 de 14 respuestas (antes, 11 de 25), a veces sin
+  sentido («Las evidencias no mencionan otros factores») y una vez con una afirmación sin cita
+  pegada. Segunda redacción, con la condición explícita («si las evidencias responden a todo,
+  no la escribas»): `gemma4:12b`, 0 de 25; `qwen3.5:9b`, 25 de 25, tres de ellas la frase
+  sola, sin nada detrás. Una frase entre comillas en el prompt funciona como un disparador en
+  un modelo pequeño, y cada modelo reacciona distinto. El prompt se quedó como estaba: el
+  código reconoce las cuatro formas que los modelos ya usaban, y la garantía está en el
+  código, no en lo que se le pide al modelo.
+- **Las pruebas con respuestas inventadas no bastan.** Las 22 comprobaciones nuevas pasaban y
+  la primera pasada real quitó un encabezado bueno: iba al final de un párrafo («… [1]. El
+  programa incluía:»), no solo en su línea, y ningún caso inventado lo tenía. Hay que pasar
+  siempre respuestas reales del modelo por lo que se escribe para comprobarlas.
+- **Lo que el código no puede garantizar.** Citas y cifras, sí. Que una frase sin cifras diga
+  lo mismo que su evidencia, no. Leídas frase a frase contra sus evidencias las respuestas de
+  cuatro preguntas (dos con evidencias en inglés): `gemma4:12b`, unas 24 frases y ningún error
+  de hecho; copia o traduce casi literal. `qwen3.5:9b`, unas 27 frases y 4 que cambian lo que
+  dice la fuente: da por hecho algo que la fuente deja en duda («sin poder venderlos», cuando
+  el texto dice que no está claro), atribuye a Deng Xiaoping la primera zona económica
+  especial que la evidencia sitúa bajo Hua Guofeng, y dos resúmenes que alteran el sentido.
+  Redacta más y se equivoca más. Es una muestra pequeña y una sola lectura: la medida de
+  verdad es la del paso 6.
+- **Tiempos de esa pasada.** `gemma4:12b`: mediana de 12,3 s por respuesta (máximo 21,4), 170
+  palabras; las 23 preguntas sin respuesta en el corpus, paradas. `qwen3.5:9b`: 18,1 s
+  (máximo 28,5), 216 palabras; 22 de 23 paradas (la otra, una frase que dice que no tiene el
+  dato, con cita). El prompt más largo midió 2.524 tokens de los 8.192 del contexto y
+  ninguna respuesta se cortó.
+- **Límites.** Los números de una sola cifra no se comprueban (se confundirían con la
+  numeración de las listas). Una cita puesta al final de un párrafo cubre todas sus frases.
+  Una frase mal citada sin cifras no se detecta. Las comprobaciones sin modelo pasan de 96 a
+  121.
+
+## Repaso del Paso 4: decisiones y pruebas que se quedan (16 dic 2026)
+
+Último bloque del repaso: qué valores se quedan, con qué dato, y qué parte de lo medido pasa al
+repositorio para poder repetirlo.
+
+- **Modelo que redacta: `gemma4:12b`.** Frente a `qwen3.5:9b` es más rápido (12,3 s contra
+  18,1 s de mediana), no perdió ninguna frase por mal citada (el otro, 3 de 26 respuestas) y,
+  en lo leído frase a frase, no cambió lo que decía ninguna fuente (el otro, 4 de unas 27).
+- **El mínimo para ir a por cifras sube de 0,35 a 0,55.** «¿Cuántos bancos quebraron en Estados
+  Unidos en 1931?» se parece 0,35 a la serie de paro y respondía con ella: una cifra que no es
+  la pedida, dicha con seguridad, es peor que una abstención. Con 74 preguntas etiquetadas por
+  camino (8 de ellas de ese tipo: «cuántos…» con año y sin serie), van por el camino
+  equivocado 3 con 0,35, 1 con 0,45 y 0 con 0,55. Subirlo no rompe ninguna pregunta de cifras:
+  desde que se reconoce el nombre literal de la serie, solo 2 de las 30 dependen del parecido,
+  y dan 0,63 y 0,64. Margen estrecho y lista corta: hay que confirmarlo con las preguntas de
+  control.
+- **Cuatro evidencias, de momento.** El padre esperado está entre las K evidencias en el
+  72,8 % de las preguntas generadas con K = 2, 78,4 % con 3, 81,8 % con 4, 84,1 % con 5,
+  85,5 % con 6 y 87,5 % con 8. Cada evidencia más son unas 290 palabras de prompt y cada vez
+  aporta menos. Es un experimento para registrar en el paso 6 (acierto, tiempo y fidelidad
+  según K), no para decidirlo a ojo. Adelantar los padres que mencionan el año de la pregunta
+  suma 1,7 puntos con K = 4 y nada con K = 12, como debe ser: solo reordena los candidatos.
+- **Sin segunda llamada para verificar cada frase.** Taparía lo que el código no ve (una frase
+  sin cifras que cambia lo que dice su fuente) y doblaría el tiempo. Se decide con la medida
+  de fidelidad del paso 6.
+- **Lo medido tiene que poder repetirse.** Las cifras de la primera noche no se pudieron
+  reproducir porque sus preguntas no se guardaron. Las del repaso van a
+  `evaluation/preguntas_repaso.csv`: 74 con el camino esperado y 48 con si deben responderse o
+  acabar en abstención. No son las preguntas de control: se escribieron para ajustar las
+  reglas y no sirven para medir el sistema con independencia.
+- **Pruebas sin modelo, en `tests/`.** `python tests/prueba_consulta.py` pasa en unos segundos
+  49 pruebas (las 121 comprobaciones del repaso, agrupadas): los caminos, que cada cifra es la
+  del CSV y cada cálculo el que se hace aparte, lo que el código hace con cada respuesta
+  posible del modelo y la comprobación de citas. Donde el sistema llamaría al modelo se pone
+  una función que devuelve un texto fijo: así se prueba el código que rodea al modelo sin
+  depender de lo que el modelo conteste ese día. Comprobado que detectan un cambio: con el
+  mínimo antiguo de 0,35 fallan 3.
+- **Límites que se dejan apuntados.** «Tras 1985» se lee como «en 1985»; con un mes no se
+  calcula el cambio respecto al mes anterior; «IPC» da la inflación y no el índice; el signo
+  del tipo de cambio no se explica (menos yenes por dólar es un yen más caro).
+
+## El enunciado oficial: frase de abstención, «por habitante» y evolución año a año (16 dic 2026)
+
+Hasta hoy el proyecto se había construido con la guía docente y los ejemplos del profesor. Al
+leer el enunciado oficial en PDF aparecen requisitos que el sistema no cumple. Aprendizaje
+general: el enunciado se lee entero antes de la primera línea de código, y una regla que viene
+de un ejemplo (la frase de abstención) no es un requisito hasta que se contrasta con él.
+
+- **La frase de abstención es literal.** El enunciado la fija, como requisito prioritario: «No
+  dispongo de evidencia suficiente para responder». La que usaba el sistema venía de uno de los
+  ejemplos. Es una constante (`MENSAJE_SIN_DATOS`, en `src/prompts.py`) y cambiarla es una línea;
+  lo que no es una línea es comprobar qué hace el modelo con ella.
+- **Con la frase nueva, el modelo la usa también para decir qué parte no sabe.** En 4 de 25
+  respuestas acaba con «No dispongo de evidencia suficiente para responder sobre el impacto
+  económico o social específico del euro en 1999». Es justo lo que pide el enunciado («si solo
+  puede justificar una parte, debe distinguirla de lo que desconoce»), pero el código daba por
+  abstención cualquier respuesta que *contuviera* la frase: esas 4 respuestas, bien citadas, se
+  habrían tirado enteras. Regla nueva (`se_abstiene`): es una abstención si el texto *empieza*
+  por la frase y, además, no cita nada o no dice nada más. Si detrás viene una parte citada, es
+  una respuesta parcial y sigue hacia la comprobación de citas.
+- **Medido antes y después con las 48 preguntas del repaso y `gemma4:12b`:** 25 de 25 con
+  respuesta, respondidas; 23 de 23 sin respuesta, paradas (10 por el umbral y 13 por el modelo,
+  las 13 con la frase exacta). Mediana de 13,8 s. No cambia nada, pero había que medirlo: una
+  frase entre comillas en el prompt es un disparador, y cambiarla puede cambiar cuándo se dispara.
+- **«PIB real por habitante» elegía el PIB total.** Es una de las ocho preguntas de ejemplo del
+  enunciado. Causa: el catálogo conocía «PIB por habitante» y «PIB per cápita», pero en la
+  pregunta las palabras no van seguidas; el nombre literal que sí aparecía era «PIB real», y
+  ganaba. El arreglo es de datos y no de código: cuatro sinónimos más en las dos series de PIB
+  per cápita de `indicadores.csv`. Como el nombre más largo se busca primero, «PIB real por
+  habitante» se reconoce antes que «PIB real». Comprobado con 22 formas de nombrar los ocho
+  indicadores del anexo 2: solo fallaban esa y «PIB real per cápita».
+- **Tocar el catálogo cambia los vectores.** El texto que se vectoriza de cada serie incluye sus
+  sinónimos: hay que volver a ejecutar `src/3_vectorizar.py` (rehace solo las 22 series, en
+  segundos) y vigilar los 128 tokens del modelo de embeddings: las dos series pasan de 65 y 86
+  tokens a 89 y 110.
+- **Una evolución no son dos extremos.** A «¿Cómo evolucionó el desempleo en España entre 2008 y
+  2015?» el sistema daba 11,25, 22,06 y la diferencia. El dato que cuenta la historia, el máximo
+  de 26,09 en 2013, no salía. Ahora un periodo se enseña en una tabla año a año, con una columna
+  por país, y debajo el máximo, el mínimo y la variación con su fórmula. Si dos fuentes miden lo
+  mismo, hay dos tablas, cada una con su referencia.
+- **Reglas de la tabla.** Hasta 30 años, todos; con más, uno de cada 5 o de cada 10, y siempre
+  el primero y el último con dato. El máximo y el mínimo se buscan en todos los años del periodo,
+  no solo en los que se enseñan. De una serie mensual, cada año es la media de sus meses, y se
+  avisa de los años que no tienen los 12. Si la serie cambia de moneda dentro del periodo (la
+  peseta, en 1999) se enseñan los valores, pero no se calcula ni extremo ni variación: comparar
+  149 pesetas con 0,94 euros no significa nada.
+- **Huecos que siguen abiertos frente al enunciado.** «Europa y Asia» no son ámbitos del
+  catálogo y la respuesta da solo el Mundo sin avisar de lo que falta; «los años setenta» y
+  «durante la pandemia» no se leen como un periodo, así que esas preguntas salen sin cifras.
+- Las pruebas sin modelo pasan de 49 a 56.
+
+## Texto enlazado: los hechos llevan cita, las frases de enlace no (16 dic 2026)
+
+Las respuestas eran correctas pero se leían como una lista de datos: 10 de 24 usaban una lista
+con puntos y casi ninguna frase enlazaba con la anterior. El requisito se afina: se pueden
+añadir frases conectoras para que la respuesta sea un texto con sus citas; lo que no puede ir
+sin referencia son los hechos.
+
+- **Relajar la comprobación no bastaba.** Medido con 76 respuestas reales: los modelos solo
+  habían escrito 2 frases sin cita, porque el prompt les exigía cita en toda frase y les dejaba
+  contestar con listas. El texto enlazado no sale de dejar pasar más cosas, sino de pedirlo.
+- **Dos redacciones del prompt, probadas antes de tocar el proyecto** con las mismas 24
+  preguntas con respuesta. La elegida cambia dos reglas: la 2 distingue el hecho («un dato, una
+  fecha, una cifra, un nombre, una causa o una consecuencia»), que lleva cita, de la frase que
+  solo presenta o enlaza lo ya citado, que no la lleva y no puede añadir ningún hecho; la 7
+  pide un texto seguido de dos o tres párrafos, sin listas. Resultado frente al prompt
+  anterior: ninguna respuesta con lista (antes 10), 168 hechos citados (antes 154), las frases
+  que empiezan por un conector pasan de 24 de 171 a 54 de 173 (recuento aproximado, con una
+  lista de conectores), ninguna abstención de más y el mismo tiempo (mediana de 14,7 s frente a
+  14,0). La otra redacción, que dejaba la regla 2 como estaba y añadía una regla aparte, daba
+  también texto seguido, con menos hechos citados (144).
+- **El modelo mete los conectores dentro de frases citadas** («Además, … [3]», «No obstante,
+  … [4]»): en 48 respuestas no escribió ni una frase de enlace suelta. Aun así el código tiene
+  que saber qué hacer con ellas, porque otro modelo sí las escribe.
+- **Qué es una frase de enlace para un programa que no entiende el texto.** No puede saber si
+  una frase afirma algo; sí puede mirar si trae algo que no esté ya dicho con cita. La regla
+  (`es_de_enlace`): la frase sin cita se queda si no tiene cifras (salvo las de la pregunta),
+  ni nombres propios nuevos, y si todas sus palabras con contenido están ya en la pregunta o
+  en las frases citadas de la misma respuesta, sin contar una lista corta de palabras que solo
+  organizan («causas», «principales», «siguiente», «además»…). Las palabras se comparan por
+  su principio, para que «económica» y «económico» sean la misma.
+- **Cómo se eligió la regla: quitando la cita a hechos de verdad.** A cada frase citada de
+  las respuestas reales se le quita la cita y se pregunta a la regla si la daría por frase de
+  enlace. Una regla que solo mirase cifras y nombres propios dejaba pasar 70 de 154 hechos
+  (45 %). La elegida, ninguno de 154 con el prompt anterior ni de 168 con el nuevo. Es la
+  misma idea que probar el validador con copias rotas: una comprobación se mide con lo que
+  tiene que rechazar.
+- **La cola se mira frase a frase.** Antes, lo que iba detrás de la última cita de un párrafo
+  se juzgaba entero: si empezaba por «Las evidencias no mencionan…», todo lo que siguiera se
+  quedaba. Ahora cada frase se clasifica por separado: la que dice qué falta, el encabezado
+  de una lista, la de enlace, o un dato sin fuente, que se quita.
+- **Límites.** Una frase que combina palabras ya citadas para afirmar una relación nueva pasa
+  por frase de enlace. La lista de palabras que organizan está hecha a mano. Y como el modelo
+  local no escribe frases de enlace sueltas, la regla está probada con casos fabricados y con
+  el control de los hechos sin cita, no con frases de enlace reales.
+- Las cifras de las series siguen saliendo en su bloque, escritas por el programa: una tabla
+  o una línea por dato, cada una con su referencia.
+- **El sistema entero después del cambio**, con las 48 preguntas del repaso y `gemma4:12b`:
+  25 de 25 con respuesta, respondidas; 23 de 23 sin respuesta, paradas (10 por el umbral y 13
+  por el modelo); ninguna respuesta con lista, ninguna frase quitada, ninguna cortada; mediana
+  de 15,3 s (máximo 30,6) y 214 palabras (antes 13,8 s y 189 palabras).
+- **Con el otro modelo local (`qwen3.5:9b`) y el mismo prompt:** 25 de 25 y 22 de 23, también
+  en texto seguido y sin listas, con mediana de 17,4 s. En 5 respuestas se quita una frase
+  porque trae una cifra que no está en la evidencia que cita (antes del cambio eran 3
+  respuestas con una frase quitada): con un texto más largo este modelo se equivoca más de
+  evidencia. Es un motivo más para dejar `gemma4:12b` por defecto. Una de sus frases de «qué
+  falta» empezaba por «No aparecen en las evidencias…», que es como lo dice el propio prompt,
+  y el código no la reconocía: añadida.
+- Las pruebas sin modelo pasan de 56 a 68.
+
+## Regiones y periodos con nombre (16 dic 2026)
+
+El enunciado dice que se puede preguntar por «países, continentes, regiones, áreas económicas
+o el conjunto del mundo» y que, en un resultado agregado, hay que identificar «los
+territorios incluidos y el método de agregación». El catálogo solo tenía 12 países, la zona
+euro y el Mundo, y de las 8 preguntas de ejemplo del enunciado cuatro salían cortas o sin
+cifras: «los años setenta» y «la pandemia» no se leían como periodo y «Europa y Asia» no
+existían.
+
+- **Lo que publica la fuente, comprobado en su API antes de decidir nada.** El Banco Mundial
+  no tiene «Europa» ni «Asia». Tiene 7 regiones que no se solapan y suman sus 217 economías
+  (Europa y Asia central, 58; Asia oriental y el Pacífico, 37; Asia meridional, 6; América
+  Latina y el Caribe, 42; Oriente Medio, Norte de África, Afganistán y Pakistán, 23; África al
+  sur del Sahara, 48; América del Norte, 3) y, aparte, la Unión Europea (27) y la zona euro
+  (21). Las regiones tienen dato desde 1960 o 1961 en el PIB y desde 1991 en el paro; en
+  inflación, desde años distintos (Europa y Asia central, solo desde 1992).
+- **El método de agregación cambia con la serie, y eso cambia cómo se lee la cifra.** Lo dan
+  los metadatos de cada serie: media ponderada (crecimiento, PIB per cápita, paro, comercio,
+  inversión), total con los huecos estimados (PIB real y nominal) y **mediana** (inflación).
+  La inflación de América Latina en 1990 es la del país «del medio» (21,5 %), no una media en
+  la que pese la de Brasil, que ese año fue del 2.947,7 %. Si la respuesta no lo dijera, la
+  cifra se leería mal.
+- **Decisiones**, las tres con sus alternativas:
+  1. «Europa» y «Asia» llevan a los agregados más cercanos que sí publica la fuente (Europa →
+     Europa y Asia central y Unión Europea; Asia → Asia oriental y el Pacífico y Asia
+     meridional) y la respuesta dice que son aproximaciones. Se descartó elegir uno por
+     continente (deja fuera a Rusia, al Reino Unido o a la India sin que se vea) y calcular
+     el continente sumando países (no sería la cifra de ninguna fuente).
+  2. Entran las 7 regiones y la Unión Europea, y no solo las cuatro que pide la pregunta de
+     ejemplo: así el Mundo queda descrito como la suma de sus regiones y se cubren América
+     Latina, África o Norteamérica.
+  3. Como periodo se leen las décadas («los años setenta» = 1970–1979, que no admite
+     discusión) y la pandemia (2019–2023: el año anterior como referencia y hasta que la OMS
+     dio por terminada la emergencia, fechas que están en el corpus). Las demás crisis se
+     quedan fuera: sus fechas son discutibles y habría que justificarlas una a una.
+- **Catálogo.** `ambitos.csv` pasa de 14 a 22 filas y gana dos columnas: `composicion` (los
+  territorios de cada agregado, en códigos ISO; el Mundo, sus 7 regiones) y `aproxima` (los
+  nombres que la fuente no publica y para los que ese agregado es el más cercano).
+  `indicadores.csv` gana `agregacion`. Las regiones se añaden a 8 series; la deuda pública y
+  el tipo de cambio no las llevan, porque la fuente casi no tiene dato. El validador comprueba
+  que solo los agregados llevan composición, que un nombre aproximado no es a la vez sinónimo
+  de otro ámbito y que toda serie con agregados dice su método: probado con 12 copias rotas a
+  propósito, 12 detectadas.
+- **Descarga:** 20.539 observaciones (antes 16.839). Son 3.699 de las regiones (entre 420 y
+  481 por región) y una más de la producción industrial de Estados Unidos: FRED publicó
+  noviembre de 2026 entre una descarga y otra y revisó los cinco meses anteriores. Todo lo
+  demás queda con los mismos valores. Al cambiar los ámbitos de una serie el bruto guardado
+  ya no coincide con el catálogo y el script se para: hay que volver a descargar con
+  `--actualizar`.
+- **La API del Banco Mundial se cuelga a ratos, y esperar más en la misma petición no
+  ayuda.** El primer intento se paró en la deuda pública tras cuatro peticiones sin
+  respuesta (unos dos minutos y medio). El script no había escrito nada: solo escribe
+  `observaciones.csv` cuando todas las series han pasado las comprobaciones, así que un
+  corte a medias no deja datos mezclados. Medido después: una petición estuvo 150 s sin
+  devolver el primer byte y la misma, repetida 14 s más tarde, contestó en 0,6 s. Minutos
+  después las diez direcciones contestaban en menos de un segundo y el segundo intento
+  acabó sin incidencias. Ante un corte así, lo que funciona es repetir.
+- **La base vectorial también guarda los ámbitos.** Cada serie lleva sus ámbitos como
+  metadato en Chroma, así que tras cambiar el catálogo hay que pasar `3_vectorizar.py`: no
+  vuelve a calcular ningún texto que no haya cambiado, pero actualiza las 22 series.
+- **Leer la pregunta.** Un nombre de `aproxima` lleva a varios agregados y queda apuntado
+  para la nota. Si detrás viene una parte («Europa del Este», «África occidental»), el
+  agregado no se da: sería responder a otra pregunta. Una década o la pandemia solo cuentan
+  si la pregunta no trae ningún año («durante la pandemia, en 2020» es 2020). La respuesta
+  dice siempre qué años ha entendido.
+- **Dos reglas de camino nuevas.** (1) Con una serie nombrada y un periodo, a la explicación
+  la acompaña la evolución de esa serie («…y la inflación de los años setenta» da el texto y
+  la tabla), salvo que la pregunta pida una definición («¿Qué fue la crisis de deuda…?»
+  nombra «deuda», pero no pide cifras). (2) Comparar la evolución de una serie entre
+  territorios es una pregunta de cifras y no llama al modelo; antes iba como comparación de
+  crisis y encabezaba la respuesta con una abstención. Medido con las 122 preguntas ya
+  etiquetadas: ninguna cambia de camino. Se añaden 18 preguntas con región o periodo; las
+  dos excepciones salieron de ellas, así que no son una medida independiente.
+- **En la respuesta**, bajo las cifras: qué se ha entendido («La pregunta dice «Europa», que
+  la fuente no publica como agregado…»), cómo calcula la fuente cada agregado y qué
+  territorios incluye (cuántos, los que están en el catálogo por su nombre y la lista
+  completa en códigos ISO).
+- **Las 8 preguntas de ejemplo del enunciado, por el sistema entero** (en la copia, con
+  `gemma4:12b`): responden las 8. Tres son explicaciones (de 19 a 21 s); cuatro son cifras
+  y no llaman al modelo (menos de 2 s): paro de España 2008–2015, PIB real de España
+  2019–2023, crecimiento del Mundo frente a Europa y Asia, y PIB por habitante de España
+  frente a la zona euro; la de las crisis del petróleo y la inflación lleva texto y tabla
+  (18,5 s).
+- Las pruebas sin modelo pasan de 68 a 77, y detectan cinco roturas hechas a propósito.
+  Tres de las nuevas necesitan los datos de las regiones: fallan hasta que se descargan.
+- **Límites.** «América» no se lee (unas veces es el continente y otras Estados Unidos).
+  «Los ochenta», sin «años», tampoco. Con dos décadas en la misma pregunta solo se lee la
+  primera. Una respuesta enseña un solo concepto: la de las crisis del petróleo da la
+  inflación, no el precio del crudo. La composición es la clasificación de hoy, la que da
+  la API: no se ha comprobado qué economías entraban en cada agregado en cada año (la fuente
+  dice que sus reglas buscan un conjunto coherente de un año a otro). Y la magnitud tiene que estar nombrada: «¿Cuánto creció Asia
+  oriental?», sin decir «el PIB», no va a las series.

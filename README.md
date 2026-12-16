@@ -3,7 +3,7 @@
 Caso práctico de Aprendizaje Automático (4.º Ingeniería Matemática, UAX).
 Asistente que responde preguntas de historia económica citando la fuente de cada
 afirmación y de cada cifra. Si no tiene evidencias, responde:
-"No dispongo de datos vectoriales sobre este suceso."
+"No dispongo de evidencia suficiente para responder."
 
 ## Estructura
 
@@ -24,19 +24,39 @@ rag_historia_economia/
 │   │   └── series/         Respuestas tal cual del Banco Mundial, Maddison y FRED, y el
 │   │                       registro de descargas con la huella de cada una (paso 1)
 │   ├── processed/          Padres e hijas de cada texto y observaciones.csv con las
-│   │                       series (paso 1); BBDD 1: tabla de fragmentos (paso 3). Se
-│   │                       genera, no va a git
-│   └── vectors/            BBDD 2: Chroma persistente (paso 4). Se genera, no va a git
+│   │                       series (paso 1); respuestas del modelo y BBDD 1: tabla de
+│   │                       conocimiento (pasos 2 y 3). Se genera, no va a git
+│   └── vectors/            BBDD 2: base vectorial Chroma, con un vector por hija y otro
+│                           por serie (paso 4). Se genera, no va a git
 ├── src/                    Código del sistema
 │   ├── 1_extraer_wikipedia.py  Descarga los artículos del corpus y escribe padres e hijas
 │   ├── 1_extraer_series.py Descarga las series del catálogo y escribe observaciones.csv
 │   ├── 1_extraer_documentos.py  Descarga las páginas web y los PDF del corpus y escribe sus padres e hijas
+│   ├── 2_procesar_conocimiento.py  Pide al modelo los 6 campos de cada padre y escribe la tabla de conocimiento
+│   ├── 3_vectorizar.py     Vectoriza las hijas y el catálogo de series y los guarda en Chroma
+│   ├── vectores.py         Modelo de embeddings, texto que se vectoriza y búsqueda de padres
+│   ├── comparar_hijas.py   Compara tamaños de hija con Recall@K para elegir uno
+│   ├── 4_consultar.py      Pregunta al sistema desde la terminal
+│   ├── consulta.py         Decide el camino de cada pregunta, busca, redacta con citas y escribe las referencias
+│   ├── series.py           Consulta exacta de un valor y cálculos (variación, acumulado, caída) sin modelo de lenguaje
+│   ├── clio.py             Llamada al modelo (Ollama o API de Claude), comprobaciones e indicadores
+│   ├── muestra_clio.py     Elige la muestra fija de 60 padres para comparar modelos
+│   ├── comparar_modelos.py Pasa la muestra por varios modelos y resume calidad, tiempo y coste
+│   ├── lectura_clio.py     Prepara una lectura a ciegas de las respuestas y cuenta sus marcas
 │   ├── descargas.py        Peticiones con reintentos y registro de lo descargado
 │   ├── troceado.py         Secciones, padres, hijas, ids y comprobaciones
 │   ├── prompts.py          Personalidad, esquema de 6 campos, prompts y temperatura
 │   └── validar_catalogo.py Comprueba que los CSV de datos están bien hechos
 ├── evaluation/
-│   └── preguntas_control.csv   Batería de preguntas de control
+│   ├── preguntas_control.csv   Batería de preguntas de control
+│   ├── muestra_clio.csv        Los 60 padres con los que se compararon los modelos
+│   ├── comparacion_clio.csv    Recuentos de la comparación, por modelo y origen
+│   ├── lectura_clio.csv        Hoja de marcas de la lectura a ciegas
+│   ├── comparacion_hijas.csv   Recall@K de cada tamaño de hija, por grupo de preguntas
+│   ├── qa_generadas.jsonl      Pares de pregunta y respuesta que escribe el modelo (paso 2)
+│   └── preguntas_repaso.csv    Preguntas con el camino o la abstención que se espera de cada una
+├── tests/
+│   └── prueba_consulta.py      Pruebas de la consulta que no llaman a ningún modelo de lenguaje
 └── mlruns/                 Métricas de MLflow (paso 6). Se genera, no va a git
 ```
 
@@ -44,11 +64,11 @@ rag_historia_economia/
 
 | Paso | Qué hace | Entrada → Salida |
 |---|---|---|
-| 1. Extraer | Descarga artículos de Wikipedia (en español y en inglés), páginas web e informes institucionales (PDF) y series oficiales; trocea cada texto en padres (hasta 400 palabras, para leer y citar) e hijas (75 palabras, para buscar) | APIs → `data/raw/` → `data/processed/` |
-| 2. Organizar | Clío rellena los 6 campos de cada padre (temperatura 0,1) | padres → JSON |
-| 3. Tabla | Una fila por fragmento: id, URL, revisión, texto original y los 6 campos | → `data/processed/` (BBDD 1) |
-| 4. Vectorizar | Embeddings + id de cada fragmento | BBDD 1 → `data/vectors/` (BBDD 2) |
-| 5. Consultar | Recupera, aplica el umbral de similitud y responde citando | pregunta → respuesta con referencias |
+| 1. Extraer | Descarga artículos de Wikipedia (en español y en inglés), páginas web e informes institucionales (PDF) y series oficiales; trocea cada texto en padres (hasta 400 palabras, para leer y citar) e hijas (30 palabras, para buscar) | APIs → `data/raw/` → `data/processed/` |
+| 2. Organizar | Clío (un modelo de lenguaje) rellena los 6 campos de cada padre: título, entidades, dos resúmenes, ecuaciones y pares de pregunta y respuesta | padres → `02_respuestas_clio.jsonl` |
+| 3. Tabla | Una fila por padre: id, documento, sección, URL y los 6 campos; el texto original va en `02_conocimiento.json` | → `data/processed/` (BBDD 1) |
+| 4. Vectorizar | Un vector por hija (con el título del documento delante) y otro por serie del catálogo, con id estable; la similitud de un padre es la de su mejor hija | hijas y catálogo → `data/vectors/` (BBDD 2) |
+| 5. Consultar | Reglas que separan tres caminos: una cifra sale de `observaciones.csv` y se calcula en Python (un periodo se enseña año a año, con su máximo, su mínimo y su variación; «los años setenta» o «la pandemia» se leen como periodo y la respuesta dice qué años ha entendido; de una región se dice qué países incluye y cómo la calcula la fuente) (si ninguna serie la tiene, se miran los documentos y la respuesta lo dice); una explicación se redacta como un texto seguido, solo con los padres recuperados que pasan el umbral: cada hecho lleva su cita, y una frase sin cita solo se queda si enlaza o presenta lo ya citado (el dato sin cita, o la cifra que no está en la evidencia que cita, se quita y la respuesta lo dice); una comparación hace las dos cosas. Sin evidencias, se abstiene | pregunta → respuesta con referencias |
 | 6. Evaluar | Pasa las preguntas de control y registra métricas | `evaluation/` → `mlruns/` |
 
 ## Instalación (macOS, Apple Silicon)
@@ -59,14 +79,16 @@ conda activate rag
 pip install -r requirements.txt
 ```
 
-Ollama se instala aparte (app de macOS) y debe estar abierta.
+Ollama se instala aparte (app de macOS) y debe estar abierta para usar modelos locales.
 
 ## Uso
 
 Copiar `.env.example` a `.env` y escribir en `CORREO_CONTACTO` un correo: Wikipedia y las
 fuentes de datos piden que cada petición identifique a quien la hace. En `FRED_API_KEY`
 va una clave gratuita de FRED, que se pide en
-<https://fred.stlouisfed.org/docs/api/api_key.html>.
+<https://fred.stlouisfed.org/docs/api/api_key.html>. `API_CLAUDE` solo hace falta para
+usar un modelo de la API de Claude, que es de pago; con ella va `MODELO_API_CLAUDE`, el
+identificador de ese modelo, que el código no nombra.
 
 ```bash
 python src/validar_catalogo.py        # comprueba los CSV del catálogo
@@ -74,9 +96,39 @@ python src/1_extraer_wikipedia.py     # paso 1: descarga y trocea los artículos
 python src/troceado.py 33437 padres   # mira los padres de un artículo ya descargado
 python src/1_extraer_series.py        # paso 1: descarga las series y escribe observaciones.csv
 python src/1_extraer_documentos.py    # paso 1: descarga y trocea las páginas web y los PDF del corpus
+python src/clio.py dc7d02f6 gemma4:12b   # paso 2: lo que un modelo devuelve con un padre (principio del id y modelo)
+python src/comparar_modelos.py --resumen # paso 2: tabla de la comparación de modelos sobre la muestra
+python src/2_procesar_conocimiento.py    # pasos 2 y 3: recoge lo pedido, dice lo que falta y escribe la tabla
+python src/2_procesar_conocimiento.py --enviar --esperar   # pide al modelo los padres que falten
+python src/2_procesar_conocimiento.py --revisar            # 10 padres al azar con su respuesta, para leerlos
+python src/comparar_hijas.py          # paso 4 (antes): mide con qué tamaño de hija se recupera mejor
+python src/3_vectorizar.py            # paso 4: vectoriza lo que falte, lo guarda en Chroma y lo comprueba
+python src/4_consultar.py "¿Por qué se produjo la Gran Depresión?"                # paso 5: una pregunta
+python src/4_consultar.py "¿Cuál fue la inflación de España en 2022?" --depurar   # enseña cómo se ha respondido
+python src/4_consultar.py             # sin pregunta: las va pidiendo
+python tests/prueba_consulta.py       # pruebas de la consulta, sin modelo de lenguaje (unos segundos)
 ```
+
+Las explicaciones las redacta un modelo local de Ollama (`MODELO`, en `src/consulta.py`; hay
+que tenerlo descargado con `ollama pull`); con `--modelo` se elige otro, y uno cuyo nombre
+empieza por `claude-` usa la API de pago. Las cifras no pasan por ningún modelo.
 
 Los artículos, las páginas web y los PDF que se procesan son los de `data/catalog/corpus.csv` y
 las series, las de `data/catalog/indicadores.csv` (22 series del Banco Mundial, Maddison
-Project y FRED).
-Lo que ya está descargado no se vuelve a pedir, salvo con `--actualizar`.
+Project y FRED), para los ámbitos de `data/catalog/ambitos.csv`: 12 países, las 7 regiones
+del Banco Mundial, la Unión Europea, la zona euro y el Mundo.
+Lo que ya está descargado no se vuelve a pedir, salvo con `--actualizar` (hace falta al
+añadir un ámbito a una serie del catálogo).
+
+La primera vez que se vectoriza, se descarga el modelo de embeddings
+(`paraphrase-multilingual-MiniLM-L12-v2`, unos 470 MB, a `~/.cache/huggingface`). El tamaño
+de las hijas (`VENTANA` y `PASO`, en `src/troceado.py`) y lo que se les antepone (`PREFIJO`,
+en `src/vectores.py`) salen de `evaluation/comparacion_hijas.csv`; si se cambian, hay que
+repetir el paso 1 de los textos y `python src/3_vectorizar.py`.
+
+El modelo que rellena los 6 campos es `MODELO`, en `src/clio.py`: el de la API de Claude que
+`.env` nombra en `MODELO_API_CLAUDE`. Con él, `--enviar` cuesta dinero: los padres van en un lote (la mitad de precio que de uno
+en uno) y las respuestas se recogen cuando el lote termina. Con un modelo de Ollama se
+piden de uno en uno en el propio ordenador, sin coste. Sin `--enviar`, el script no pide
+nada. Una respuesta guardada vale mientras no cambien el modelo, el prompt ni el texto del
+padre.
