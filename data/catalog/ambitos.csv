@@ -1,15 +1,23 @@
-﻿codigo_ambito,nombre_es,nombre_en,sinonimos,tipo
-ESP,España,Spain,España|Spain|ES,pais
-USA,Estados Unidos,United States,Estados Unidos|EE. UU.|EEUU|EUA|United States|USA|US,pais
-DEU,Alemania,Germany,Alemania|Germany|Deutschland,pais
-GBR,Reino Unido,United Kingdom,Reino Unido|United Kingdom|UK|Gran Bretaña|Great Britain,pais
-FRA,Francia,France,Francia|France,pais
-ITA,Italia,Italy,Italia|Italy,pais
-JPN,Japón,Japan,Japón|Japan,pais
-CAN,Canadá,Canada,Canadá|Canada,pais
-CHN,China,China,China|República Popular China|People's Republic of China,pais
-IND,India,India,India,pais
-RUS,Rusia,Russia,Rusia|Russia|Federación Rusa|Russian Federation,pais
-BRA,Brasil,Brazil,Brasil|Brazil,pais
-EMU,Zona euro,Euro area,zona euro|eurozona|euro area|eurozone,agregado
-WLD,Mundo,World,mundo|world|mundial|global|economía mundial|world economy,agregado
+﻿codigo_ambito,nombre_es,nombre_en,sinonimos,tipo,composicion,aproxima
+ESP,España,Spain,España|Spain|ES,pais,,
+USA,Estados Unidos,United States,Estados Unidos|EE. UU.|EEUU|EUA|United States|USA|US,pais,,
+DEU,Alemania,Germany,Alemania|Germany|Deutschland,pais,,
+GBR,Reino Unido,United Kingdom,Reino Unido|United Kingdom|UK|Gran Bretaña|Great Britain,pais,,
+FRA,Francia,France,Francia|France,pais,,
+ITA,Italia,Italy,Italia|Italy,pais,,
+JPN,Japón,Japan,Japón|Japan,pais,,
+CAN,Canadá,Canada,Canadá|Canada,pais,,
+CHN,China,China,China|República Popular China|People's Republic of China,pais,,
+IND,India,India,India,pais,,
+RUS,Rusia,Russia,Rusia|Russia|Federación Rusa|Russian Federation,pais,,
+BRA,Brasil,Brazil,Brasil|Brazil,pais,,
+ECS,Europa y Asia central,Europe & Central Asia,Europa y Asia central|Europe & Central Asia|Europe and Central Asia,agregado,ALB|AND|ARM|AUT|AZE|BEL|BGR|BIH|BLR|CHE|CHI|CYP|CZE|DEU|DNK|ESP|EST|FIN|FRA|FRO|GBR|GEO|GIB|GRC|GRL|HRV|HUN|IMN|IRL|ISL|ITA|KAZ|KGZ|LIE|LTU|LUX|LVA|MCO|MDA|MKD|MNE|NLD|NOR|POL|PRT|ROU|RUS|SMR|SRB|SVK|SVN|SWE|TJK|TKM|TUR|UKR|UZB|XKX,Europa|Europe|Asia central|Central Asia
+EAS,Asia oriental y el Pacífico,East Asia & Pacific,Asia oriental y el Pacífico|Asia oriental y Pacífico|East Asia & Pacific|East Asia and Pacific|Asia oriental|Asia-Pacífico|Asia Pacífico|este de Asia|East Asia,agregado,ASM|AUS|BRN|CHN|FJI|FSM|GUM|HKG|IDN|JPN|KHM|KIR|KOR|LAO|MAC|MHL|MMR|MNG|MNP|MYS|NCL|NRU|NZL|PHL|PLW|PNG|PRK|PYF|SGP|SLB|THA|TLS|TON|TUV|VNM|VUT|WSM,Asia
+SAS,Asia meridional,South Asia,Asia meridional|South Asia|sur de Asia|Asia del Sur,agregado,BGD|BTN|IND|LKA|MDV|NPL,Asia
+LCN,América Latina y el Caribe,Latin America & Caribbean,América Latina y el Caribe|Latin America & Caribbean|Latin America and the Caribbean|América Latina|Latinoamérica|Latin America,agregado,ABW|ARG|ATG|BHS|BLZ|BOL|BRA|BRB|CHL|COL|CRI|CUB|CUW|CYM|DMA|DOM|ECU|GRD|GTM|GUY|HND|HTI|JAM|KNA|LCA|MAF|MEX|NIC|PAN|PER|PRI|PRY|SLV|SUR|SXM|TCA|TTO|URY|VCT|VEN|VGB|VIR,
+MEA,"Oriente Medio, Norte de África, Afganistán y Pakistán","Middle East, North Africa, Afghanistan & Pakistan","Oriente Medio, Norte de África, Afganistán y Pakistán|Middle East, North Africa, Afghanistan & Pakistan|Middle East, North Africa, Afghanistan and Pakistan",agregado,AFG|ARE|BHR|DJI|DZA|EGY|IRN|IRQ|ISR|JOR|KWT|LBN|LBY|MAR|MLT|OMN|PAK|PSE|QAT|SAU|SYR|TUN|YEM,Oriente Medio y Norte de África|Middle East & North Africa|Middle East and North Africa|MENA|Oriente Medio|Oriente Próximo|Middle East|Norte de África|North Africa
+SSF,África al sur del Sahara,Sub-Saharan Africa,África al sur del Sahara|África subsahariana|Sub-Saharan Africa|Subsaharan Africa,agregado,AGO|BDI|BEN|BFA|BWA|CAF|CIV|CMR|COD|COG|COM|CPV|ERI|ETH|GAB|GHA|GIN|GMB|GNB|GNQ|KEN|LBR|LSO|MDG|MLI|MOZ|MRT|MUS|MWI|NAM|NER|NGA|RWA|SDN|SEN|SLE|SOM|SSD|STP|SWZ|SYC|TCD|TGO|TZA|UGA|ZAF|ZMB|ZWE,África|Africa
+NAC,América del Norte,North America,América del Norte|Norteamérica|North America,agregado,BMU|CAN|USA,
+EUU,Unión Europea,European Union,Unión Europea|UE|European Union|EU,agregado,AUT|BEL|BGR|CYP|CZE|DEU|DNK|ESP|EST|FIN|FRA|GRC|HRV|HUN|IRL|ITA|LTU|LUX|LVA|MLT|NLD|POL|PRT|ROU|SVK|SVN|SWE,Europa|Europe
+EMU,Zona euro,Euro area,zona euro|eurozona|euro area|eurozone|zona del euro|área del euro,agregado,AUT|BEL|BGR|CYP|DEU|ESP|EST|FIN|FRA|GRC|HRV|IRL|ITA|LTU|LUX|LVA|MLT|NLD|PRT|SVK|SVN,
+WLD,Mundo,World,mundo|world|mundial|global|economía mundial|world economy,agregado,ECS|EAS|SAS|LCN|MEA|SSF|NAC,

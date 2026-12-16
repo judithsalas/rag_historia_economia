@@ -16,11 +16,11 @@ OBSERVACIONES = RAIZ / "data" / "processed" / "observaciones.csv"
 
 COLUMNAS = {
     "fuentes.csv": ["fuente_id", "nombre", "institucion", "url", "acceso", "licencia", "cita"],
-    "ambitos.csv": ["codigo_ambito", "nombre_es", "nombre_en", "sinonimos", "tipo"],
+    "ambitos.csv": ["codigo_ambito", "nombre_es", "nombre_en", "sinonimos", "tipo", "composicion", "aproxima"],
     "indicadores.csv": [
         "indicador_id", "concepto", "nombre_es", "nombre_en", "sinonimos", "definicion_es", "unidad",
         "tipo_medida", "precios", "frecuencia", "ajuste_estacional", "fuente_id", "codigo_fuente",
-        "ambitos", "url_serie", "notas",
+        "ambitos", "agregacion", "url_serie", "notas",
     ],
     "observaciones.csv": ["indicador_id", "codigo_ambito", "periodo", "valor", "fecha_extraccion"],
     "temas.csv": ["tema_id", "nombre_es", "nombre_en", "anio_inicio", "anio_fin", "descripcion_es"],
@@ -38,6 +38,8 @@ VALORES_PERMITIDOS = {
         "precios": {"reales", "nominales", "no_aplica"},
         "frecuencia": {"anual", "trimestral", "mensual"},
         "ajuste_estacional": {"si", "no"},
+        # Cómo calcula la fuente el dato de un agregado; vacío si la serie no lista ninguno.
+        "agregacion": {"", "media_ponderada", "total", "mediana", "no_aplica"},
     },
     "ambitos.csv": {"tipo": {"pais", "agregado"}},
     "documentos.csv": {
@@ -47,8 +49,10 @@ VALORES_PERMITIDOS = {
     },
     "corpus.csv": {"tanda": {"1", "2", "3", "4", "5", "6", "7"}},
 }
-# pageid y revid_verificado solo se rellenan en Wikipedia: eso se comprueba en validar().
-OPCIONALES = {"notas", "pageid", "revid_verificado"}
+# pageid y revid_verificado solo se rellenan en Wikipedia, y agregacion, composicion y aproxima
+# solo cuando hay agregados: eso se comprueba en validar().
+OPCIONALES = {"notas", "pageid", "revid_verificado", "agregacion", "composicion", "aproxima"}
+CODIGO = re.compile(r"^[A-Z]{3}$")
 ID = re.compile(r"^[a-z0-9_]+$")
 TEMA = re.compile(r"^T\d{2}$")
 ANIO = re.compile(r"^\d{4}$")
@@ -195,10 +199,41 @@ def comprobar_observaciones(observaciones, series):
     return errores
 
 
+def validar_ambitos(filas, errores):
+    """Comprueba los agregados de ambitos.csv y devuelve sus códigos.
+
+    Un agregado dice qué territorios incluye (composicion); un país, no. «aproxima» lleva los nombres
+    que la fuente no publica y para los que ese agregado es el más cercano («Europa»): varios agregados
+    pueden compartir uno, pero no puede ser a la vez el nombre o un sinónimo de un ámbito.
+    """
+    nombres = {}
+    for fila in filas:
+        for nombre in {fila["nombre_es"], fila["nombre_en"], *fila["sinonimos"].split("|")}:
+            if nombres.setdefault(nombre.lower(), fila["codigo_ambito"]) != fila["codigo_ambito"]:
+                errores.append(f"ambitos.csv: '{nombre}' nombra a {nombres[nombre.lower()]} y a {fila['codigo_ambito']}")
+    for fila in filas:
+        lugar = f"ambitos.csv, {fila['codigo_ambito']}"
+        miembros = fila["composicion"].split("|") if fila["composicion"] else []
+        if bool(miembros) != (fila["tipo"] == "agregado"):
+            errores.append(f"{lugar}: composicion se rellena en los agregados, y solo en ellos")
+        if len(set(miembros)) != len(miembros) or not all(CODIGO.match(miembro) for miembro in miembros):
+            errores.append(f"{lugar}: composicion debe ser una lista de códigos de tres letras mayúsculas, sin repetir")
+        if fila["aproxima"] and fila["tipo"] != "agregado":
+            errores.append(f"{lugar}: aproxima solo se rellena en los agregados")
+        for nombre in filter(None, fila["aproxima"].split("|")):
+            if nombre.lower() in nombres:
+                errores.append(f"{lugar}: '{nombre}' está en aproxima y es también un nombre de {nombres[nombre.lower()]}")
+        if fila["aproxima"] and any(not nombre.strip() for nombre in fila["aproxima"].split("|")):
+            errores.append(f"{lugar}, aproxima: hay un nombre vacío entre '|'")
+    return {fila["codigo_ambito"] for fila in filas if fila["tipo"] == "agregado"}
+
+
 def validar():
     errores = []
     fuentes = unicos(leer(CATALOGO / "fuentes.csv", errores), ["fuente_id"], "fuentes.csv", errores)
-    ambitos = unicos(leer(CATALOGO / "ambitos.csv", errores), ["codigo_ambito"], "ambitos.csv", errores)
+    ambitos_filas = leer(CATALOGO / "ambitos.csv", errores)
+    ambitos = unicos(ambitos_filas, ["codigo_ambito"], "ambitos.csv", errores)
+    agregados = validar_ambitos(ambitos_filas, errores)
     indicadores_filas = leer(CATALOGO / "indicadores.csv", errores)
     unicos(indicadores_filas, ["indicador_id"], "indicadores.csv", errores)
     for fila in indicadores_filas:
@@ -215,6 +250,9 @@ def validar():
         for ambito in lista:
             if ambito not in ambitos:
                 errores.append(f"{lugar}: ámbito '{ambito}' no está en ambitos.csv")
+        # Si la serie da algún agregado, tiene que decir cómo lo calcula la fuente (o «no_aplica»).
+        if bool(fila["agregacion"]) != any(ambito in agregados for ambito in lista):
+            errores.append(f"{lugar}: agregacion se rellena si la serie lista algún agregado, y solo entonces")
 
     validar_inventario(errores)
 

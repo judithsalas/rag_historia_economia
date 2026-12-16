@@ -32,6 +32,7 @@ filas con el mismo `concepto`. Así se conservan las dos cifras y no se elige un
 | fuente_id | Clave de `fuentes.csv` | bm |
 | codigo_fuente | Código de la serie en la fuente | NY.GDP.MKTP.KD.ZG |
 | ambitos | Ámbitos para los que se descarga la serie: claves de `ambitos.csv` separadas por `\|` | `ESP\|USA\|DEU\|GBR` |
+| agregacion | Cómo calcula la fuente el dato de un agregado: `media_ponderada`, `total`, `mediana` o `no_aplica`. Vacío si la serie no lista ningún agregado | media_ponderada |
 | url_serie | Página pública de la serie | https://data.worldbank.org/... |
 | notas | Cobertura y advertencias de uso (opcional) | Desde 1961. |
 
@@ -43,7 +44,29 @@ encontrado se hace la consulta exacta en `observaciones.csv`.
 `ambitos` dice qué se le pide a la fuente. Una serie solo lleva los ámbitos para los que
 la fuente tiene dato: la deuda del gobierno central no existe para la zona euro ni para
 el mundo, así que no los lista. El precio del petróleo no es de ningún país y va en
-`WLD`. Añadir un ámbito a una serie es añadirlo aquí, sin tocar código.
+`WLD`. Añadir un ámbito a una serie es añadirlo aquí, sin tocar código; después hay que
+volver a descargar con `python src/1_extraer_series.py --actualizar`, porque el bruto
+guardado ya no trae los ámbitos que pide el catálogo y el script se para si no coinciden.
+Y después `python src/3_vectorizar.py`, porque la base vectorial guarda los ámbitos de cada
+serie.
+
+`agregacion` es el método con el que el Banco Mundial calcula el dato de una región, de la
+Unión Europea, de la zona euro o del Mundo. Sale del campo «Aggregationmethod» de los
+metadatos de cada serie (`/v2/sources/2/series/<código>/metadata`), consultados el 16 dic
+2026, y lo explica su ayuda («What methods are used to calculate aggregates for groups of
+countries?», World Bank Data Help Desk):
+
+| Valor | En la fuente | Qué significa | Series |
+|---|---|---|---|
+| `media_ponderada` | Weighted average | Media de las economías con dato, ponderada (en una ratio, por su denominador). No se calcula si falta más de un tercio del peso | crecimiento del PIB, PIB per cápita, paro, comercio, inversión extranjera |
+| `total` | Gap-filled total | Suma de las economías; la fuente estima los datos que faltan | PIB real y PIB nominal |
+| `mediana` | Median | Mediana de las economías con dato: no es una media | inflación |
+| `no_aplica` | (sin método) | El dato no es una agregación: el tipo de cambio de la zona euro es el del euro, y el precio del petróleo es un precio de referencia | tipo de cambio, petróleo |
+
+La inflación de una región es, por tanto, la de su economía «del medio», y no pesa más
+un país grande que uno pequeño: conviene decirlo al dar la cifra, y la respuesta lo dice.
+La deuda pública no lleva regiones (el Banco Mundial solo da dato de América del Norte,
+de Asia meridional y de tres años de América Latina) ni el tipo de cambio (no tiene).
 
 En Maddison, `codigo_fuente` es el nombre de la columna en la hoja «Full data» del Excel
 (`gdppc`, `pop`). Sus series salen todas del mismo fichero, que se descarga una sola vez,
@@ -60,13 +83,35 @@ FRED el 15 dic 2026.
 
 | Columna | Qué contiene |
 |---|---|
-| codigo_ambito | Código ISO 3166 alfa-3 del país, o código del agregado del Banco Mundial (WLD, EMU) |
-| nombre_es, nombre_en | Nombre en español e inglés |
+| codigo_ambito | Código ISO 3166 alfa-3 del país, o código del agregado del Banco Mundial (WLD, EMU, ECS…) |
+| nombre_es, nombre_en | Nombre en español e inglés (en los agregados, el que les da la fuente) |
 | sinonimos | Formas de nombrarlo separadas por `\|` (EE. UU., USA, US...) |
 | tipo | `pais` o `agregado` |
+| composicion | Solo en los agregados: los territorios que incluye, en códigos ISO 3166 alfa-3 separados por `\|`. El Mundo lleva los códigos de sus 7 regiones |
+| aproxima | Solo en los agregados: nombres que la fuente no publica y para los que este agregado es el más cercano (`Europa`, `Asia`), separados por `\|` |
 
 Son 12 países (España, Estados Unidos, Alemania, Reino Unido, Francia, Italia, Japón,
-Canadá, China, India, Rusia y Brasil) y 2 agregados (zona euro y mundo). Rusia no lleva
+Canadá, China, India, Rusia y Brasil) y 10 agregados del Banco Mundial: sus 7 regiones
+(Europa y Asia central; Asia oriental y el Pacífico; Asia meridional; América Latina y el
+Caribe; Oriente Medio, Norte de África, Afganistán y Pakistán; África al sur del Sahara;
+América del Norte), la Unión Europea, la zona euro y el Mundo. Las 7 regiones no se
+solapan y suman las 217 economías que clasifica el Banco Mundial.
+
+`composicion` responde a lo que pide el enunciado: en un resultado agregado hay que decir
+qué territorios incluye. Es la clasificación vigente el 16 dic 2026, leída de la API:
+`/v2/country?region=<código>` para las regiones y `/v2/region/<código>/country` para la
+Unión Europea y la zona euro. Dos cosas que no son evidentes: Malta está en la región de
+Oriente Medio y Norte de África, no en Europa y Asia central; y América del Norte son
+Bermudas, Canadá y Estados Unidos (México va con América Latina).
+
+`aproxima` existe porque el Banco Mundial no publica «Europa», «Asia» ni «África» como
+agregados. Una pregunta por «Europa» recibe los dos más cercanos (Europa y Asia central y
+Unión Europea), y una por «Asia», Asia oriental y el Pacífico y Asia meridional; la
+respuesta dice que son aproximaciones. Varios agregados pueden compartir un nombre en
+`aproxima`, pero ese nombre no puede ser a la vez nombre o sinónimo de un ámbito. Si
+detrás del nombre viene una parte («Europa del Este», «África occidental»), el agregado
+no se da: respondería a otra pregunta. «América» no está, a propósito: unas veces quiere
+decir el continente y otras Estados Unidos. Rusia no lleva
 «URSS» ni «Unión Soviética» entre sus sinónimos a propósito: el Banco Mundial no tiene
 datos de la Unión Soviética y Maddison la da como una serie distinta. Una pregunta sobre
 la URSS no debe contestarse con cifras de Rusia.

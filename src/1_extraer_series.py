@@ -38,7 +38,7 @@ BRUTOS = RAIZ / "data" / "raw" / "series"
 PROCESADOS = RAIZ / "data" / "processed"
 REGISTRO = BRUTOS / "descargas.json"
 API_BM = "https://api.worldbank.org/v2"
-POR_PAGINA = 5000  # una serie anual desde 1960 con 14 ámbitos son 924 observaciones: cabe en una página
+POR_PAGINA = 5000  # una serie anual desde 1960 con 22 ámbitos son 1.452 observaciones: cabe en una página
 # Maddison Project Database 2023: el Excel completo, versión 1.0 en Dataverse (DOI 10.34894/INZBF2).
 URL_MADDISON = "https://dataverse.nl/api/access/datafile/421302"
 PUBLICADO_MADDISON = "2024-04-26"
