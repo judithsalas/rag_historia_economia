@@ -1426,3 +1426,64 @@ después se perdía.
   Excel no queda en columnas. Las peticiones que no llegan a responderse (pregunta vacía,
   fallo del servicio) no se apuntan. El registro crece sin límite: para empezar de cero se
   borra o se renombra el fichero.
+
+## Paso 1c: discursos en texto plano (16 dic 2026)
+
+El enunciado pide integrar, además de PDF y de hojas de datos, textos en TXT: «discursos,
+transcripciones y documentos de política económica». Hasta hoy el corpus no tenía ninguno.
+
+- **Qué entra.** Dos libros de Project Gutenberg, que publica cada obra como texto plano
+  UTF-8: el discurso inaugural de Roosevelt del 4 de marzo de 1933 (1.907 palabras) y los
+  cuatro mensajes anuales de Hoover al Congreso, de 1929 a 1932 (22.030). Son la Gran
+  Depresión contada por los dos presidentes que la gobernaron, y son dominio público: obra
+  de un presidente en el ejercicio del cargo.
+- **Leer la política de acceso antes de pedir nada.** La web principal de Project Gutenberg
+  es para personas: bloquea a quien la recorre con programas y remite a sus espejos. Se
+  leyó después de haberle hecho una quincena de peticiones pequeñas (fichas y cabeceras).
+  El script descarga del espejo principal, `gutenberg.pglaf.org`, y esa es la URL del
+  inventario. Orden correcto: primero las condiciones del sitio, después la primera petición.
+- **Cómo viene un texto plano.** La licencia del editor delante y detrás, y el texto entre
+  dos líneas de marca. Los párrafos van separados por líneas en blanco y partidos en
+  renglones de unas 70 letras. En una recopilación, una línea `***` separa las piezas.
+- **El lector** (`leer_txt`, en `src/1_extraer_documentos.py`) hace cuatro cosas: se queda
+  con lo que va entre las marcas; junta los renglones de cada bloque en un párrafo; toma
+  cada pieza como una sección, con su primer bloque como título («State of the Union
+  Address, Herbert Hoover, December 2, 1930»), y descarta el índice que precede a la
+  primera; y toma como título de apartado un bloque de una sola línea, toda en mayúsculas y
+  sin punto final («THE TARIFF»). Lo demás es lo de siempre: mismos padres de hasta 400
+  palabras, mismas hijas, mismos ids. Un texto plano no tiene páginas: se cita por sección.
+- **Guardas.** El script para si el fichero no es UTF-8, si no trae exactamente una marca
+  de principio y una de final, si una pieza no tiene texto o si lo que debería ser un
+  título mide más de 25 palabras (entonces el fichero tiene otra forma y hay que mirarlo).
+- **Resultado.** 72 padres y 1.020 hijas nuevos: 6 y 82 de Roosevelt, 66 y 938 de Hoover
+  (33, 13, 17 y 3 padres por mensaje; 75 títulos de apartado). Los documentos que no son de
+  Wikipedia pasan a 300 padres y 4.156 hijas, y los 228 padres y las 3.136 hijas de antes
+  quedan idénticos y los primeros. Contraste por otro camino: las palabras que hay entre
+  las marcas de cada fichero son, una a una y en su orden, las de los títulos de discurso
+  más las de los padres (1.920 de 1.920 y 22.245 de 22.245).
+- **Lo que tiene la fuente.** El cuarto mensaje de Hoover (6 de diciembre de 1932) está
+  incompleto en esta edición: 971 palabras frente a las 4.516 a 10.928 de los otros tres,
+  sin firma y con el final en mitad de una tabla. Entra como está y queda anotado en el
+  inventario. Las tablas son pocas y salen una fila por línea («1930 - 11.4 - 62.0»).
+- **La copia con marcas se regenera.** El espejo tiene también copias que no cambian, pero
+  la del discurso de Roosevelt no trae la licencia ni las marcas, así que se usa la otra.
+  Si Project Gutenberg la regenera, con `--actualizar` cambiarán la huella y los ids de ese
+  documento aunque el discurso sea el mismo, como ya pasa con una de las páginas web.
+- **Un fallo que no era del lector.** A «¿Qué dijo Roosevelt en su discurso inaugural de
+  1933 sobre los bancos?» el sistema se abstenía, y sin el año lo encontraba el primero.
+  Cuando la pregunta nombra un año, la búsqueda adelanta los fragmentos que lo mencionan,
+  pero solo miraba el texto, y un discurso no dice su fecha en ningún párrafo: la lleva el
+  título de su sección. Ahora cuenta también el título de la sección. Medido con las 4.177
+  preguntas generadas que llevan año: el fragmento esperado queda entre las 4 evidencias en
+  el 84,1 % (antes 84,2 %: una pregunta menos) y los discursos se encuentran al nombrar su
+  año. Probar cada fuente nueva con preguntas de verdad, y no solo con las comprobaciones
+  del paso que la lee, es lo que lo sacó a la luz.
+- **Lo que no se arregla con eso.** «¿Qué pidió Roosevelt en su toma de posesión de 1933?»
+  sigue sin traer el discurso: «toma de posesión» y «Inaugural Address» no se parecen lo
+  bastante para el modelo de búsqueda, y el discurso no llega a estar entre los candidatos.
+- **Pruebas.** `tests/prueba_documentos.py` (6, con textos fabricados; no necesitan datos
+  ni red) detecta ocho roturas hechas a propósito en el lector. Dos más en las de la
+  consulta (96), con una base de mentira de seis fragmentos, para la regla del año.
+- **Pendiente.** Los 72 padres nuevos no tienen los seis campos del paso 2: la consulta no
+  los necesita (busca en las hijas y cita el texto original). En los recuentos por origen,
+  un texto plano cuenta en el grupo de las páginas web.

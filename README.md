@@ -20,7 +20,7 @@ rag_historia_economia/
 │   │                       procesan). Reglas y diccionario de datos en sus README
 │   ├── raw/                Se descarga con los scripts del paso 1, no va a git
 │   │   ├── wikipedia/      Respuestas tal cual de la API de Wikipedia (paso 1)
-│   │   ├── documentos/     Páginas web y PDF tal cual y su registro de descargas (paso 1)
+│   │   ├── documentos/     Páginas web, PDF y textos planos tal cual y su registro de descargas (paso 1)
 │   │   └── series/         Respuestas tal cual del Banco Mundial, Maddison y FRED, y el
 │   │                       registro de descargas con la huella de cada una (paso 1)
 │   ├── processed/          Padres e hijas de cada texto y observaciones.csv con las
@@ -31,7 +31,7 @@ rag_historia_economia/
 ├── src/                    Código del sistema
 │   ├── 1_extraer_wikipedia.py  Descarga los artículos del corpus y escribe padres e hijas
 │   ├── 1_extraer_series.py Descarga las series del catálogo y escribe observaciones.csv
-│   ├── 1_extraer_documentos.py  Descarga las páginas web y los PDF del corpus y escribe sus padres e hijas
+│   ├── 1_extraer_documentos.py  Descarga las páginas web, los PDF y los textos planos del corpus y escribe sus padres e hijas
 │   ├── 2_procesar_conocimiento.py  Pide al modelo los 6 campos de cada padre y escribe la tabla de conocimiento
 │   ├── 3_vectorizar.py     Vectoriza las hijas y el catálogo de series y los guarda en Chroma
 │   ├── vectores.py         Modelo de embeddings, texto que se vectoriza y búsqueda de padres
@@ -62,7 +62,8 @@ rag_historia_economia/
 ├── tests/
 │   ├── prueba_consulta.py      Pruebas de la consulta que no llaman a ningún modelo de lenguaje
 │   ├── prueba_servidor.py      Pruebas del servidor local, sin modelo de lenguaje y sin navegador
-│   └── prueba_registro.py      Pruebas del registro de consultas y de su hoja de Excel
+│   ├── prueba_registro.py      Pruebas del registro de consultas y de su hoja de Excel
+│   └── prueba_documentos.py    Pruebas del lector de texto plano, con textos fabricados
 ├── logs/                   Registro de consultas (`consultas.jsonl`). Se genera, no va a git
 └── mlruns/                 Métricas de MLflow (paso 6). Se genera, no va a git
 ```
@@ -71,7 +72,7 @@ rag_historia_economia/
 
 | Paso | Qué hace | Entrada → Salida |
 |---|---|---|
-| 1. Extraer | Descarga artículos de Wikipedia (en español y en inglés), páginas web e informes institucionales (PDF) y series oficiales; trocea cada texto en padres (hasta 400 palabras, para leer y citar) e hijas (30 palabras, para buscar) | APIs → `data/raw/` → `data/processed/` |
+| 1. Extraer | Descarga artículos de Wikipedia (en español y en inglés), páginas web, informes institucionales (PDF), discursos en texto plano (TXT) y series oficiales; trocea cada texto en padres (hasta 400 palabras, para leer y citar) e hijas (30 palabras, para buscar) | APIs → `data/raw/` → `data/processed/` |
 | 2. Organizar | Clío (un modelo de lenguaje) rellena los 6 campos de cada padre: título, entidades, dos resúmenes, ecuaciones y pares de pregunta y respuesta | padres → `02_respuestas_clio.jsonl` |
 | 3. Tabla | Una fila por padre: id, documento, sección, URL y los 6 campos; el texto original va en `02_conocimiento.json` | → `data/processed/` (BBDD 1) |
 | 4. Vectorizar | Un vector por hija (con el título del documento delante) y otro por serie del catálogo, con id estable; la similitud de un padre es la de su mejor hija | hijas y catálogo → `data/vectors/` (BBDD 2) |
@@ -102,7 +103,7 @@ python src/validar_catalogo.py        # comprueba los CSV del catálogo
 python src/1_extraer_wikipedia.py     # paso 1: descarga y trocea los artículos del corpus
 python src/troceado.py 33437 padres   # mira los padres de un artículo ya descargado
 python src/1_extraer_series.py        # paso 1: descarga las series y escribe observaciones.csv
-python src/1_extraer_documentos.py    # paso 1: descarga y trocea las páginas web y los PDF del corpus
+python src/1_extraer_documentos.py    # paso 1: descarga y trocea las páginas web, los PDF y los textos planos del corpus
 python src/clio.py dc7d02f6 gemma4:12b   # paso 2: lo que un modelo devuelve con un padre (principio del id y modelo)
 python src/comparar_modelos.py --resumen # paso 2: tabla de la comparación de modelos sobre la muestra
 python src/2_procesar_conocimiento.py    # pasos 2 y 3: recoge lo pedido, dice lo que falta y escribe la tabla
@@ -119,6 +120,7 @@ python src/registro.py                # las últimas consultas del registro, una
 python src/registro.py --excel        # escribe logs/respuestas.xlsx con las cinco últimas respuestas
 python tests/prueba_servidor.py       # pruebas del servidor local, sin modelo de lenguaje (unos segundos)
 python tests/prueba_registro.py       # pruebas del registro y de la hoja de Excel (unos segundos)
+python tests/prueba_documentos.py     # pruebas del lector de texto plano (no necesitan datos)
 ```
 
 La aplicación web es un chat: se escribe la pregunta y, mientras llega la respuesta, la página
@@ -147,7 +149,7 @@ modelo local de Ollama (`gemma4:12b`, descargado con `ollama pull`): en la termi
 pregunta. Medido: unos 4 s por explicación con la API y de 15 a 35 s con el modelo local,
 según el estado del portátil. Las cifras no pasan por ningún modelo.
 
-Los artículos, las páginas web y los PDF que se procesan son los de `data/catalog/corpus.csv` y
+Los artículos, las páginas web, los PDF y los textos planos que se procesan son los de `data/catalog/corpus.csv` y
 las series, las de `data/catalog/indicadores.csv` (22 series del Banco Mundial, Maddison
 Project y FRED), para los ámbitos de `data/catalog/ambitos.csv`: 12 países, las 7 regiones
 del Banco Mundial, la Unión Europea, la zona euro y el Mundo.
