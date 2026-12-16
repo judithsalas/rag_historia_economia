@@ -9,3 +9,5 @@ mlflow
 python-dotenv
 beautifulsoup4
 jsonschema
+anthropic
+numpy
