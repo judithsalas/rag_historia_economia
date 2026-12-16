@@ -229,6 +229,9 @@ data/processed/
 data/vectors/
 mlruns/
 
+# Registro de consultas: lleva texto de los documentos y lo que se ha preguntado.
+logs/
+
 # Asistente de programación: instrucciones y configuración local
 CLAUDE.md
 CLAUDE.local.md

@@ -8,6 +8,8 @@ Uso:
 
 --depurar enseña cómo se ha llegado a la respuesta: camino elegido, lo que las reglas han
 entendido, los padres recuperados con su similitud y lo que la comprobación de citas ha quitado.
+
+Cada respuesta queda apuntada en el registro de consultas (ver registro.py).
 """
 
 import argparse
@@ -17,6 +19,7 @@ import ollama
 
 import clio
 import consulta
+import registro
 
 
 def ensenar(resultado, depurar):
@@ -41,6 +44,11 @@ def ensenar(resultado, depurar):
               f"{padre['seccion'] or 'sin sección'} · {padre['id_padre']}")
     for aviso in resultado["avisos"]:
         print(f"aviso: {aviso}")
+    if resultado["llamada"]:
+        llamada = resultado["llamada"]
+        dolares = registro.coste(llamada)
+        print(f"llamada al modelo: {llamada['segundos']} s · {llamada.get('tokens_prompt')} tokens de entrada y "
+              f"{llamada.get('tokens_salida')} de salida" + ("" if dolares is None else f" · {dolares:.3f} $"))
 
 
 def main():
@@ -53,7 +61,9 @@ def main():
     preguntas = [argumentos.pregunta] if argumentos.pregunta else iter(lambda: input("\nPregunta: ").strip(), "")
     try:
         for pregunta in preguntas:
-            ensenar(consulta.responder(pregunta, argumentos.modelo), argumentos.depurar)
+            resultado = consulta.responder(pregunta, argumentos.modelo)
+            registro.apuntar(pregunta, resultado)
+            ensenar(resultado, argumentos.depurar)
     except (EOFError, KeyboardInterrupt):
         print()
     except (ollama.ResponseError, ConnectionError) as error:
