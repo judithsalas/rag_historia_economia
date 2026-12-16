@@ -25,8 +25,11 @@ INVENTARIO = RAIZ / "data" / "catalog" / "documentos.csv"
 
 MAX_PADRE = 400  # palabras de un padre: es lo que lee Clío y lo que se cita
 MIN_COLA = 100   # un último padre más corto que esto recibe un párrafo del anterior
-VENTANA = 75     # palabras de una hija: con 75, el 99,5 % cabe en los 128 tokens del modelo
-PASO = 60        # cada hija empieza 60 palabras después de la anterior: se solapan 15
+# Tamaño de las hijas: el que mejor recupera de los medidos (evaluation/comparacion_hijas.csv).
+# La guía pone 75 y 60 como ejemplo; con 30 palabras y el título delante, ninguna hija pasa
+# de los 128 tokens que lee el modelo de embeddings.
+VENTANA = 30     # palabras de una hija
+PASO = 24        # cada hija empieza 24 palabras después de la anterior: se solapan 6
 LARGO_ID = 16    # caracteres del hash que forman el id: 64 bits
 IDIOMAS = ("es", "en")  # Wikipedias cuyos títulos de sección se han revisado
 # Datos de un artículo que, con la sección y el número de padre, forman el id de un padre.
