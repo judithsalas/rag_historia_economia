@@ -1,0 +1,554 @@
+"""Pruebas del paso 4 (consulta) que no llaman a ningún modelo de lenguaje.
+
+    python tests/prueba_consulta.py          # desde la raíz del proyecto; con -v las enseña una a una
+
+Donde el sistema llamaría al modelo se pone uno de mentira que devuelve un texto fijo: así se
+prueba lo que hace el código con cada respuesta posible, en segundos y sin Ollama. Las preguntas
+con el camino que deben seguir se leen de evaluation/preguntas_repaso.csv (prueba «camino»).
+
+Necesitan lo que generan los pasos 1 a 3 (data/processed/observaciones.csv y la base vectorial
+de data/vectors/), que no están en el repositorio.
+"""
+
+import csv
+import sys
+import unittest
+from decimal import Decimal
+from pathlib import Path
+from unittest import mock
+
+RAIZ = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(RAIZ / "src"))
+
+import consulta  # noqa: E402  (se importa después de añadir src/ a la ruta)
+import prompts   # noqa: E402
+import series    # noqa: E402
+
+ABSTENCION = prompts.MENSAJE_SIN_DATOS
+PLAN_MARSHALL = "¿Qué fue el Plan Marshall?"       # pregunta con evidencias de sobra para las pruebas de redacción
+
+
+def leer_csv(ruta):
+    with (RAIZ / ruta).open(encoding="utf-8-sig", newline="") as fichero:
+        return list(csv.DictReader(fichero))
+
+
+def responder(pregunta, texto_del_modelo=None, error_del_modelo=None):
+    """Respuesta del sistema con un modelo de mentira.
+
+    El modelo devuelve siempre «texto_del_modelo» o lanza «error_del_modelo». Sin ninguno de
+    los dos, la prueba falla si el código llega a llamar al modelo.
+    """
+    def de_mentira(prompt, modelo):
+        if error_del_modelo:
+            raise error_del_modelo
+        if texto_del_modelo is None:
+            raise AssertionError("no debía llamarse al modelo")
+        return texto_del_modelo
+
+    with mock.patch.object(consulta, "pedir", de_mentira):
+        return consulta.responder(pregunta, "de-mentira")
+
+
+class Caminos(unittest.TestCase):
+    """Las reglas que deciden si una pregunta va a las series, a los documentos o a los dos."""
+
+    def test_camino_de_cada_pregunta(self):
+        for fila in leer_csv("evaluation/preguntas_repaso.csv"):
+            if fila["prueba"] == "camino":
+                with self.subTest(fila["pregunta"]):
+                    self.assertEqual(consulta.interpretar(fila["pregunta"])["tipo"], fila["esperado"])
+
+    def test_ambitos(self):
+        casos = {"¿Cuál es la inflación que se usa en 2020?": [],            # «es» y «usa» no son países
+                 "PIB de ES, USA y UK": ["ESP", "USA", "GBR"],
+                 "japon, espana y canada": ["ESP", "JPN", "CAN"],            # sin tildes
+                 "tras la Segunda Guerra Mundial": [],                       # «mundial» no es el Mundo
+                 "la economía mundial": ["WLD"],
+                 "¿qué indicador usa China?": ["CHN"]}
+        for pregunta, esperado in casos.items():
+            with self.subTest(pregunta):
+                self.assertEqual(consulta.ambitos_de(pregunta)[0], esperado)
+
+    def test_regiones_y_nombres_aproximados(self):
+        casos = {"el PIB de la Unión Europea y de América Latina": (["LCN", "EUU"], {}),
+                 "el crecimiento de Europa y Asia": (["ECS", "EAS", "SAS", "EUU"],
+                                                    {"Europa": ["ECS", "EUU"], "Asia": ["EAS", "SAS"]}),
+                 "el paro en África": (["SSF"], {"África": ["SSF"]}),
+                 "la inflación en Asia oriental": (["EAS"], {}),             # nombre de la fuente: no es una aproximación
+                 "la crisis en Asia central": (["ECS"], {"Asia central": ["ECS"]}),
+                 "la transición en Europa del Este": ([], {}),               # una parte del continente: el agregado no vale
+                 "el PIB de la UE": (["EUU"], {}),
+                 "que la ue crezca": ([], {})}                               # la sigla, solo en mayúsculas
+        for pregunta, (codigos, aproximados) in casos.items():
+            with self.subTest(pregunta):
+                hallados, _, aproximaciones = consulta.ambitos_de(pregunta)
+                self.assertEqual((hallados, aproximaciones), (codigos, aproximados))
+
+    def test_decadas_y_periodos_con_nombre(self):
+        casos = {"la inflación de los años setenta": (1970, 1979),
+                 "el paro de Estados Unidos en la década de 1930": (1930, 1939),
+                 "el PIB de China en los años 80": (1980, 1989),
+                 "inflation in the 1970s": (1970, 1979),
+                 "el PIB de España durante la pandemia": (2019, 2023),
+                 "el PIB de España durante la pandemia, en 2020": None,       # si hay un año, manda el año
+                 "el PIB de España en los años 2010 y 2015": None,            # dos años sueltos, no una década
+                 "en 30 años 50 países": None}
+        for pregunta, esperado in casos.items():
+            with self.subTest(pregunta):
+                self.assertEqual(consulta.interpretar(pregunta)["rango"], esperado)
+
+    def test_rangos(self):
+        self.assertEqual(consulta.interpretar("¿Cuánto creció el PIB de Alemania desde 1990 hasta 2000?")["rango"],
+                         (1990, 2000))
+        self.assertIsNone(consulta.interpretar("las crisis de 1929 y 2008")["rango"])
+
+    def test_monedas(self):
+        self.assertEqual(consulta.monedas_de("el marco y la libra"), ["DEU", "GBR"])
+        ambitos = lambda pregunta: consulta.interpretar(pregunta)["ambitos"]
+        self.assertEqual(ambitos("¿Qué política económica siguió Franco en 1959?"), [])     # no es el franco
+        self.assertEqual(ambitos("¿Cuál fue el tipo de cambio real en 2010?"), [])          # no es el real
+        self.assertEqual(ambitos("¿Cuál fue el PIB real de Brasil en 2010?"), ["BRA"])
+
+
+class Cifras(unittest.TestCase):
+    """Los valores salen de observaciones.csv y las cuentas se hacen en Python, sin modelo."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.texto = {(fila["indicador_id"], fila["codigo_ambito"], fila["periodo"]): fila["valor"]
+                     for fila in leer_csv("data/processed/observaciones.csv")}
+
+    def valor(self, indicador, ambito, periodo):
+        return Decimal(self.texto[(indicador, ambito, periodo)])
+
+    def test_el_valor_es_el_del_csv(self):
+        casos = [("¿Cuál fue el crecimiento del PIB real de España en 2009?", ("pib_real_crec_bm", "ESP", "2009")),
+                 ("¿Cuál era la tasa de paro en España en 2013?", ("desempleo_bm", "ESP", "2013")),
+                 ("¿Cuál era el PIB per cápita de Estados Unidos en 1929?", ("pib_pc_maddison", "USA", "1929")),
+                 ("¿Cuál fue el paro de EEUU en abril de 2020?", ("desempleo_eeuu_fred", "USA", "2020-04")),
+                 ("¿Cuál fue la inflación de Alemania en 1975?", ("inflacion_ipc_bm", "DEU", "1975"))]
+        for pregunta, clave in casos:
+            with self.subTest(pregunta):
+                resultado = responder(pregunta)
+                self.assertIsNone(resultado["modelo"])
+                self.assertIn("[1] ", resultado["respuesta"])
+                self.assertTrue(f"valor de la fuente: {self.texto[clave]}" in resultado["respuesta"]
+                                or series.en_texto(self.valor(*clave)) in resultado["respuesta"])
+
+    def test_variacion_entre_dos_anios(self):
+        esperada = 100 * (self.valor("pib_real_nivel_bm", "ESP", "2013") / self.valor("pib_real_nivel_bm", "ESP", "2008") - 1)
+        respuesta = responder("¿Cuánto cayó el PIB real de España entre 2008 y 2013?")["respuesta"]
+        self.assertIn(f"Variación entre 2008 y 2013: {series.en_texto(esperada)} %", respuesta)
+
+    def test_serie_nombrada_tal_cual_sin_palabra_de_pregunta(self):
+        respuesta = responder("Paro en Estados Unidos en abril de 2020")["respuesta"]
+        self.assertIn("abril de 2020: 14,80", respuesta)
+        self.assertFalse(respuesta.startswith("Contexto"))
+
+    def test_la_moneda_dice_el_pais(self):
+        esperada = 100 * (self.valor("tipo_cambio_oficial_bm", "JPN", "1985") / self.valor("tipo_cambio_oficial_bm", "JPN", "1971") - 1)
+        respuesta = responder("¿Cómo evolucionó el tipo de cambio del yen entre 1971 y 1985?")["respuesta"]
+        self.assertRegex(respuesta, r"Año +Japón\n")
+        self.assertRegex(respuesta, r"\n +1971 +350,68\n")
+        self.assertIn(f"Variación entre 1971 y 1985: {series.en_texto(esperada)} %", respuesta)
+        self.assertNotIn("Estados Unidos,", respuesta)
+
+    def test_evolucion_anio_a_anio(self):
+        respuesta = responder("¿Cómo evolucionó el desempleo en España entre 2008 y 2015?")["respuesta"]
+        valores = {anio: self.valor("desempleo_bm", "ESP", str(anio)) for anio in range(2008, 2016)}
+        for anio, valor in valores.items():
+            with self.subTest(anio):
+                self.assertRegex(respuesta, rf"\n +{anio} +{series.en_texto(valor)}\n")
+        maximo, minimo = max(valores, key=valores.get), min(valores, key=valores.get)
+        self.assertIn(f"Máximo del periodo: {series.en_texto(valores[maximo])} en {maximo}; "
+                      f"mínimo: {series.en_texto(valores[minimo])} en {minimo} [1]", respuesta)
+        self.assertIn(f"Diferencia entre 2008 y 2015: {series.en_texto(valores[2015] - valores[2008])} puntos", respuesta)
+
+    def test_evolucion_larga_uno_de_cada_cinco_anios(self):
+        respuesta = responder("¿Cómo evolucionó el PIB per cápita de Estados Unidos entre 1900 y 2022?")["respuesta"]
+        historica = respuesta[respuesta.index("(serie histórica)"):]
+        valores = {anio: self.valor("pib_pc_maddison", "USA", str(anio)) for anio in range(1900, 2023)}
+        for anio in (1900, 1905, 2020, 2022):                       # el primero, los múltiplos de 5 y el último
+            self.assertRegex(historica, rf"\n +{anio} +{series.en_texto(valores[anio])}\n")
+        self.assertNotRegex(historica, r"\n +1903 ")
+        self.assertIn("uno de cada 5 años", historica)
+        minimo = min(valores, key=valores.get)                      # se busca en los 123 años, no en los de la tabla
+        self.assertIn(f"mínimo: {series.en_texto(valores[minimo])} en {minimo}", historica)
+
+    def test_evolucion_con_cambio_de_moneda_sin_extremos_ni_variacion(self):
+        respuesta = responder("¿Cómo evolucionó el tipo de cambio de la peseta entre 1995 y 2002?")["respuesta"]
+        self.assertRegex(respuesta, r"\n +1998 +149,40\n +1999 +0,94\n")
+        self.assertNotIn("Máximo del periodo", respuesta)
+        self.assertIn("cambia de moneda en 1999", respuesta)
+
+    def test_evolucion_de_una_serie_mensual(self):
+        respuesta = responder("¿Cómo evolucionó el paro en Estados Unidos entre 1929 y 1942?")["respuesta"]
+        self.assertIn("cada año es la media de sus meses", respuesta)
+        self.assertIn("en 1929, 1942 la media es solo de los meses con dato", respuesta)
+
+    def test_pib_real_por_habitante_es_el_pib_per_capita(self):
+        pregunta = "¿Cómo evolucionó el PIB real por habitante de España frente al de la zona euro entre 2000 y 2023?"
+        self.assertEqual(series.cargar()[0][consulta.interpretar(pregunta)["indicador"]]["concepto"], "pib_per_capita")
+        respuesta = responder(pregunta)["respuesta"]
+        self.assertRegex(respuesta, r"Año +España +Zona euro\n")
+        self.assertRegex(respuesta, rf"\n +2023 +{series.en_texto(self.valor('pib_pc_real_bm', 'ESP', '2023'))} +"
+                                    rf"{series.en_texto(self.valor('pib_pc_real_bm', 'EMU', '2023'))}\n")
+
+    def test_cuanto_subio_con_un_anio_en_una_ratio(self):
+        esperada = self.valor("desempleo_bm", "ESP", "2008") - self.valor("desempleo_bm", "ESP", "2007")
+        respuesta = responder("¿Cuánto subió el paro en España durante la crisis de 2008?")["respuesta"]
+        self.assertIn(f"Diferencia entre 2007 y 2008: {series.en_texto(esperada)} puntos", respuesta)
+
+    def test_cuanto_cayo_con_un_anio_en_un_nivel(self):
+        esperada = 100 * (self.valor("pib_pc_maddison", "USA", "1930") / self.valor("pib_pc_maddison", "USA", "1929") - 1)
+        respuesta = responder("¿Cuánto cayó el PIB per cápita de Estados Unidos en 1930?")["respuesta"]
+        self.assertIn(f"Variación entre 1929 y 1930: {series.en_texto(esperada)} %", respuesta)
+
+    def test_a_una_tasa_no_se_le_calcula_el_cambio(self):
+        respuesta = responder("¿Cuánto cayó el PIB de España en 2009?")["respuesta"]
+        self.assertIn("-3,77", respuesta)
+        self.assertNotIn("entre 2008 y 2009", respuesta)
+
+    def test_sin_verbo_de_cambio_solo_se_da_el_nivel(self):
+        self.assertNotIn("Diferencia", responder("¿Cuál era la tasa de paro en España en 2013?")["respuesta"])
+
+    def test_agregado_con_su_metodo_y_sus_territorios(self):
+        respuesta = responder("¿Cuánto creció el PIB de la Unión Europea en 2021?")["respuesta"]
+        self.assertIn(f"Unión Europea, 2021: {series.en_texto(self.valor('pib_real_crec_bm', 'EUU', '2021'))}", respuesta)
+        self.assertIn("[1] Unión Europea: agregado que calcula la fuente; cada dato es la media ponderada", respuesta)
+        self.assertIn("Unión Europea (EUU): 27 economías, entre ellas Alemania, España, Francia e Italia. Lista completa", respuesta)
+        self.assertIn("AUT, BEL, BGR", respuesta)
+
+    def test_la_inflacion_de_una_region_es_una_mediana(self):
+        respuesta = responder("¿Cuál fue la inflación de América Latina en los años ochenta?")["respuesta"]
+        self.assertRegex(respuesta, rf"\n +1985 +{series.en_texto(self.valor('inflacion_ipc_bm', 'LCN', '1985'))}\n")
+        self.assertIn("La pregunta dice «los años ochenta»: se ha leído como el periodo de 1980 a 1989.", respuesta)
+        self.assertIn("cada dato es la mediana de sus economías", respuesta)
+
+    def test_europa_y_asia_son_los_agregados_mas_cercanos(self):
+        pregunta = ("¿Cómo evolucionó el crecimiento del PIB real mundial entre 2019 y 2023 y cómo se comparó "
+                    "con el de Europa y Asia?")
+        resultado = responder(pregunta)                 # comparar una serie entre territorios no llama al modelo
+        respuesta = resultado["respuesta"]
+        self.assertTrue(respuesta.startswith("Cifras ("))
+        self.assertRegex(respuesta, r"Año +Europa y Asia central +Asia oriental y el Pacífico +Asia meridional +Unión Europea +Mundo\n")
+        valores = [series.en_texto(self.valor("pib_real_crec_bm", codigo, "2020")) for codigo in ("ECS", "EAS", "SAS", "EUU", "WLD")]
+        self.assertRegex(respuesta, r"\n +2020 +" + " +".join(valores) + r"\n")
+        self.assertIn("La pregunta dice «Europa», que la fuente no publica como agregado: se dan los más cercanos, "
+                      "Europa y Asia central y Unión Europea.", respuesta)
+        self.assertIn("La pregunta dice «Asia», que la fuente no publica como agregado: se dan los más cercanos, "
+                      "Asia oriental y el Pacífico y Asia meridional.", respuesta)
+        self.assertIn("Mundo (WLD): las 7 regiones del Banco Mundial (Europa y Asia central; ", respuesta)
+        self.assertIn("217 economías.", respuesta)
+
+    def test_una_parte_de_un_continente_no_se_responde_con_el_continente(self):
+        resultado = responder("¿Cuánto cayó el PIB de Europa del Este en 2020?", ABSTENCION)
+        self.assertEqual(resultado["respuesta"], ABSTENCION)
+        self.assertIn("«Europa Este», que no es un país o región de mi catálogo", resultado["motivo"])
+
+    def test_la_pandemia_se_lee_como_un_periodo_y_se_dice(self):
+        respuesta = responder("¿Cómo evolucionó el PIB real de España durante la pandemia y la recuperación posterior?")["respuesta"]
+        for anio in range(2019, 2024):
+            with self.subTest(anio):
+                self.assertRegex(respuesta, rf"\n +{anio} +{series.en_texto(self.valor('pib_real_nivel_bm', 'ESP', str(anio)))}\n")
+        self.assertIn("La pregunta dice «pandemia»: se ha leído como el periodo de 2019 a 2023 (el año anterior", respuesta)
+
+    def test_una_decada_con_una_serie_nombrada_lleva_texto_y_tabla(self):
+        pregunta = "¿Qué relación existió entre las crisis del petróleo y la inflación de los años setenta?"
+        respuesta = responder(pregunta, "Los precios del petróleo se multiplicaron [1].")["respuesta"]
+        self.assertTrue(respuesta.startswith("Los precios del petróleo se multiplicaron [1].\n\nCifras ("))
+        self.assertRegex(respuesta, rf"\n +1974 +{series.en_texto(self.valor('inflacion_ipc_bm', 'USA', '1974'))}\n")
+
+    def test_un_pais_y_el_petroleo_no_llevan_notas_de_agregado(self):
+        for pregunta in ("¿Cuál era la tasa de paro en España en 2013?", "¿Cuál fue el precio del petróleo en 1973?"):
+            with self.subTest(pregunta):
+                respuesta = responder(pregunta)["respuesta"]
+                self.assertNotIn("agregado", respuesta)
+                self.assertNotIn("economías", respuesta)
+
+    def test_magnitud_lugar_y_fecha(self):
+        respuesta = responder("Población de la India en 1950 y en 2000", ABSTENCION)["respuesta"]
+        self.assertTrue(respuesta.startswith("Cifras ("))           # sin «Contexto histórico» vacío
+        self.assertIn("India, 1950: 359.000,00", respuesta)
+        self.assertNotIn("peor de los", respuesta)                  # ni profundidad de una caída que nadie pidió
+
+    def test_sin_dato_en_las_series_no_se_responde_con_cifras(self):
+        casos = [("¿Cuál fue la inflación de Portugal en 1975?", "Portugal"),
+                 ("¿Cuál fue el crecimiento del PIB de España en 1950?", "Cobertura"),
+                 ("¿Cuál era la deuda pública de Japón en 2020?", "Ninguna serie"),
+                 ("¿Cuál fue el tipo de cambio en 1980?", "no dice de qué país")]
+        for pregunta, pista in casos:
+            with self.subTest(pregunta):
+                resultado = responder(pregunta, ABSTENCION)
+                self.assertEqual(resultado["respuesta"], ABSTENCION)
+                self.assertIn(pista, resultado["motivo"])
+
+    def test_sin_dato_en_las_series_responden_los_documentos_y_se_dice(self):
+        resultado = responder("¿Cuál fue la inflación de Alemania en 1923?", "La hiperinflación culminó en 1923 [2].")
+        self.assertTrue(resultado["respuesta"].startswith(
+            "La hiperinflación culminó en 1923 [2].\n\nNota: lo anterior sale de los documentos citados"))
+        self.assertIn("de 1960 a 2025", resultado["respuesta"])
+        self.assertIn("Referencias:\n[2] ", resultado["respuesta"])
+        self.assertFalse(resultado["abstencion"])
+
+    def test_sin_dato_en_las_series_ni_en_los_documentos(self):
+        resultado = responder("¿Cuál fue la inflación de Alemania en 1923?", ABSTENCION)
+        self.assertEqual(resultado["respuesta"], ABSTENCION)
+        self.assertIn("El modelo no encontró", resultado["motivo"])
+        self.assertIn("Cobertura", resultado["motivo"])
+
+    def test_mixta_sin_cifras(self):
+        resultado = responder("¿Cuánto cayó el PIB de Alemania en 1923 y por qué?", "Contexto [1].")
+        self.assertTrue(resultado["respuesta"].startswith("Contexto [1].\n\nNota: "))
+        self.assertFalse(resultado["abstencion"])
+
+
+class Redaccion(unittest.TestCase):
+    """Lo que el código hace con lo que el modelo devuelve."""
+
+    def test_las_referencias_las_escribe_el_codigo(self):
+        respuesta = responder(PLAN_MARSHALL, "El plan fue un programa de ayuda [1][3].\n\n"
+                                             "Referencias:\n[1] Algo — http://inventado")["respuesta"]
+        self.assertNotIn("inventado", respuesta)
+        self.assertIn("Referencias:\n[1] ", respuesta)
+        self.assertEqual(respuesta.count("\n["), 2)                 # solo las dos evidencias citadas
+
+    def test_la_frase_es_la_del_enunciado(self):
+        self.assertEqual(ABSTENCION, "No dispongo de evidencia suficiente para responder.")
+
+    def test_abstencion_del_modelo(self):
+        sin_punto = ABSTENCION.rstrip(".")
+        for texto in (ABSTENCION, sin_punto, f"«{sin_punto}»", f'"{ABSTENCION}"',
+                      f"{sin_punto} sobre quién propuso el plan [2].",                  # una cita no la convierte en respuesta
+                      f"{ABSTENCION} Las evidencias tratan de otro asunto."):
+            with self.subTest(texto):
+                resultado = responder(PLAN_MARSHALL, texto)
+                self.assertEqual(resultado["respuesta"], ABSTENCION)
+                self.assertIn("El modelo no encontró", resultado["motivo"])
+
+    def test_la_frase_con_una_parte_citada_es_una_respuesta_parcial(self):
+        sin_punto = ABSTENCION.rstrip(".")
+        for texto in (f"{sin_punto} sobre quién lo propuso. El plan fue un programa de ayuda [1].",
+                      f"El plan fue un programa de ayuda [1]. {sin_punto} sobre quién lo propuso."):
+            with self.subTest(texto):
+                resultado = responder(PLAN_MARSHALL, texto)
+                self.assertFalse(resultado["abstencion"])
+                self.assertTrue(resultado["respuesta"].startswith(texto))
+                self.assertIn("Referencias:\n[1] ", resultado["respuesta"])
+
+    def test_respuesta_sin_ninguna_cita(self):
+        self.assertEqual(responder(PLAN_MARSHALL, "Un párrafo sin ninguna cita.")["respuesta"], ABSTENCION)
+
+    def test_bajo_el_umbral_no_se_llama_al_modelo(self):
+        resultado = responder("Receta de tortilla de patatas")
+        self.assertEqual(resultado["respuesta"], ABSTENCION)
+        self.assertIsNone(resultado["modelo"])
+
+    def test_respuesta_cortada(self):
+        resultado = responder(PLAN_MARSHALL, error_del_modelo=consulta.clio.RespuestaInvalida("respuesta cortada (length)"))
+        self.assertTrue(resultado["abstencion"])
+        self.assertIn("no válida", resultado["avisos"][0])
+
+    def test_mixta_texto_cifras_y_referencias_numeradas_detras(self):
+        resultado = responder("Compara la crisis de 1929 y la de 2008", "Contexto [1].")
+        self.assertTrue(resultado["respuesta"].startswith("Contexto [1].\n\nCifras ("))
+        self.assertIn("-32,67 %", resultado["respuesta"])
+        self.assertIn("[5] ", resultado["respuesta"])               # las series, detrás de las 4 evidencias
+        self.assertGreaterEqual(len({evidencia["padre"]["titulo"] for evidencia in resultado["evidencias"]}), 2)
+
+    def test_mixta_sin_texto_las_cifras_responden(self):
+        resultado = responder("Compara 1929 y 2008", ABSTENCION)
+        self.assertTrue(resultado["respuesta"].startswith("Contexto histórico: " + ABSTENCION))
+        self.assertFalse(resultado["abstencion"])
+
+    def test_lo_quitado_no_sale_y_la_respuesta_lo_dice(self):
+        resultado = responder(PLAN_MARSHALL, "El plan fue un programa de ayuda [1]. Fue el mayor éxito de la historia.")
+        self.assertIn("Nota: el sistema ha quitado de esta respuesta una frase que no se podía comprobar",
+                      resultado["respuesta"])
+        self.assertNotIn("mayor éxito", resultado["respuesta"])
+        self.assertIn("Referencias:\n[1] ", resultado["respuesta"])
+        self.assertTrue(resultado["avisos"][0].startswith("quitado (sin cita)"))
+        self.assertFalse(resultado["abstencion"])
+
+    def test_nota_en_plural(self):
+        respuesta = responder(PLAN_MARSHALL, "El plan fue un programa de ayuda [1].\n- Fue muy popular.\n- Tuvo un éxito rotundo.")["respuesta"]
+        self.assertIn("2 frases que no se podían comprobar", respuesta)
+
+    def test_una_frase_de_enlace_sin_cita_no_lleva_nota(self):
+        texto = "El Plan Marshall tuvo varias características.\n\nEl plan fue un programa de ayuda [1]."
+        resultado = responder(PLAN_MARSHALL, texto)
+        self.assertTrue(resultado["respuesta"].startswith(texto + "\n\nReferencias:"))
+        self.assertEqual(resultado["avisos"], [])
+
+    def test_sin_nada_quitado_no_hay_nota(self):
+        resultado = responder(PLAN_MARSHALL, "El plan fue un programa de ayuda [1].")
+        self.assertNotIn("Nota: el sistema", resultado["respuesta"])
+        self.assertEqual(resultado["avisos"], [])
+
+    def test_solo_se_listan_las_referencias_que_quedan_citadas(self):
+        respuesta = responder(PLAN_MARSHALL, "El plan fue un programa de ayuda [1]. Otro dato [9].")["respuesta"]
+        self.assertEqual(respuesta.count("\n["), 1)
+        self.assertNotIn("[9]", respuesta)
+
+    def test_todo_quitado_es_una_abstencion_con_su_motivo(self):
+        resultado = responder(PLAN_MARSHALL, "El plan fue un programa de ayuda [9].")
+        self.assertEqual(resultado["respuesta"], ABSTENCION)
+        self.assertTrue(resultado["abstencion"])
+        self.assertIn("ninguna de sus frases", resultado["motivo"])
+        self.assertIn("descartada", resultado["avisos"][-1])
+
+
+class Comprobar(unittest.TestCase):
+    """consulta.comprobar: lo que no se puede comprobar no se entrega."""
+
+    EVIDENCIAS = [
+        {"n": 1, "padre": {"pageid": 1, "titulo": "Plan Marshall", "seccion": "Historia",
+                           "texto": "El Congreso aprobó 12 400 millones de dólares en 1948. El plan duró cuatro años."}},
+        {"n": 2, "padre": {"pageid": 2, "titulo": "New Deal", "seccion": "Cien Días",
+                           "texto": "Los Cien Días fueron del 9 de marzo al 16 de junio de 1933."}}]
+    BUENA = "El plan duró cuatro años [1]."
+
+    def comprobar(self, texto):
+        return consulta.comprobar(texto, self.EVIDENCIAS, PLAN_MARSHALL)
+
+    def motivos(self, texto):
+        return [motivo.split(":")[0] for motivo, _ in self.comprobar(texto)[1]]
+
+    def test_respuesta_bien_citada_sale_igual(self):
+        texto = "El Congreso aprobó 12.400 millones en 1948 [1]. " + self.BUENA       # «12.400» es «12 400»
+        self.assertEqual(self.comprobar(texto), (texto, []))
+
+    def test_todo_un_parrafo_con_la_cita_al_final(self):
+        self.assertEqual(self.motivos("El Congreso aprobó fondos. " + self.BUENA), [])
+
+    def test_dos_evidencias_al_final_de_la_frase(self):
+        self.assertEqual(self.motivos("Hubo 12 400 millones y todo acabó el 16 de junio [1][2]."), [])
+
+    def test_signos_sueltos_tras_la_cita_no_son_una_frase(self):
+        self.assertEqual(self.motivos("El plan (que duró cuatro años [1])."), [])
+
+    def test_frase_sin_cita_detras_de_la_ultima_cita(self):
+        self.assertEqual(self.comprobar(self.BUENA + " Fue un éxito rotundo."),
+                         (self.BUENA, [("sin cita", "Fue un éxito rotundo.")]))
+
+    def test_frase_de_enlace_detras_de_la_ultima_cita_se_queda(self):
+        texto = "El Congreso aprobó fondos en 1948 [1]. " + self.BUENA + " Estas fueron sus características principales."
+        self.assertEqual(self.comprobar(texto), (texto, []))
+
+    def test_parrafo_de_enlace_sin_cita_se_queda(self):
+        texto = "El Plan Marshall tuvo varias características.\n\n" + self.BUENA
+        self.assertEqual(self.comprobar(texto), (texto, []))
+
+    def test_frase_que_repite_lo_ya_citado_se_queda(self):
+        texto = "El Congreso aprobó fondos [1]. " + self.BUENA + " En resumen, el Congreso aprobó el plan."
+        self.assertEqual(self.comprobar(texto), (texto, []))
+
+    def test_frase_sin_cita_con_una_cifra_se_quita(self):
+        self.assertEqual(self.comprobar(self.BUENA + " El plan duró hasta 1951."),
+                         (self.BUENA, [("sin cita", "El plan duró hasta 1951.")]))
+
+    def test_frase_sin_cita_con_un_nombre_nuevo_se_quita(self):
+        self.assertEqual(self.comprobar(self.BUENA + " Además, el plan fue de la ONU."),
+                         (self.BUENA, [("sin cita", "Además, el plan fue de la ONU.")]))
+
+    def test_la_cola_se_mira_frase_a_frase(self):
+        texto, quitado = self.comprobar(self.BUENA + " Estas fueron sus características. Fue un éxito rotundo.")
+        self.assertEqual(texto, self.BUENA + " Estas fueron sus características.")
+        self.assertEqual(quitado, [("sin cita", "Fue un éxito rotundo.")])
+
+    def test_la_frase_de_lo_que_falta_no_ampara_a_la_siguiente(self):
+        texto, quitado = self.comprobar(self.BUENA + " Las evidencias no mencionan quién lo propuso. Fue un éxito rotundo.")
+        self.assertEqual(texto, self.BUENA + " Las evidencias no mencionan quién lo propuso.")
+        self.assertEqual(quitado, [("sin cita", "Fue un éxito rotundo.")])
+
+    def test_final_de_enlace_tras_la_ultima_cita_de_una_frase(self):
+        texto = "El Congreso aprobó fondos [1], entre otras medidas."
+        self.assertEqual(self.comprobar(texto), (texto, []))
+
+    def test_solo_frases_de_enlace_no_son_una_respuesta(self):
+        self.assertEqual(self.comprobar("El Plan Marshall tuvo varias características.")[0], "")
+
+    def test_el_punto_de_una_sigla_no_parte_la_frase(self):
+        self.assertEqual(consulta.ENTRE_FRASES.split("Lo pagó EE. UU. en parte. Fue un éxito."),
+                         ["Lo pagó EE. UU. en parte.", "Fue un éxito."])
+
+    def test_si_la_frase_sigue_tras_su_ultima_cita_se_va_entera(self):
+        texto, quitado = self.comprobar("El plan ayudó a Europa [2]. El Congreso aprobó fondos [1], "
+                                        "y el plan duró cuatro años [1], lo que cambió Europa.")
+        self.assertEqual(texto, "El plan ayudó a Europa [2].")                    # la frase anterior no se toca
+        self.assertEqual(len(quitado), 1)
+        self.assertEqual(quitado[0][0], "sin cita")
+        self.assertTrue(quitado[0][1].startswith("El Congreso") and quitado[0][1].endswith("cambió Europa."))
+
+    def test_cifra_que_no_esta_en_ninguna_evidencia(self):
+        texto, quitado = self.comprobar(self.BUENA + " Se aprobó en 1947 [1].")
+        self.assertEqual(texto, self.BUENA)
+        self.assertIn("1947", quitado[0][0])
+
+    def test_cifra_que_esta_en_otra_evidencia_y_no_en_la_citada(self):
+        texto, quitado = self.comprobar("Los Cien Días acabaron el 16 de junio de 1933 [1]. " + self.BUENA)
+        self.assertEqual(texto, self.BUENA)
+        self.assertIn("16", quitado[0][0])
+        self.assertIn("1933", quitado[0][0])
+
+    def test_la_misma_cifra_con_su_evidencia(self):
+        self.assertEqual(self.motivos("Los Cien Días acabaron el 16 de junio de 1933 [2]."), [])
+
+    def test_cita_a_una_evidencia_que_no_existe(self):
+        texto, quitado = self.comprobar(self.BUENA + " Fue obra de Truman [3].")
+        self.assertEqual(texto, self.BUENA)
+        self.assertIn("no existe", quitado[0][0])
+
+    def test_encabezado_con_un_punto_citado(self):
+        texto, quitado = self.comprobar("El plan tuvo estas características:\n- Fue muy popular.\n- Duró cuatro años [1].")
+        self.assertEqual(texto, "El plan tuvo estas características:\n- Duró cuatro años [1].")
+        self.assertEqual(quitado, [("sin cita", "- Fue muy popular.")])
+
+    def test_encabezado_sin_nada_citado_debajo(self):
+        texto = self.BUENA + "\n\nOtras características:\n- Fue muy popular."
+        self.assertEqual(self.comprobar(texto)[0], self.BUENA)
+        self.assertEqual(self.motivos(texto), ["sin cita", consulta.SIN_PUNTOS_DEBAJO])
+
+    def test_encabezado_al_final_de_un_parrafo(self):
+        texto = self.BUENA + " Sus características:\n- Se aprobó en 1948 [1]."
+        self.assertEqual(self.comprobar(texto), (texto, []))                      # se queda en su sitio
+
+    def test_encabezado_al_final_de_un_parrafo_sin_nada_citado_debajo(self):
+        texto = self.BUENA + " Sus características:\n- Fue muy popular."
+        self.assertEqual(self.comprobar(texto)[0], self.BUENA)
+        self.assertEqual(self.motivos(texto), ["sin cita", consulta.SIN_PUNTOS_DEBAJO])
+
+    def test_encabezado_con_una_cifra_es_una_afirmacion(self):
+        self.assertEqual(self.comprobar("En 1951 pasó esto:\n- El plan duró cuatro años [1].")[0],
+                         "- El plan duró cuatro años [1].")
+
+    def test_el_punto_de_lista_conserva_su_marca(self):
+        self.assertEqual(self.comprobar("- En 1947 no pasó nada [1]. Duró cuatro años [1].")[0], "- Duró cuatro años [1].")
+
+    def test_la_frase_de_lo_que_falta_se_queda(self):
+        texto = self.BUENA + " Las evidencias no mencionan quién lo propuso."
+        self.assertEqual(self.comprobar(texto), (texto, []))
+
+    def test_la_frase_de_lo_que_falta_dicha_de_otra_forma(self):
+        for frase in ("No se dispone de evidencia suficiente para responder sobre quién lo propuso.",
+                      "No aparece en las evidencias quién lo propuso.",
+                      "No aparecen en las evidencias los nombres de quienes lo propusieron."):
+            with self.subTest(frase):
+                self.assertEqual(self.comprobar(self.BUENA + " " + frase), (self.BUENA + " " + frase, []))
+
+    def test_la_frase_de_lo_que_falta_se_corta_donde_empieza_a_explicar(self):
+        texto = self.BUENA + " Las evidencias no mencionan una causa única, ya que los historiadores no se ponen de acuerdo."
+        self.assertEqual(self.comprobar(texto)[0], self.BUENA + " Las evidencias no mencionan una causa única.")
+
+    def test_la_frase_de_lo_que_falta_no_trae_cifras_nuevas(self):
+        texto, quitado = self.comprobar(self.BUENA + " Las evidencias no mencionan que empezó en 1951.")
+        self.assertEqual(texto, self.BUENA)
+        self.assertEqual(len(quitado), 1)
+
+    def test_solo_la_frase_de_lo_que_falta_no_es_una_respuesta(self):
+        self.assertEqual(self.comprobar("Las evidencias no mencionan quién lo propuso.")[0], "")
+
+
+if __name__ == "__main__":
+    unittest.main()
