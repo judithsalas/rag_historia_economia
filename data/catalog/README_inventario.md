@@ -1,6 +1,6 @@
 # Inventario de fuentes del corpus de texto
 
-Versión 4 (15 dic 2026, tras una segunda auditoría de cobertura): **322 documentos** sobre **25 temas** de la
+Versión 5 (16 dic 2026: la versión 4, tras una segunda auditoría de cobertura, y dos discursos en texto plano): **324 documentos** sobre **25 temas** de la
 economía mundial de 1900 a hoy. Es la entrada del paso 1a (extracción): el script lee `documentos.csv` y
 descarga cada fuente. También sirve para el entregable «Inventario de fuentes».
 
@@ -44,9 +44,9 @@ Ambos siguen las reglas de CSV del proyecto: UTF-8 con BOM, coma, una cabecera.
 |---|---|
 | documento_id | Clave estable. Wikipedia: `wiki_<idioma>_<pageid>` |
 | titulo, autor, anio | Identificación. En Wikipedia, `anio` es el año de la revisión comprobada |
-| tipo | `wikipedia`, `html`, `pdf` o `repositorio` (página de un repositorio que enlaza el PDF) |
+| tipo | `wikipedia`, `html`, `pdf`, `txt` (fichero de texto plano) o `repositorio` (página de un repositorio que enlaza el PDF) |
 | idioma | `es` o `en` (el modelo de embeddings es multilingüe) |
-| url | Enlace comprobado el 7 dic 2026 (los 32 artículos de la versión 4, el 15 dic 2026) |
+| url | Enlace comprobado el 7 dic 2026 (los 32 artículos de la versión 4, el 15 dic 2026; los 2 textos planos de la versión 5, el 16 dic 2026) |
 | licencia | Condiciones de reutilización (ver criterio abajo) |
 | temas | Claves de `temas.csv` separadas por `\|` |
 | prioridad | 1 = núcleo, procesar primero; 2 = ampliación; 3 = opcional |
@@ -64,6 +64,12 @@ prioridad 1 y el inglés 2 o 3: el inglés añade detalle, pero repite contenido
 - **Webs y PDF institucionales**: respuesta 200 y título real de la página, o lectura del
   PDF (número de páginas y aviso de reproducción). Los informes del Banco Mundial, con su
   API (título, fecha y licencia).
+- **Textos planos (versión 5)**: los dos son libros de Project Gutenberg (n.º 104 y n.º 5037).
+  En su ficha figuran como dominio público en Estados Unidos y son discursos de un presidente
+  en el ejercicio del cargo. Project Gutenberg reserva su web a las personas y remite los
+  programas a sus espejos: la URL del inventario es la del espejo principal
+  (`gutenberg.pglaf.org`), y allí se comprobó que cada fichero responde y cuánto ocupa. El
+  cuarto mensaje de Hoover (6 dic 1932) está incompleto en esa edición.
 - **FMI, CEPAL, repositorio del Banco de España y EUR-Lex** bloquean las descargas
   automáticas desde servidores: se verificaron con el buscador. Hay que probar su descarga
   desde el Mac.

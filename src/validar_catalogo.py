@@ -43,11 +43,11 @@ VALORES_PERMITIDOS = {
     },
     "ambitos.csv": {"tipo": {"pais", "agregado"}},
     "documentos.csv": {
-        "tipo": {"wikipedia", "html", "pdf", "repositorio"},
+        "tipo": {"wikipedia", "html", "pdf", "txt", "repositorio"},
         "idioma": {"es", "en"},
         "prioridad": {"1", "2", "3"},
     },
-    "corpus.csv": {"tanda": {"1", "2", "3", "4", "5", "6", "7"}},
+    "corpus.csv": {"tanda": {"1", "2", "3", "4", "5", "6", "7", "8"}},
 }
 # pageid y revid_verificado solo se rellenan en Wikipedia, y agregacion, composicion y aproxima
 # solo cuando hay agregados: eso se comprueba en validar().
