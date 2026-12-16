@@ -11,3 +11,6 @@ beautifulsoup4
 jsonschema
 anthropic
 numpy
+starlette
+uvicorn
+httpx
