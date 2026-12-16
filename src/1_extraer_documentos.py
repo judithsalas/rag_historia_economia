@@ -5,8 +5,9 @@ Lee qué documentos tocan en data/catalog/corpus.csv, guarda cada fichero tal cu
 data/raw/documentos/ (con su apunte en descargas.json) y escribe en data/processed/ sus
 padres, sus hijas y un informe, aparte de los de Wikipedia.
 
-Tipos que sabe leer: páginas web (html) de los sitios de SITIOS y PDF con ficha en PDFS.
-Un tipo nuevo se añade en LECTORES; un sitio web nuevo, en SITIOS; un PDF nuevo, en PDFS.
+Tipos que sabe leer: páginas web (html) de los sitios de SITIOS, PDF con ficha en PDFS y
+texto plano (txt) de los sitios de TEXTOS. Un tipo nuevo se añade en LECTORES; un sitio web
+nuevo, en SITIOS; un PDF nuevo, en PDFS; un sitio nuevo de textos planos, en TEXTOS.
 
 Uso: python src/1_extraer_documentos.py [--actualizar]
 """
@@ -53,6 +54,15 @@ SITIOS = {
 PDFS = {
     "bde_crisis_2008_2014": {"paginas": (17, 241)},
 }
+# Cómo se lee cada sitio que publica texto plano: la línea que abre el texto y la que lo
+# cierra (lo de fuera es la licencia del editor) y la línea que separa las piezas de una
+# recopilación. Un sitio nuevo se añade aquí, después de mirar uno de sus ficheros.
+TEXTOS = {
+    "gutenberg.pglaf.org": {"principio": "*** START OF THE PROJECT GUTENBERG EBOOK",
+                            "final": "*** END OF THE PROJECT GUTENBERG EBOOK",
+                            "separador": "***"},
+}
+MAX_TITULO = 25      # palabras: un primer bloque más largo que esto no es el título de un discurso
 SALTO_PARRAFO = 1.5  # más de 1,5 interlineados entre dos líneas de una página: párrafo nuevo
 SANGRIA = 5          # puntos a la derecha del margen desde los que una línea cuenta como sangrada
 CONTROL = re.compile(r"[\x00-\x09\x0b-\x1f]")  # caracteres de control que algunos PDF meten entre palabras
@@ -311,9 +321,67 @@ def poner_paginas(padres, paginas):
     return resultado
 
 
+def es_titulo_interno(bloque):
+    """Un bloque de una sola línea, toda en mayúsculas y sin punto final: «THE TARIFF»."""
+    linea = bloque[0]
+    return (len(bloque) == 1 and linea == linea.upper() and any(letra.isalpha() for letra in linea)
+            and not linea.endswith("."))
+
+
+def leer_txt(contenido, documento):
+    """Texto de un fichero de texto plano: un párrafo es lo que va entre dos líneas en blanco."""
+    quien = documento["documento_id"]
+    sitio = TEXTOS.get(urlsplit(documento["url"]).hostname)
+    if sitio is None:
+        sys.exit(f"{quien}: no sé leer los textos de {urlsplit(documento['url']).hostname}. "
+                 "Mira uno de sus ficheros y añade el sitio a TEXTOS.")
+    try:
+        lineas = contenido.decode("utf-8").replace("\r\n", "\n").split("\n")
+    except UnicodeDecodeError:
+        sys.exit(f"{quien}: el fichero no está en UTF-8; hay que decirle al lector su codificación.")
+    # 1. El texto va entre dos líneas de marca: lo de fuera es la licencia del editor
+    principio = [n for n, linea in enumerate(lineas) if linea.startswith(sitio["principio"])]
+    final = [n for n, linea in enumerate(lineas) if linea.startswith(sitio["final"])]
+    if len(principio) != 1 or len(final) != 1 or principio[0] > final[0]:
+        sys.exit(f"{quien}: el fichero no trae una línea «{sitio['principio']}…» y, después, una "
+                 f"«{sitio['final']}…». No se sabe dónde empieza y dónde acaba el texto.")
+    # 2. Bloques: los renglones seguidos son un mismo párrafo; una línea en blanco lo cierra
+    bloques, renglones = [], []
+    for linea in lineas[principio[0] + 1:final[0]] + [""]:
+        if linea.strip():
+            renglones.append(" ".join(linea.split()))
+        elif renglones:
+            bloques.append(renglones)
+            renglones = []
+    # 3. Piezas: en una recopilación, cada línea separadora abre un discurso y lo de antes de
+    #    la primera es el índice; un fichero sin separadores es un solo discurso
+    separador = [sitio["separador"]]
+    bloques = bloques[bloques.index(separador):] if separador in bloques else [separador] + bloques
+    piezas = []
+    for bloque in bloques:
+        if bloque == separador:
+            piezas.append([])
+        else:
+            piezas[-1].append(bloque)
+    # 4. De cada pieza, el primer bloque es su título; dentro, una línea en mayúsculas es un
+    #    título de apartado y lo demás, párrafos
+    texto = []
+    for pieza in piezas:
+        if len(pieza) < 2:
+            sys.exit(f"{quien}: hay una pieza sin texto ({pieza[0] if pieza else 'dos separadores seguidos'}). "
+                     "Mira el fichero antes de seguir.")
+        titulo = ", ".join(pieza[0])
+        if len(titulo.split()) > MAX_TITULO:
+            sys.exit(f"{quien}: una pieza no empieza por un título sino por un párrafo "
+                     f"(«{titulo[:60]}…»). Este lector no sirve para ese fichero.")
+        texto.append(f"== {titulo} ==")
+        texto += [f"=== {bloque[0]} ===" if es_titulo_interno(bloque) else " ".join(bloque) for bloque in pieza[1:]]
+    return "\n".join(texto), None  # un texto plano no tiene páginas que citar
+
+
 # tipo del inventario: (función que lee el bruto, extensión con la que se guarda).
 # Cada lector devuelve (texto, página de cada palabra del cuerpo o None).
-LECTORES = {"html": (leer_html, "html"), "pdf": (leer_pdf, "pdf")}
+LECTORES = {"html": (leer_html, "html"), "pdf": (leer_pdf, "pdf"), "txt": (leer_txt, "txt")}
 
 
 # ---------- Corpus ----------
