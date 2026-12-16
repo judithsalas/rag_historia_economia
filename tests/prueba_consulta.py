@@ -114,6 +114,34 @@ class Caminos(unittest.TestCase):
         self.assertEqual(ambitos("¿Cuál fue el PIB real de Brasil en 2010?"), ["BRA"])
 
 
+class Busqueda(unittest.TestCase):
+    """Qué candidatos pasan a ser evidencias, con una base de mentira de seis padres."""
+
+    PADRES = {"a": {"texto": "Sin fecha.", "seccion": "Introducción"},
+              "b": {"texto": "Sin fecha.", "seccion": "Causas"},
+              "c": {"texto": "Sin fecha.", "seccion": "Consecuencias"},
+              "d": {"texto": "Sin fecha.", "seccion": "Legado"},
+              "discurso": {"texto": "Sin fecha.", "seccion": "Inaugural Address, March 4th, 1933"},
+              "articulo": {"texto": "En 1933 cerraron los bancos.", "seccion": "Historia"}}
+    PARECIDOS = [("a", 0.9), ("b", 0.8), ("c", 0.7), ("d", 0.6), ("discurso", 0.5), ("articulo", 0.4)]
+
+    def evidencias(self, pregunta):
+        candidatos = lambda *_: [(id_padre, similitud, {"n_hija": 0}) for id_padre, similitud in self.PARECIDOS]
+        with mock.patch.object(consulta, "recursos", return_value=(None, None, None, self.PADRES)), \
+             mock.patch.object(consulta.vectores, "vectorizar", return_value=[None]), \
+             mock.patch.object(consulta.vectores, "buscar_padres", side_effect=candidatos):
+            return [evidencia["padre"]["seccion"] for evidencia in consulta.recuperar(pregunta)]
+
+    def test_sin_anio_pasan_los_mas_parecidos(self):
+        self.assertEqual(self.evidencias("¿Qué dijo Roosevelt sobre los bancos?"),
+                         ["Introducción", "Causas", "Consecuencias", "Legado"])
+
+    def test_el_anio_adelanta_a_quien_lo_lleva_en_el_texto_o_en_el_titulo_de_seccion(self):
+        # Un discurso no dice su fecha en ningún párrafo: la lleva el título de su sección
+        self.assertEqual(self.evidencias("¿Qué dijo Roosevelt en 1933 sobre los bancos?"),
+                         ["Introducción", "Causas", "Inaugural Address, March 4th, 1933", "Historia"])
+
+
 class Cifras(unittest.TestCase):
     """Los valores salen de observaciones.csv y las cuentas se hacen en Python, sin modelo."""
 

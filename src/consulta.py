@@ -541,8 +541,9 @@ def recuperar(pregunta, comparados=()):
     el fragmento que coincidió.
 
     Si la pregunta nombra un año, entre los CANDIDATOS más parecidos pasan delante los que
-    mencionan ese año en su texto. Medido con las 4.177 preguntas generadas que llevan año:
-    el padre esperado está entre los 4 primeros en el 84,2 % en vez de en el 79,4 %.
+    mencionan ese año en su texto o en el título de su sección (un discurso lleva su fecha
+    en el título, no en lo que dice). Medido con las 4.177 preguntas generadas que llevan
+    año: el padre esperado está entre los 4 primeros en el 84,1 % en vez de en el 79,4 %.
 
     Al comparar dos años se busca por separado con cada uno (la pregunta sin el otro año) y se
     toma la mitad de cada búsqueda: si no, el suceso con más texto se queda con los K padres.
@@ -556,7 +557,8 @@ def recuperar(pregunta, comparados=()):
         anios = re.findall(ANIO, consulta)
         candidatos = vectores.buscar_padres(conocimiento, vector, CANDIDATOS)
         # sorted es estable: dentro de cada grupo se conserva el orden por similitud
-        candidatos.sort(key=lambda hallado: not any(anio in padres[hallado[0]]["texto"] for anio in anios))
+        candidatos.sort(key=lambda hallado: not any(anio in padres[hallado[0]]["texto"] or anio in padres[hallado[0]]["seccion"]
+                                                     for anio in anios))
         for id_padre, similitud, metadatos in candidatos[:K // len(consultas)]:
             if similitud > hallados.get(id_padre, (0, None))[0]:
                 hallados[id_padre] = (similitud, metadatos["n_hija"])
