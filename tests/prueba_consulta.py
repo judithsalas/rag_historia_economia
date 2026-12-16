@@ -11,7 +11,10 @@ de data/vectors/), que no están en el repositorio.
 """
 
 import csv
+import subprocess
 import sys
+import tempfile
+import types
 import unittest
 from decimal import Decimal
 from pathlib import Path
@@ -397,6 +400,91 @@ class Redaccion(unittest.TestCase):
         self.assertTrue(resultado["abstencion"])
         self.assertIn("ninguna de sus frases", resultado["motivo"])
         self.assertIn("descartada", resultado["avisos"][-1])
+
+
+DE_LA_API = "claude-de-prueba"                # identificadores inventados: los de verdad están en .env
+SIN_MODO_RAPIDO = "claude-sin-modo-rapido"    # y aquí no hacen falta
+
+
+class ModeloDeLaAPI(unittest.TestCase):
+    """Lo que se le pide a un modelo de la API de Claude, con un cliente de mentira: no se gasta nada."""
+
+    def pedir(self, modelo, fallos=()):
+        pedidos, fallos = [], list(fallos)
+
+        def crear(**pedido):
+            pedidos.append(pedido)
+            if fallos:
+                raise fallos.pop(0)
+            return types.SimpleNamespace(stop_reason="end_turn", content=[types.SimpleNamespace(type="text", text="Hecho [1].")],
+                                         usage=types.SimpleNamespace(input_tokens=10, output_tokens=5))
+
+        cliente = types.SimpleNamespace(messages=types.SimpleNamespace(create=crear))
+        with mock.patch.object(consulta.clio, "cliente_claude", lambda: cliente), \
+                mock.patch.object(consulta, "CON_MODO_RAPIDO", (DE_LA_API,)):
+            return consulta.pedir("un prompt", modelo), pedidos
+
+    def error(self, codigo):
+        fallo = RuntimeError("límite")
+        fallo.status_code = codigo
+        return fallo
+
+    def test_poco_razonamiento_y_modo_rapido_sin_temperatura(self):
+        texto, pedidos = self.pedir(DE_LA_API)
+        self.assertEqual(texto, "Hecho [1].")
+        self.assertEqual(pedidos[0]["output_config"], {"effort": consulta.ESFUERZO})
+        self.assertEqual(pedidos[0]["speed"], "fast")
+        self.assertNotIn("temperature", pedidos[0])       # estos modelos no dejan fijarla
+
+    def test_un_modelo_sin_modo_rapido_no_lo_pide(self):
+        _, pedidos = self.pedir(SIN_MODO_RAPIDO)
+        self.assertNotIn("speed", pedidos[0])
+
+    def test_si_el_modo_rapido_llega_a_su_limite_se_pide_a_velocidad_normal(self):
+        texto, pedidos = self.pedir(DE_LA_API, fallos=[self.error(429)])
+        self.assertEqual(texto, "Hecho [1].")
+        self.assertEqual(["speed" in pedido for pedido in pedidos], [True, False])
+
+    def test_otro_error_no_se_repite(self):
+        with self.assertRaises(RuntimeError):
+            self.pedir(DE_LA_API, fallos=[self.error(500)])
+
+    def test_la_aplicacion_ofrece_el_modelo_por_defecto_y_uno_local(self):
+        self.assertEqual(consulta.MODELOS[0], consulta.MODELO)
+        self.assertTrue(any(not consulta.clio.es_de_claude(modelo) for modelo in consulta.MODELOS))
+
+    def test_el_identificador_del_modelo_se_lee_de_env(self):
+        with tempfile.TemporaryDirectory() as carpeta, mock.patch.object(consulta.clio, "RAIZ", Path(carpeta)):
+            self.assertEqual(consulta.clio.de_env("MODELO_API_CLAUDE"), "")         # sin fichero .env
+            Path(carpeta, ".env").write_text(f"MODELO_API_CLAUDE={DE_LA_API}\nVACIA=\n", encoding="utf-8")
+            self.assertEqual(consulta.clio.de_env("MODELO_API_CLAUDE"), DE_LA_API)
+            self.assertEqual((consulta.clio.de_env("VACIA"), consulta.clio.de_env("NO_ESTA")), ("", ""))
+
+    def test_fuera_de_este_ordenador_un_modelo_de_la_api_no_sale_con_su_identificador(self):
+        with mock.patch.object(consulta.clio, "DE_LA_API", {"mayor": DE_LA_API, "intermedio": "", "menor": ""}):
+            self.assertEqual(consulta.clio.etiqueta(DE_LA_API), "api-claude-mayor")
+            self.assertEqual(consulta.clio.etiqueta(SIN_MODO_RAPIDO), "api-claude-otro")     # .env no lo nombra
+        self.assertEqual(consulta.clio.nombre_de(DE_LA_API), "API de Claude")
+        for local in ("gemma4:12b", "llama3.2:3b"):
+            self.assertEqual((consulta.clio.etiqueta(local), consulta.clio.nombre_de(local)), (local, local))
+
+    def test_lo_que_va_al_repositorio_no_nombra_los_modelos_de_la_api(self):
+        """Ni el identificador que .env da a cada modelo ni el nombre que se deduce de él están en lo que git subiría."""
+        identificadores = [modelo for modelo in consulta.clio.DE_LA_API.values() if consulta.clio.es_de_claude(modelo)]
+        listado = subprocess.run(["git", "ls-files", "-co", "--exclude-standard", "-z"], cwd=RAIZ, capture_output=True, text=True)
+        if not identificadores or listado.returncode:
+            self.skipTest("sin identificadores en .env o sin git: no hay nada que buscar")
+        formas = set()
+        for modelo in identificadores:
+            letras = [parte for parte in modelo.split("-") if not parte.isdigit()]
+            cifras = [parte for parte in modelo.split("-") if parte.isdigit()]
+            # de «marca-familia-5-5»: el identificador, «marca familia» y «familia 5.5»
+            formas |= {modelo, " ".join(letras), f"{letras[-1]} {'.'.join(cifras)}"}
+        for ruta in filter(None, listado.stdout.split("\0")):
+            if (RAIZ / ruta).is_file():
+                texto = (RAIZ / ruta).read_bytes().decode("utf-8", errors="ignore").lower()
+                for forma in formas:
+                    self.assertNotIn(forma.lower(), texto, ruta)
 
 
 class Etapas(unittest.TestCase):

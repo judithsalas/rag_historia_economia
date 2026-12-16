@@ -43,7 +43,17 @@ import series
 import vectores
 from muestra_clio import leer_padres
 
-MODELO = "gemma4:12b"   # modelo que redacta; uno cuyo nombre empieza por «claude-» va a la API de pago
+LOCAL = "gemma4:12b"    # modelo de Ollama: ni pide conexión ni cuesta
+# Modelo que redacta por defecto: el de la API de Claude que nombra .env (de pago; ver clio.DE_LA_API) y, si
+# no nombra ninguno, el local. Uno cuyo nombre empieza por «claude-» va a la API.
+MODELO = clio.MODELO or LOCAL
+MODELOS = tuple(dict.fromkeys((MODELO, LOCAL)))   # entre los que se elige en la aplicación web, sin repetir
+# Cuánto razona un modelo de la API antes de redactar. Medido con 4 preguntas y el modelo mayor: con «medium»,
+# de 13 a 15 s por respuesta; con «low», de 7 a 10 s, con las mismas citas y ninguna frase quitada.
+ESFUERZO = "low"
+# Modo rápido de la API: la misma respuesta en 3 o 4 s, al doble de precio. None = velocidad y precio normales.
+VELOCIDAD = "fast"
+CON_MODO_RAPIDO = (clio.MODELO,)   # modelos de la API que lo admiten; si el de .env no lo admite, VELOCIDAD = None
 K = 4                   # padres que se pasan al modelo como evidencias
 CANDIDATOS = 3 * K      # padres que se miran antes de quedarse con K (ver recuperar)
 CONTEXTO = 8192         # tokens de prompt y respuesta: 4 padres de 400 palabras no caben en 4096
@@ -562,10 +572,17 @@ def pedir(prompt, modelo):
     if clio.es_de_claude(modelo):
         # En estos modelos la temperatura no se puede fijar: la regla de 0.1 solo vale para Ollama.
         cliente = clio.cliente_claude()
+        pedido = {"model": modelo, "max_tokens": clio.MAX_SALIDA_CLAUDE, "messages": [{"role": "user", "content": prompt}],
+                  "output_config": {"effort": ESFUERZO}}
+        rapido = {"speed": VELOCIDAD} if VELOCIDAD and modelo in CON_MODO_RAPIDO else {}
         with clio.avisos_de_claude():
-            mensaje = cliente.messages.create(model=modelo, max_tokens=clio.MAX_SALIDA_CLAUDE,
-                                              messages=[{"role": "user", "content": prompt}],
-                                              output_config={"effort": clio.ESFUERZO})
+            try:
+                mensaje = cliente.messages.create(**pedido, **rapido)
+            except Exception as error:
+                # El modo rápido tiene su propio límite de peticiones: si se alcanza (error 429), se pide a velocidad normal.
+                if not rapido or getattr(error, "status_code", None) != 429:
+                    raise
+                mensaje = cliente.messages.create(**pedido)
         texto, pega, _ = clio.leer_mensaje(mensaje)
     else:
         respuesta = ollama.chat(model=modelo, messages=[{"role": "user", "content": prompt}], think=False,
