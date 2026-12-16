@@ -220,26 +220,29 @@ def formar_padres(articulo, temas=(), identidad=IDENTIDAD_WIKIPEDIA):
 
 # ---------- De padres a hijas ----------
 
-def inicios_de_ventanas(n):
+def inicios_de_ventanas(n, ventana=VENTANA, paso=PASO):
     """Palabra en la que empieza cada hija de un padre de n palabras."""
-    if n <= VENTANA:
+    if n <= ventana:
         return [0]
-    m = 1 + math.ceil((n - VENTANA) / PASO)  # número de hijas
-    return [PASO * j for j in range(m - 1)] + [n - VENTANA]
+    m = 1 + math.ceil((n - ventana) / paso)  # número de hijas
+    return [paso * j for j in range(m - 1)] + [n - ventana]
 
 
-def formar_hijas(padre):
-    """Ventanas de 75 palabras sobre el texto del padre; la última acaba donde acaba el padre."""
+def formar_hijas(padre, ventana=VENTANA, paso=PASO):
+    """Ventanas de palabras sobre el texto del padre; la última acaba donde acaba el padre.
+
+    Otro tamaño que el de las constantes solo lo pide la comparación de tamaños (comparar_hijas.py).
+    """
     palabras = padre["texto"].split()
     hijas = []
-    for n_hija, inicio in enumerate(inicios_de_ventanas(len(palabras)), start=1):
-        ventana = palabras[inicio:inicio + VENTANA]
+    for n_hija, inicio in enumerate(inicios_de_ventanas(len(palabras), ventana, paso), start=1):
+        trozo = palabras[inicio:inicio + ventana]
         hijas.append({
             "id_hija": crear_id(padre["id_padre"], n_hija),
             "id_padre": padre["id_padre"],
             "n_hija": n_hija,
-            "n_palabras": len(ventana),
-            "texto": " ".join(ventana),
+            "n_palabras": len(trozo),
+            "texto": " ".join(trozo),
         })
     return hijas
 
