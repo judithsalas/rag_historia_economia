@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>La memoria económica</title>
+  <meta name="description" content="Preguntas de historia económica desde 1900, con la fuente de cada dato.">
+  <link rel="preload" href="fuentes/LibreFranklin.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="estilos.css">
+</head>
+<body class="vacio">
+  <header class="cabecera">
+    <a class="marca" href="./">La memoria económica</a>
+    <p class="estado" id="estado" role="status"></p>
+  </header>
+
+  <main class="lienzo">
+    <section class="bienvenida" id="bienvenida">
+      <h1>Pregunta por la economía de 1900 a hoy</h1>
+      <p>Las cifras salen de series oficiales y cada afirmación cita el documento que la respalda.
+        Si no hay evidencia, la respuesta lo dice.</p>
+    </section>
+    <ol class="hilo" id="hilo" aria-live="polite"></ol>
+  </main>
+
+  <footer class="pie">
+    <form class="caja" id="caja">
+      <label class="solo-lectores" for="pregunta">Tu pregunta</label>
+      <textarea id="pregunta" name="pregunta" rows="1" maxlength="600" placeholder="Escribe tu pregunta"
+                autocomplete="off" required></textarea>
+      <label class="solo-lectores" for="modelo">Modelo que redacta la respuesta</label>
+      <select id="modelo" name="modelo" title="Modelo que redacta la respuesta" hidden></select>
+      <button type="submit" id="enviar">Preguntar</button>
+    </form>
+    <ul class="ejemplos" id="ejemplos">
+      <li><button type="button">¿Qué factores contribuyeron a la Gran Depresión y qué políticas se adoptaron para combatirla?</button></li>
+      <li><button type="button">¿Cómo evolucionó el desempleo en España entre 2008 y 2015?</button></li>
+      <li><button type="button">¿Qué relación existió entre las crisis del petróleo y la inflación de los años setenta?</button></li>
+    </ul>
+  </footer>
+
+  <!-- Ficha de una evidencia: se abre al pulsar una cita [n] de la respuesta. -->
+  <aside class="ficha" id="ficha" aria-labelledby="ficha-rotulo" hidden>
+    <header class="ficha-cabecera">
+      <p class="ficha-rotulo" id="ficha-rotulo"></p>
+      <button type="button" class="ficha-cerrar" id="ficha-cerrar">Cerrar</button>
+    </header>
+    <div class="ficha-cuerpo" id="ficha-cuerpo"></div>
+  </aside>
+
+  <noscript><p class="sin-js">Esta página necesita JavaScript para enviar la pregunta al servidor.</p></noscript>
+  <script src="app.js" defer></script>
+</body>
+</html>
