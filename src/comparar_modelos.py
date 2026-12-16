@@ -1,4 +1,4 @@
-"""Compara modelos de Ollama en el papel de Clío, sobre la muestra fija del Paso 2.
+"""Compara modelos en el papel de Clío, sobre la muestra fija del Paso 2.
 
 Uso:
     python src/comparar_modelos.py               pide a los modelos de MODELOS lo que falte y resume
@@ -9,6 +9,10 @@ Cada respuesta se guarda al llegar, una por línea, en data/processed/02_compara
 Si el script se interrumpe, al repetirlo sigue donde iba: una respuesta no se vuelve a pedir
 mientras no cambie lo que se pide (ver clio.huella). El recuento por modelo y grupo se
 escribe en evaluation/comparacion_clio.csv.
+
+Los modelos cuyo nombre empieza por «claude-» se piden a la API de Claude y cuestan
+dinero (ver clio.PRECIOS); los demás, a Ollama en este ordenador. En la tabla, los de la
+API no figuran con su identificador, sino por su tamaño (clio.etiqueta).
 """
 
 import argparse
@@ -25,7 +29,9 @@ import clio
 from muestra_clio import MUESTRA, PROCESADOS, leer_padres, origen
 from troceado import RAIZ
 
-MODELOS = ["llama3.2:3b", "qwen3.5:4b", "qwen3.5:9b", "gemma4:12b"]
+# Cuatro modelos locales y, si .env lo nombra, el modelo mayor de la API de Claude. Los otros
+# dos tamaños de la API se comparan nombrándolos al llamar al script.
+MODELOS = ["llama3.2:3b", "qwen3.5:4b", "qwen3.5:9b", "gemma4:12b", *filter(None, [clio.DE_LA_API["mayor"]])]
 RESPUESTAS = PROCESADOS / "02_comparacion_clio.jsonl"
 RESUMEN = RAIZ / "evaluation" / "comparacion_clio.csv"
 # Los casos elegidos por regla se cuentan aparte: no representan al corpus
@@ -42,6 +48,7 @@ SUMAS = {
     "pares": lambda r: r["indicadores"]["pares"],
     # Sin la carga del modelo: si no, saldría perjudicado el primer padre de cada uno
     "segundos": lambda r: r["tecnica"]["segundos"] - r["tecnica"]["segundos_carga"],
+    "tokens_prompt": lambda r: r["tecnica"]["tokens_prompt"],
     "tokens_salida": lambda r: r["tecnica"]["tokens_salida"],
 }
 COLUMNAS = ["modelo", "grupo", "padres", "validas", *SUMAS]
@@ -67,7 +74,7 @@ def leer_muestra(padres):
 
 
 def clave(modelo, padre):
-    return modelo, padre["id_padre"], clio.huella(padre)
+    return modelo, padre["id_padre"], clio.huella(padre, modelo)
 
 
 def leer_respuestas():
@@ -98,7 +105,7 @@ def pasar(modelo, muestra, respuestas):
     with RESPUESTAS.open("a", encoding="utf-8") as fichero:
         for n, fila in enumerate(pendientes, 1):
             padre = fila["padre"]
-            respuesta = {"modelo": modelo, "id_padre": padre["id_padre"], "huella": clio.huella(padre),
+            respuesta = {"modelo": modelo, "id_padre": padre["id_padre"], "huella": clio.huella(padre, modelo),
                          "fecha": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
             inicio = time.perf_counter()
             try:
@@ -117,8 +124,9 @@ def pasar(modelo, muestra, respuestas):
             respuestas[clave(modelo, padre)] = respuesta
             segundos = respuesta["tecnica"]["segundos"] if "tecnica" in respuesta else respuesta["segundos"]
             print(f"  {n:>3}/{len(pendientes)}  {segundos:>5.1f} s  {fila['grupo']:8} {padre['titulo'][:30]:30}  {nota}")
-    # Se saca el modelo de la memoria: el siguiente se mide sin compartirla con este
-    ollama.generate(model=modelo, keep_alive=0)
+    if not clio.es_de_claude(modelo):
+        # Se saca el modelo de la memoria: el siguiente se mide sin compartirla con este
+        ollama.generate(model=modelo, keep_alive=0)
 
 
 def contar(modelo, muestra, respuestas):
@@ -129,7 +137,7 @@ def contar(modelo, muestra, respuestas):
     for grupo in [*grupos, DIFICIL]:
         del_grupo = [respuesta for suyo, respuesta in suyas if suyo == grupo]
         validas = [respuesta for respuesta in del_grupo if "datos" in respuesta]
-        fila = {"modelo": modelo, "grupo": grupo, "padres": len(del_grupo), "validas": len(validas)}
+        fila = {"modelo": clio.etiqueta(modelo), "grupo": grupo, "padres": len(del_grupo), "validas": len(validas)}
         for nombre, valor in SUMAS.items():
             fila[nombre] = round(sum(valor(respuesta) for respuesta in validas), 1)
         if del_grupo:
@@ -137,7 +145,7 @@ def contar(modelo, muestra, respuestas):
     return filas
 
 
-def estimar(filas, pesos):
+def estimar(modelo, filas, pesos):
     """Estima para el corpus entero con los grupos elegidos al azar.
 
     Cada origen aporta su media por padre con el peso que tiene en el corpus (pesos:
@@ -160,17 +168,20 @@ def estimar(filas, pesos):
         "pares": media("pares"),
         "segundos": media("segundos"),
         "horas": media("segundos") * total / 3600,
+        # Lo que costaría el corpus entero, pidiendo los padres uno a uno; None si el modelo es local
+        "dolares": (media("tokens_prompt") * clio.PRECIOS[modelo][0] + media("tokens_salida") * clio.PRECIOS[modelo][1])
+                   * total / 1e6 if modelo in clio.PRECIOS else None,
     }
 
 
 def resumir(muestra, respuestas, pesos):
     """Escribe la tabla de recuentos y enseña la estimación para el corpus."""
-    tabla, completos = [], []
+    tabla, completos = [], {}     # completos: modelo → sus filas
     for modelo in dict.fromkeys([*MODELOS, *(modelo for modelo, _, _ in respuestas)]):
         hechas = sum(clave(modelo, fila["padre"]) in respuestas for fila in muestra)
         if hechas == len(muestra):
-            completos.append(modelo)
-            tabla += contar(modelo, muestra, respuestas)
+            completos[modelo] = contar(modelo, muestra, respuestas)
+            tabla += completos[modelo]
         elif hechas:
             print(f"\n{modelo}: incompleto, {hechas} de {len(muestra)} respuestas. Repite el comando para terminarlo.")
     if not completos:
@@ -183,24 +194,24 @@ def resumir(muestra, respuestas, pesos):
 
     al_azar = sum(fila["grupo"] != DIFICIL for fila in muestra)
     print(f"\nEstimación para el corpus ({al_azar} padres al azar; cada origen pesa lo que pesa en el corpus):")
-    print(f"  {'modelo':14}{'válidas':>9}{'entidades':>11}{'con cifras':>12}{'resúmenes':>12}"
-          f"{'pares por':>11}{'segundos':>11}{'horas para':>12}")
-    print(f"  {'':14}{'':>9}{'literales':>11}{'ajenas':>12}{'en español':>12}"
-          f"{'padre':>11}{'por padre':>11}{'el corpus':>12}")
-    for modelo in completos:
-        filas = [fila for fila in tabla if fila["modelo"] == modelo]
+    print(f"  {'modelo':18}{'válidas':>9}{'entidades':>11}{'con cifras':>12}{'resúmenes':>12}"
+          f"{'pares por':>11}{'segundos':>11}{'horas para':>12}{'dólares para':>14}")
+    print(f"  {'':18}{'':>9}{'literales':>11}{'ajenas':>12}{'en español':>12}"
+          f"{'padre':>11}{'por padre':>11}{'el corpus':>12}{'el corpus':>14}")
+    for modelo, filas in completos.items():
         validas = f"{sum(fila['validas'] for fila in filas)}/{len(muestra)}"
-        e = estimar(filas, pesos)
+        e = estimar(modelo, filas, pesos)
         if e is None:
-            print(f"  {modelo:14}{validas:>9}  algún origen no tiene respuestas válidas: no se puede estimar")
+            print(f"  {modelo:18}{validas:>9}  algún origen no tiene respuestas válidas: no se puede estimar")
             continue
-        print(f"  {modelo:14}{validas:>9}{e['literales']:>11.0%}{e['cifras_ajenas']:>12.0%}{e['espanol']:>12.0%}"
-              f"{e['pares']:>11.1f}{e['segundos']:>11.1f}{e['horas']:>12.1f}")
+        dolares = "local" if e["dolares"] is None else f"{e['dolares']:.0f}"
+        print(f"  {modelo:18}{validas:>9}{e['literales']:>11.0%}{e['cifras_ajenas']:>12.0%}{e['espanol']:>12.0%}"
+              f"{e['pares']:>11.1f}{e['segundos']:>11.1f}{e['horas']:>12.1f}{dolares:>14}")
 
     dificiles = [fila for fila in muestra if fila["grupo"] == DIFICIL]
     if dificiles:
         print("\nCasos difíciles: pares que escribe cada modelo y, entre paréntesis, cifras ajenas")
-        print(f"  {'':46}" + "".join(f"{modelo:>13}" for modelo in completos))
+        print(f"  {'':46}" + "".join(f"{modelo:>17}" for modelo in completos))
         for fila in dificiles:
             celdas = []
             for modelo in completos:
@@ -211,7 +222,7 @@ def resumir(muestra, respuestas, pesos):
                 else:
                     celdas.append("no válida")
             print(f"  {fila['motivo']:13}{fila['n_palabras']:>4} pal  {fila['titulo'][:24]:24}"
-                  + "".join(f"{celda:>13}" for celda in celdas))
+                  + "".join(f"{celda:>17}" for celda in celdas))
     print(f"\nRecuentos en {RESUMEN.relative_to(RAIZ)}; respuestas completas en {RESPUESTAS.relative_to(RAIZ)}")
 
 
@@ -228,8 +239,9 @@ def main():
     respuestas = leer_respuestas()
     if not args.resumen:
         try:
-            instalados = {modelo.model for modelo in ollama.list().models}
-            faltan = [modelo for modelo in args.modelos if modelo not in instalados]
+            locales = [modelo for modelo in args.modelos if not clio.es_de_claude(modelo)]
+            instalados = {modelo.model for modelo in ollama.list().models} if locales else set()
+            faltan = [modelo for modelo in locales if modelo not in instalados]
             if faltan:
                 sys.exit(f"No están en Ollama: {', '.join(faltan)}. Los nombres salen con «ollama list»; "
                          "un modelo se descarga con «ollama pull».")
@@ -241,6 +253,8 @@ def main():
             sys.exit(SIN_OLLAMA)
         except ollama.ResponseError as error:
             sys.exit(f"Ollama ha dado un error: {error.error}. Lo respondido está guardado.")
+        except clio.FalloDelServicio as error:
+            sys.exit(f"No se ha podido preguntar al modelo: {error}. Lo respondido está guardado.")
     resumir(muestra, respuestas, Counter(origen(padre) for padre in padres))
 
 
