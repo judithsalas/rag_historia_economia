@@ -357,11 +357,13 @@ def pide_contexto(pregunta):
     return bool(COMPARA.search(pregunta) or PIDE_EXPLICACION.search(pregunta))
 
 
-def evolucion(serie, codigos, desde, hasta, numero, notas):
+def evolucion(serie, codigos, desde, hasta, numero, notas, tablas=None):
     """Líneas con la evolución de una serie entre dos años: tabla año a año, extremos y variación.
 
     La tabla lleva una fila por año y una columna por ámbito. Con más de MAX_FILAS años se enseña uno
     de cada 5 o de cada 10; el máximo y el mínimo se buscan siempre en todos los años del periodo.
+    Si se da «tablas», se le añade la misma tabla por celdas (título, columnas y filas), para quien
+    quiera dibujarla en vez de leerla como texto alineado.
     """
     _, ambitos, _, _ = series.cargar()
     indicador_id = serie["indicador_id"]
@@ -382,6 +384,8 @@ def evolucion(serie, codigos, desde, hasta, numero, notas):
     if paso > 1:
         detalles.append(f"uno de cada {paso} años; el máximo y el mínimo se buscan en todos")
     lineas = [f"{serie['nombre_es']} ({serie['unidad']}) [{numero}]. Por año, {'; '.join(detalles)}:"]
+    if tablas is not None:
+        tablas.append({"titulo": lineas[0], "columnas": celdas[0], "filas": celdas[1:]})
     lineas += ["  " + "  ".join(celda.ljust(ancho) if columna == 0 else celda.rjust(ancho)
                                for columna, (celda, ancho) in enumerate(zip(fila, anchos))) for fila in celdas]
     for codigo, del_tramo in tramos.items():
@@ -426,8 +430,10 @@ def composicion(codigo):
             + f". Lista completa, en códigos ISO 3166: {', '.join(miembros)}.")
 
 
-def cifras(lectura, primera_referencia=1, concepto=None):
+def cifras(lectura, primera_referencia=1, concepto=None, tablas=None):
     """Valores y cálculos que pide la pregunta. Devuelve (líneas, notas, referencias, motivo).
+
+    «tablas», si se da, recibe por celdas las tablas que van en las líneas (ver evolucion).
 
     Entran todas las series del catálogo con el mismo concepto que tengan dato: si dos fuentes
     dan la misma magnitud, se enseñan las dos y no se elige una en silencio. Si ninguna tiene
@@ -459,7 +465,7 @@ def cifras(lectura, primera_referencia=1, concepto=None):
         con_dato = []
         if lectura["rango"]:
             # «¿Cómo evolucionó…?»: no bastan los dos extremos, el máximo puede estar en medio.
-            suyas = evolucion(serie, suyos, *lectura["rango"], numero, notas)
+            suyas = evolucion(serie, suyos, *lectura["rango"], numero, notas, tablas)
         for ambito in suyos:
             nombre = f"{serie['nombre_es']} ({serie['unidad']}), {ambitos[ambito]['nombre_es']}"
             periodos = sorted(observaciones.get((serie["indicador_id"], ambito), {}))
@@ -530,6 +536,9 @@ def cifras(lectura, primera_referencia=1, concepto=None):
 def recuperar(pregunta, comparados=()):
     """Los K padres más parecidos a la pregunta, numerados desde 1, con su similitud.
 
+    La similitud de un padre es la de su mejor hija; «n_hija» dice cuál es, para poder enseñar
+    el fragmento que coincidió.
+
     Si la pregunta nombra un año, entre los CANDIDATOS más parecidos pasan delante los que
     mencionan ese año en su texto. Medido con las 4.177 preguntas generadas que llevan año:
     el padre esperado está entre los 4 primeros en el 84,2 % en vez de en el 79,4 %.
@@ -547,24 +556,37 @@ def recuperar(pregunta, comparados=()):
         candidatos = vectores.buscar_padres(conocimiento, vector, CANDIDATOS)
         # sorted es estable: dentro de cada grupo se conserva el orden por similitud
         candidatos.sort(key=lambda hallado: not any(anio in padres[hallado[0]]["texto"] for anio in anios))
-        for id_padre, similitud, _ in candidatos[:K // len(consultas)]:
-            hallados[id_padre] = max(similitud, hallados.get(id_padre, 0))
-    return [{"n": n, "similitud": round(similitud, 3), "padre": padres[id_padre]}
-            for n, (id_padre, similitud) in enumerate(sorted(hallados.items(), key=lambda par: -par[1]), start=1)]
+        for id_padre, similitud, metadatos in candidatos[:K // len(consultas)]:
+            if similitud > hallados.get(id_padre, (0, None))[0]:
+                hallados[id_padre] = (similitud, metadatos["n_hija"])
+    ordenados = sorted(hallados.items(), key=lambda par: -par[1][0])
+    return [{"n": n, "similitud": round(similitud, 3), "n_hija": n_hija, "padre": padres[id_padre]}
+            for n, (id_padre, (similitud, n_hija)) in enumerate(ordenados, start=1)]
+
+
+def lugar_de(padre):
+    """Dónde está un padre dentro de su documento: la sección y, en un PDF, las páginas."""
+    if "pageid" in padre:
+        return padre["seccion"]
+    lugar = padre["seccion"] or "sin título de sección"
+    if padre.get("pagina_inicial"):
+        primera, ultima = padre["pagina_inicial"], padre["pagina_final"]
+        lugar += f", p. {primera}" if primera == ultima else f", pp. {primera}–{ultima}"
+    return lugar
+
+
+def procedencia_de(padre):
+    """Quién publica un padre, qué revisión es (en Wikipedia) y cuándo se extrajo."""
+    extraido = f"extraído el {padre['fecha_extraccion'][:10]}"
+    if "pageid" in padre:
+        return f"Wikipedia en {'inglés' if padre['idioma'] == 'en' else 'español'}, revisión {padre['revid']}, {extraido}"
+    return f"{padre['autor']}, {extraido}"
 
 
 def referencia(evidencia):
     """Línea de «Referencias:» de un padre: título, sección, URL, revisión y fecha de extracción."""
     padre = evidencia["padre"]
-    extraido = f"extraído el {padre['fecha_extraccion'][:10]}"
-    if "pageid" in padre:
-        procedencia = f"Wikipedia en {'inglés' if padre['idioma'] == 'en' else 'español'}, revisión {padre['revid']}"
-        return f"[{evidencia['n']}] {padre['titulo']} — {padre['seccion']} — {padre['url']} ({procedencia}, {extraido})"
-    lugar = padre["seccion"] or "sin título de sección"
-    if padre.get("pagina_inicial"):
-        primera, ultima = padre["pagina_inicial"], padre["pagina_final"]
-        lugar += f", p. {primera}" if primera == ultima else f", pp. {primera}–{ultima}"
-    return f"[{evidencia['n']}] {padre['titulo']} — {lugar} — {padre['url']} ({padre['autor']}, {extraido})"
+    return f"[{evidencia['n']}] {padre['titulo']} — {lugar_de(padre)} — {padre['url']} ({procedencia_de(padre)})"
 
 
 def pedir(prompt, modelo):
@@ -819,7 +841,8 @@ def responder(pregunta, modelo=MODELO, avisar=None):
     inicio = time.perf_counter()
     lectura = interpretar(pregunta)
     avisar("lectura", tipo=lectura["tipo"])
-    resultado = {"lectura": lectura, "evidencias": [], "avisos": [], "motivo": "", "modelo": None}
+    # «citadas»: números de las evidencias que la respuesta cita; «tablas»: las de las cifras, por celdas.
+    resultado = {"lectura": lectura, "evidencias": [], "citadas": [], "tablas": [], "avisos": [], "motivo": "", "modelo": None}
     partes, referencias, validas = [], [], []
     compara = bool(COMPARA.search(lectura["pregunta"]))
     # «Compara 1929 y 2008» no nombra ninguna serie: salvo que una se reconozca con claridad, la de por defecto.
@@ -828,7 +851,7 @@ def responder(pregunta, modelo=MODELO, avisar=None):
 
     lineas, sin_dato = [], ""
     if lectura["tipo"] == "cuantitativa":
-        lineas, notas, suyas, sin_dato = cifras(lectura, concepto=concepto)
+        lineas, notas, suyas, sin_dato = cifras(lectura, concepto=concepto, tablas=resultado["tablas"])
         avisar("cifras", con_dato=bool(lineas))
 
     # Los documentos se miran si la pregunta no es solo de cifras o si las series no tienen la cifra pedida:
@@ -854,6 +877,7 @@ def responder(pregunta, modelo=MODELO, avisar=None):
             avisar("comprobada", responde=bool(texto), quitadas=sum(motivo != SIN_PUNTOS_DEBAJO for motivo, _ in quitado))
             if texto:
                 partes.append(texto)
+                resultado["citadas"] = citadas
                 frases = sum(motivo != SIN_PUNTOS_DEBAJO for motivo, _ in quitado)
                 if frases:
                     # Lo que no se puede comprobar no se entrega, y se dice.
@@ -867,12 +891,14 @@ def responder(pregunta, modelo=MODELO, avisar=None):
                 resultado["motivo"] = "El modelo no encontró la respuesta en los documentos recuperados."
         else:
             mejor = evidencias[0]["similitud"] if evidencias else 0
-            resultado["motivo"] = (f"El documento más parecido tiene similitud {mejor:.2f} y el mínimo es "
-                                   f"{prompts.UMBRAL_SIMILITUD:.2f}.")
+            con_coma = lambda numero: f"{numero:.2f}".replace(".", ",")  # noqa: E731
+            resultado["motivo"] = (f"El documento más parecido tiene similitud {con_coma(mejor)} y el mínimo es "
+                                   f"{con_coma(prompts.UMBRAL_SIMILITUD)}.")
 
     if lectura["tipo"] == "mixta":
         # Las referencias de las series se numeran detrás de las de los documentos.
-        lineas, notas, suyas, sin_dato = cifras(lectura, primera_referencia=len(validas) + 1, concepto=concepto)
+        lineas, notas, suyas, sin_dato = cifras(lectura, primera_referencia=len(validas) + 1, concepto=concepto,
+                                                tablas=resultado["tablas"])
         avisar("cifras", con_dato=bool(lineas))
 
     if lineas:

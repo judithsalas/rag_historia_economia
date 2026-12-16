@@ -250,6 +250,18 @@ def formar_hijas(padre, ventana=VENTANA, paso=PASO):
     return hijas
 
 
+def tramo_de_hija(texto, n_hija, ventana=VENTANA, paso=PASO):
+    """Dónde está una hija en el texto de su padre: (principio, final), en caracteres.
+
+    `texto[principio:final]` son las palabras de la hija tal como están en el padre, con sus saltos
+    de línea. Sirve para enseñar qué fragmento coincidió con una pregunta.
+    """
+    palabras = list(re.finditer(r"\S+", texto))
+    inicio = inicios_de_ventanas(len(palabras), ventana, paso)[n_hija - 1]
+    trozo = palabras[inicio:inicio + ventana]
+    return trozo[0].start(), trozo[-1].end()
+
+
 def trocear(articulo, temas=(), identidad=IDENTIDAD_WIKIPEDIA):
     """Devuelve (padres, hijas) de un artículo leído con leer_articulo() o de otro documento."""
     padres = formar_padres(articulo, temas, identidad)
