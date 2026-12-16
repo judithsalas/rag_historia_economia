@@ -1210,3 +1210,162 @@ existían.
   la API: no se ha comprobado qué economías entraban en cada agregado en cada año (la fuente
   dice que sus reglas buscan un conjunto coherente de un año a otro). Y la magnitud tiene que estar nombrada: «¿Cuánto creció Asia
   oriental?», sin decir «el PIB», no va a las series.
+
+## Paso 5: la aplicación web, primera parte (16 dic 2026)
+
+El enunciado pide una «aplicación conversacional funcional» que se ejecuta en directo con
+preguntas desconocidas, y en la demostración se observan la recuperación de evidencias, la
+latencia y la abstención. Hasta aquí el sistema solo se podía usar desde la terminal.
+
+- **Qué va en cada sitio.** El sistema completo no cabe en un servicio de páginas estáticas:
+  el modelo que redacta necesita la tarjeta gráfica y la base vectorial ocupa 200 MB. Así
+  que hay dos piezas: un servidor pequeño en el propio ordenador, que es el que responde de
+  verdad, y una página hecha solo con HTML, CSS y JavaScript, que es lo único que podría
+  publicarse fuera (con respuestas guardadas; queda para más adelante).
+- **La página es un chat y cada pregunta se responde por separado.** Se ve el hilo de
+  preguntas y respuestas, pero una pregunta no hereda nada de la anterior. Motivo: las reglas
+  que leen la pregunta trabajan con una sola, y un «¿y en Alemania?» mal entendido daría una
+  respuesta equivocada sin avisar. En la demostración las cinco preguntas no tienen relación.
+- **No se escribe letra a letra.** Es lo que hacen los chats, pero aquí el texto del modelo se
+  comprueba entero antes de enseñarlo: una frase sin cita, o con una cifra que no está en la
+  evidencia que cita, se quita. Enseñar el texto mientras se genera sería enseñar frases que
+  luego desaparecen. En su lugar, la página dice por qué etapa va: pregunta leída y qué pide,
+  cuántas evidencias superan el mínimo y con qué similitud, redacción, citas comprobadas,
+  cifras leídas. La espera enseña la arquitectura.
+- **Cómo llegan las etapas.** `consulta.responder` acepta una función `avisar` y la llama en
+  cada etapa; sin ella se comporta igual que antes (hay una prueba que lo comprueba). El
+  servidor responde en un hilo aparte, mete cada aviso en una cola y los va enviando a la
+  página como líneas de texto, un objeto JSON en cada una, por la misma respuesta HTTP. La
+  página lee esa respuesta a medida que llega. Es más sencillo que abrir un segundo canal y
+  no hace falta ninguna biblioteca.
+- **Una pregunta cada vez.** El modelo de embeddings, la base vectorial y el modelo que
+  redacta son uno: un cerrojo hace que dos preguntas simultáneas esperen su turno. Si algo
+  falla (Ollama apagado, por ejemplo), a la página le llega un aviso de error con lo que hay
+  que hacer, y el turno queda libre.
+- **Cargar el modelo al arrancar, con el mismo contexto.** El servidor carga al empezar todo
+  lo que tarda y deja el modelo en memoria con una petición vacía. Tiene que pedir el mismo
+  tamaño de contexto que usarán las preguntas (8.192): si no coincide, Ollama vuelve a
+  cargar el modelo en la primera pregunta. Medido: cargarlo de nuevo cuesta 2,7 s; una
+  explicación, 18,9 s; una pregunta de cifras, 0,1 a 0,2 s.
+- **Lo que llega es texto, nunca HTML.** La respuesta trae texto de documentos y de un
+  modelo: la página lo escribe siempre como texto y solo convierte en enlace una dirección
+  que empiece por `http`. El servidor escucha solo en el propio ordenador y solo acepta la
+  pregunta como JSON, para que otra página abierta en el navegador no pueda enviarle
+  preguntas con un formulario.
+- **El aspecto sale del tema.** Papel frío, tinta azul, verde de libro mayor para lo que se
+  puede pulsar y rojo reservado a las cifras negativas; una doble raya cierra cada
+  respuesta, como se cierra una cuenta, y debajo van las fuentes. El título va en Old
+  Standard TT, que imita la imprenta científica de principios del siglo XX, y el texto en
+  Libre Franklin, la familia de los gráficos de prensa de ese siglo. Las dos son libres y
+  van dentro del proyecto: la página se ve igual sin conexión. Comprobado al leer los
+  ficheros: Libre Franklin no tiene cifras de ancho fijo y Old Standard TT sí, así que las
+  tablas de cifras tendrán que ir en la segunda para que las columnas cuadren.
+- **Pruebas.** Cuatro nuevas para las etapas en las pruebas de la consulta (81 en total) y
+  ocho para el servidor, que hablan con la aplicación en memoria, sin abrir ningún puerto ni
+  llamar al modelo: etapas y respuesta de una cifra, frase exacta de abstención, fallo de
+  Ollama, peticiones mal hechas, y que no se sirve ningún fichero de fuera de la carpeta de
+  la página. Detectan cuatro roturas hechas a propósito. Además se probó en el navegador:
+  una pregunta de cifras, una explicación, una abstención y la vista de móvil.
+- **Falta:** las citas todavía no se pueden pulsar y las cifras salen como texto alineado, no
+  como tabla; no hay registro de consultas ni exportación a Excel; no hay versión publicada.
+
+## Paso 5: la espera y el modelo que redacta (16 dic 2026)
+
+Al probar la página, una explicación tardó 33,5 s. Antes de cambiar nada se midió en qué se
+iban.
+
+- **Casi todo el tiempo es escribir.** Con el modelo local, leer la pregunta y buscar las
+  evidencias cuesta menos de medio segundo, leer el prompt (unos 2.400 tokens) 0,1 s, y la
+  primera palabra sale al segundo. Lo demás es generar la respuesta: de 275 a 370 tokens a 10
+  u 11 tokens por segundo, es decir, de 28 a 36 s. Comprobar las citas, 9 milésimas.
+- **El portátil estaba en modo de bajo consumo**, con la batería al 6 % (`pmset -g` lo dice:
+  `lowpowermode 1`). La pregunta sobre Bretton Woods, que horas antes había tardado 18,9 s,
+  tardó 38,0 s. Es la explicación más probable de la diferencia, pero no se ha medido
+  desactivando ese modo. Para una demostración con el modelo local: enchufado y comprobarlo.
+- **La alternativa es un modelo por API, que el enunciado permite** («un único modelo de
+  lenguaje […] ya sea local o accedido mediante API»). Medido con las mismas evidencias y el
+  mismo prompt, cuatro preguntas por la API y tres con el modelo local (segundos de la
+  llamada al modelo):
+
+  | Modelo y ajuste | Segundos | Palabras | Frases quitadas |
+  |---|---|---|---|
+  | `gemma4:12b`, local, en bajo consumo | 28 a 36 | 208 a 244 | 0 |
+  | API de Claude, modelo mayor, razonamiento medio | 12,9 a 15,0 | 333 a 474 | 0 |
+  | API de Claude, modelo mayor, razonamiento bajo | 7,1 a 9,9 | 296 a 457 | 0 |
+  | API de Claude, modelo mayor, razonamiento bajo y modo rápido | 3,3 a 4,4 | 375 a 429 | 0 |
+  | API de Claude, modelo menor, razonamiento medio | 5,9 a 9,3 | 245 a 335 | 1 en una respuesta |
+  | API de Claude, modelo menor, razonamiento bajo | 5,5 a 8,7 | 276 a 381 | 1 en una respuesta |
+
+  El modelo pequeño no es el más rápido: razona más antes de escribir (de unos 500 a 1.500
+  tokens, frente a 0 a 300). El modo rápido sirve el mismo modelo más deprisa, al doble de
+  precio: de 0,06 a 0,08 $ por explicación, frente a 0,03 a 0,04 $.
+- **Decisión: redacta el modelo mayor de la API de Claude, con razonamiento bajo y modo
+  rápido** (`consulta.MODELO`, `ESFUERZO` y `VELOCIDAD`). Es el mismo modelo que rellenó los seis
+  campos del paso 2, así que, con el modelo por defecto, el flujo entero usa un único modelo
+  de lenguaje. Si el modo
+  rápido llega a su límite de peticiones, la misma petición se repite a velocidad normal. La
+  temperatura no se puede fijar en este modelo: la regla de 0,1 solo se cumple con Ollama.
+- **El modelo se elige en la página.** Bajo la caja de la pregunta hay un desplegable con los
+  modelos de `consulta.MODELOS`: el de la API y el local, que no pide conexión ni cuesta
+  nada. El servidor solo acepta un modelo de esa lista (el nombre llega de la página y no se
+  usa tal cual), y la página recuerda la elección. Cada respuesta dice quién la ha escrito y
+  en cuánto tiempo, o que no ha intervenido ningún modelo si era de cifras.
+- **Qué modelos se pueden usar se mira sin gastar.** Del modelo de la API se comprueba que
+  están el paquete y la clave; del local, que Ollama responde y lo tiene descargado. El que
+  no se puede usar sale desactivado, con el motivo arriba. El modelo local ya no se carga al
+  arrancar (son unos 10 GB de memoria): si se elige, la primera pregunta tarda unos 3 s más.
+- **Pruebas.** Cinco nuevas en las de la consulta (86): lo que se le pide al modelo de la API,
+  con un cliente de mentira, y el paso a velocidad normal. Cuatro más en las del servidor
+  (12): redacta el modelo elegido, uno que no está en la lista no se usa, el fallo de la API
+  llega con su motivo y la comprobación de disponibilidad no pide nada a ningún modelo. En
+  el navegador: la pregunta que había tardado 33,5 s con el modelo local, en 4,1 s con la API;
+  y, cambiando el desplegable, otra en 32,4 s con el modelo local.
+- **Lo que hay que tener presente.** Con la API, el texto de las cuatro evidencias de cada
+  pregunta sale del ordenador hacia el servicio; con el modelo local, no. Y la demostración
+  depende entonces de la conexión: por eso el modelo local se queda a un clic.
+
+## Paso 5: citas que abren su evidencia y tabla de cifras (16 dic 2026)
+
+En la demostración se pregunta «de dónde salen las evidencias». Hasta aquí la respuesta
+llevaba [n] y, al final, una lista de referencias: había que fiarse. Ahora cada [n] se puede
+pulsar.
+
+- **La cita abre el texto que recibió el modelo.** Al pulsar un [n] de la respuesta se abre un
+  panel lateral con esa evidencia: título, sección (y páginas, si es un PDF), de dónde sale y
+  cuándo se extrajo, su similitud con la pregunta junto al mínimo exigido, el enlace al
+  original y el texto entero del padre. Con Escape o «Cerrar» se cierra y el foco vuelve a la
+  cita. En pantallas anchas la conversación se aparta para no quedar tapada.
+- **Se marca el fragmento por el que se encontró.** El sistema busca con trozos pequeños
+  (hijas de 30 palabras) y entrega al modelo el padre entero (hasta 400). La búsqueda ya
+  sabía qué hija era la mejor de cada padre, pero tiraba el dato; ahora `recuperar` lo
+  guarda (`n_hija`) y `troceado.tramo_de_hija` dice dónde empieza y acaba esa hija dentro del
+  texto del padre. La posición se calcula con las mismas ventanas con las que se trocea:
+  comprobado con las 35.865 hijas guardadas, en todas el tramo es su texto. Verlo marcado
+  enseña la idea de padre e hija mejor que explicarla.
+- **Un [n] no siempre es un documento.** En una respuesta con cifras, los números que siguen
+  a los de las evidencias son series estadísticas. La página lo distingue con lo que envía
+  el servidor: si [n] es una evidencia que se pasó al modelo, abre su ficha; si no, lleva a
+  su línea en la lista de fuentes y la resalta un momento.
+- **De una evidencia que no se pasó al modelo no se enseña el texto.** Las que quedan por
+  debajo del mínimo de similitud aparecen en «Cómo se ha respondido» con su título y su
+  similitud, pero sin texto ni ficha: no son evidencia de nada.
+- **La tabla de cifras es una tabla.** `evolucion` ya construía la tabla por celdas antes de
+  alinearla como texto; ahora, si se le pide, la entrega también así (`tablas`). El texto de
+  la respuesta no cambia (es lo que se ve en la terminal y lo que se copiará en la
+  plantilla); la página dibuja con las celdas una tabla de verdad: cifras en Old Standard TT,
+  que tiene todos los números del mismo ancho, alineadas a la derecha, con filete fino entre
+  filas y rojo para las negativas. Si no cabe a lo ancho, se desplaza dentro de su marco.
+- **«Cómo se ha respondido» enseña la recuperación.** Además de las etapas, lista los
+  documentos que devolvió la búsqueda, del más al menos parecido, con su similitud y lo que
+  se hizo con cada uno: citado, pasado al modelo sin que lo cite, o descartado por no llegar
+  al mínimo. En una abstención se ve por qué: los cuatro quedan por debajo.
+- **Pruebas.** Cuatro nuevas en las del servidor (16): la tabla llega por celdas y su título
+  es una línea del texto; una cifra suelta no trae tabla; las tres partes de cada evidencia
+  suman el padre entero y el fragmento marcado es, de sus hijas, la más parecida a la
+  pregunta según la base vectorial; una evidencia por debajo del mínimo llega sin texto.
+  Detectan cinco roturas hechas a propósito (la primera versión de la prueba dejaba pasar
+  una: marcar una hija que no era la mejor). En el navegador: tabla del paro, respuesta con
+  16 citas, ficha con su fragmento de 30 palabras a la vista, respuesta con citas de los dos
+  tipos, abstención con sus cuatro documentos descartados y vista de móvil.
+- **Falta:** registro de consultas con lo que se envía al modelo, exportación a Excel de las
+  cinco últimas respuestas y versión publicada.

@@ -37,6 +37,7 @@ rag_historia_economia/
 │   ├── vectores.py         Modelo de embeddings, texto que se vectoriza y búsqueda de padres
 │   ├── comparar_hijas.py   Compara tamaños de hija con Recall@K para elegir uno
 │   ├── 4_consultar.py      Pregunta al sistema desde la terminal
+│   ├── 5_servir.py         Servidor local de la aplicación web: sirve la página y responde sus preguntas
 │   ├── consulta.py         Decide el camino de cada pregunta, busca, redacta con citas y escribe las referencias
 │   ├── series.py           Consulta exacta de un valor y cálculos (variación, acumulado, caída) sin modelo de lenguaje
 │   ├── clio.py             Llamada al modelo (Ollama o API de Claude), comprobaciones e indicadores
@@ -55,8 +56,11 @@ rag_historia_economia/
 │   ├── comparacion_hijas.csv   Recall@K de cada tamaño de hija, por grupo de preguntas
 │   ├── qa_generadas.jsonl      Pares de pregunta y respuesta que escribe el modelo (paso 2)
 │   └── preguntas_repaso.csv    Preguntas con el camino o la abstención que se espera de cada una
+├── web/                    Página del chat, escrita a mano en HTML, CSS y JavaScript
+│   └── fuentes/            Tipografías de la página, con su licencia
 ├── tests/
-│   └── prueba_consulta.py      Pruebas de la consulta que no llaman a ningún modelo de lenguaje
+│   ├── prueba_consulta.py      Pruebas de la consulta que no llaman a ningún modelo de lenguaje
+│   └── prueba_servidor.py      Pruebas del servidor local, sin modelo de lenguaje y sin navegador
 └── mlruns/                 Métricas de MLflow (paso 6). Se genera, no va a git
 ```
 
@@ -106,12 +110,29 @@ python src/3_vectorizar.py            # paso 4: vectoriza lo que falte, lo guard
 python src/4_consultar.py "¿Por qué se produjo la Gran Depresión?"                # paso 5: una pregunta
 python src/4_consultar.py "¿Cuál fue la inflación de España en 2022?" --depurar   # enseña cómo se ha respondido
 python src/4_consultar.py             # sin pregunta: las va pidiendo
+python src/5_servir.py                # aplicación web: después, abrir http://localhost:8000 en el navegador
 python tests/prueba_consulta.py       # pruebas de la consulta, sin modelo de lenguaje (unos segundos)
+python tests/prueba_servidor.py       # pruebas del servidor local, sin modelo de lenguaje (unos segundos)
 ```
 
-Las explicaciones las redacta un modelo local de Ollama (`MODELO`, en `src/consulta.py`; hay
-que tenerlo descargado con `ollama pull`); con `--modelo` se elige otro, y uno cuyo nombre
-empieza por `claude-` usa la API de pago. Las cifras no pasan por ningún modelo.
+La aplicación web es un chat: se escribe la pregunta y, mientras llega la respuesta, la página
+va diciendo por qué etapa va el sistema (pregunta leída, evidencias encontradas, redacción,
+citas comprobadas). El servidor escucha solo en el propio ordenador (`127.0.0.1`) y responde
+con el mismo código que la terminal. El texto se enseña cuando está entero y comprobado, no
+letra a letra: antes hay que quitar lo que no lleve cita. Cada cita [n] se puede pulsar: abre
+el texto que recibió el modelo, con el fragmento por el que se encontró marcado. Las cifras
+de una evolución van en una tabla, y «Cómo se ha respondido» lista los documentos
+recuperados con su similitud. Las tipografías de `web/fuentes/`
+(Libre Franklin y Old Standard TT) son libres, con la licencia SIL Open Font License 1.1 que va
+en esa carpeta.
+
+Las explicaciones las redacta `MODELO` (en `src/consulta.py`): el modelo de la API de Claude
+que nombra `.env`, que es de pago y pide además la clave `API_CLAUDE`. La alternativa sin
+conexión ni coste, y lo que redacta si `.env` no nombra ningún modelo, es un
+modelo local de Ollama (`gemma4:12b`, descargado con `ollama pull`): en la terminal se elige con
+`--modelo gemma4:12b` y en la aplicación web, con el desplegable que hay bajo la caja de la
+pregunta. Medido: unos 4 s por explicación con la API y de 15 a 35 s con el modelo local,
+según el estado del portátil. Las cifras no pasan por ningún modelo.
 
 Los artículos, las páginas web y los PDF que se procesan son los de `data/catalog/corpus.csv` y
 las series, las de `data/catalog/indicadores.csv` (22 series del Banco Mundial, Maddison
