@@ -11,7 +11,12 @@
 <body class="vacio">
   <header class="cabecera">
     <a class="marca" href="./">La memoria económica</a>
-    <p class="estado" id="estado" role="status"></p>
+    <div class="cabecera-lado">
+      <p class="estado" id="estado" role="status"></p>
+      <!-- Aparece cuando el registro tiene alguna respuesta. Lo descarga el navegador, sin JavaScript. -->
+      <a class="exportar" id="exportar" href="api/exportar" download="respuestas.xlsx"
+         title="Descarga las cinco últimas respuestas, con sus referencias, en una hoja de cálculo" hidden>Exportar a Excel</a>
+    </div>
   </header>
 
   <main class="lienzo">

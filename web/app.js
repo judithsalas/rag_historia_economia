@@ -10,6 +10,7 @@ const campo = document.getElementById("pregunta");
 const boton = document.getElementById("enviar");
 const estado = document.getElementById("estado");
 const selector = document.getElementById("modelo");
+const exportar = document.getElementById("exportar");
 const ficha = document.getElementById("ficha");
 const fichaRotulo = document.getElementById("ficha-rotulo");
 const fichaCuerpo = document.getElementById("ficha-cuerpo");
@@ -266,12 +267,30 @@ function pintarRecuperados(como, resultado) {
   }
 }
 
+// El prompt tal como salió hacia el modelo: instrucciones, evidencias y pregunta. Plegado, porque es largo.
+function pintarEnviado(como, resultado) {
+  const enviado = resultado.enviado;
+  if (!enviado) {
+    como.append(crear("p", "motivo", "No se envió nada a ningún modelo de lenguaje."));
+    return;
+  }
+  const plegado = como.appendChild(crear("details", "enviado"));
+  plegado.append(crear("summary", "", `Lo que se envió a ${nombreDe(resultado.modelo)}`));
+  if (enviado.tokens_prompt != null && enviado.tokens_salida != null) {
+    plegado.append(crear("p", "", `Ocupa ${enviado.tokens_prompt} tokens; el modelo devolvió ${enviado.tokens_salida}. ` +
+      "Es el texto exacto: las instrucciones, las evidencias que pasaron el mínimo y la pregunta."));
+  }
+  const texto = plegado.appendChild(crear("pre", "cuadro enviado-texto", enviado.prompt));
+  texto.tabIndex = 0;   // para poder recorrerlo con el teclado
+}
+
 function pintarComo(nodo, etapas, resultado) {
   const como = crear("details", "como");
   const quien = resultado.modelo ? ` con ${nombreDe(resultado.modelo)}` : ", sin modelo de lenguaje";
   como.append(crear("summary", "", `Cómo se ha respondido, en ${coma(resultado.segundos, 1)} s${quien}`), etapas);
   if (resultado.motivo) como.append(crear("p", "motivo", resultado.motivo));
   pintarRecuperados(como, resultado);
+  pintarEnviado(como, resultado);
   nodo.append(como);
 }
 
@@ -341,6 +360,8 @@ async function preguntar(texto) {
   } else {
     pintarRespuesta(respuesta, final);
     pintarComo(respuesta, etapas, final);       // las etapas pasan a estar plegadas bajo la respuesta
+    if (final.sin_registrar) respuesta.append(crear("p", "error", final.sin_registrar));
+    else exportar.hidden = false;               // ya hay al menos una respuesta en el registro
   }
   ocupar(false);
   campo.focus();
@@ -406,6 +427,7 @@ async function mirarEstado() {
   try {
     const actual = await (await fetch("api/estado")).json();
     pintarModelos(actual);
+    exportar.hidden = !actual.registradas;
     const caidos = actual.modelos.filter((modelo) => modelo.motivo).map((modelo) => `No está disponible ${modelo.nombre}: ${modelo.motivo}`);
     estado.textContent = actual.listo ? caidos.join(". ") : "Preparando los datos";
     if (!actual.listo) setTimeout(mirarEstado, 1500);

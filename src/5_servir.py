@@ -3,6 +3,7 @@
 Sirve la página de `web/` y responde las preguntas que la página le envía con el sistema
 completo: las series, los documentos y el modelo que redacta, que se elige en la página entre
 los de `consulta.MODELOS` (uno por la API y uno local). Solo escucha en este ordenador.
+Cada respuesta queda apuntada en el registro de consultas (`registro.py`).
 
 Uso:
     python src/5_servir.py                 y abrir http://localhost:8000 en el navegador
@@ -14,10 +15,12 @@ La página pide dos cosas:
                           objeto JSON en cada una: primero una por etapa (lo que
                           `consulta.responder` avisa) y al final la de etapa «respuesta» o la de
                           etapa «error». Sin «modelo», redacta `consulta.MODELO`.
+    GET  /api/exportar    las últimas respuestas del registro, en una hoja de cálculo
 """
 
 import argparse
 import contextlib
+import io
 import json
 import queue
 import threading
@@ -27,13 +30,14 @@ import anyio
 import ollama
 import uvicorn
 from starlette.applications import Starlette
-from starlette.responses import JSONResponse, StreamingResponse
+from starlette.responses import JSONResponse, Response, StreamingResponse
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
 import clio
 import consulta
 import prompts
+import registro
 import series
 import troceado
 
@@ -43,6 +47,7 @@ PUERTO = 8000
 MAX_PREGUNTA = 600          # caracteres: se espera una pregunta, no un documento
 TURNO = threading.Lock()    # una pregunta cada vez: el modelo local y la tarjeta gráfica son uno
 ESTADO = {"listo": False}
+EXCEL = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 
 def preparar():
@@ -108,11 +113,15 @@ def ficha_de(evidencia, citadas):
 
 def para_la_pagina(resultado):
     """Lo que la página necesita de una respuesta, en tipos que caben en JSON."""
+    llamada = resultado["llamada"]
+    # «enviado»: el prompt tal como salió hacia el modelo, o None si no se llamó a ninguno.
+    enviado = llamada and {"prompt": llamada["prompt"], "tokens_prompt": llamada.get("tokens_prompt"),
+                           "tokens_salida": llamada.get("tokens_salida")}
     return {"respuesta": resultado["respuesta"], "abstencion": resultado["abstencion"],
             "tipo": resultado["lectura"]["tipo"], "modelo": resultado["modelo"],
             "segundos": resultado["segundos"], "motivo": resultado["motivo"],
             "evidencias": [ficha_de(evidencia, resultado["citadas"]) for evidencia in resultado["evidencias"]],
-            "minimo": prompts.UMBRAL_SIMILITUD, "tablas": resultado["tablas"]}
+            "minimo": prompts.UMBRAL_SIMILITUD, "tablas": resultado["tablas"], "enviado": enviado}
 
 
 def responder_avisando(pregunta, modelo, eventos):
@@ -121,7 +130,13 @@ def responder_avisando(pregunta, modelo, eventos):
         with TURNO:
             resultado = consulta.responder(pregunta, modelo,
                                            avisar=lambda etapa, **datos: eventos.put({"etapa": etapa, **datos}))
-        eventos.put({"etapa": "respuesta", **para_la_pagina(resultado)})
+            try:
+                registro.apuntar(pregunta, resultado)
+                sin_registrar = ""
+            except OSError as error:
+                # La respuesta se entrega igual, pero se dice: sin apunte no saldrá en la hoja de cálculo.
+                sin_registrar = f"Esta respuesta no se ha podido guardar en el registro de consultas ({error})."
+        eventos.put({"etapa": "respuesta", **para_la_pagina(resultado), "sin_registrar": sin_registrar})
     except clio.FalloDelServicio as error:
         eventos.put({"etapa": "error", "mensaje": f"No hay respuesta: {error}. "
                                                   f"Puedes elegir otro modelo y volver a preguntar."})
@@ -138,7 +153,20 @@ async def estado(peticion):
     # Se mira en cada petición: si se abre Ollama con el servidor ya arrancado, basta recargar la página.
     modelos = [await anyio.to_thread.run_sync(mirar_modelo, modelo) for modelo in consulta.MODELOS]
     disponibles = [ficha["id"] for ficha in modelos if not ficha["motivo"]]
-    return JSONResponse({"modelo": disponibles[0] if disponibles else None, "modelos": modelos, **ESTADO})
+    registradas = len(await anyio.to_thread.run_sync(registro.leer))   # con alguna, la página ofrece exportarlas
+    return JSONResponse({"modelo": disponibles[0] if disponibles else None, "modelos": modelos,
+                         "registradas": registradas, **ESTADO})
+
+
+async def exportar(peticion):
+    """Las últimas respuestas del registro (`registro.ULTIMAS`) en una hoja de cálculo que se descarga."""
+    apuntes = await anyio.to_thread.run_sync(registro.ultimas)
+    if not apuntes:
+        return JSONResponse({"error": "Todavía no hay ninguna respuesta en el registro."}, status_code=404)
+    salida = io.BytesIO()
+    registro.libro_de(apuntes).save(salida)
+    return Response(salida.getvalue(), media_type=EXCEL,
+                    headers={"Content-Disposition": 'attachment; filename="respuestas.xlsx"'})
 
 
 async def preguntar(peticion):
@@ -173,6 +201,7 @@ async def preguntar(peticion):
 aplicacion = Starlette(lifespan=al_arrancar, routes=[
     Route("/api/estado", estado),
     Route("/api/preguntar", preguntar, methods=["POST"]),
+    Route("/api/exportar", exportar),
     Mount("/", app=StaticFiles(directory=WEB, html=True)),   # lo demás son los ficheros de la página
 ])
 

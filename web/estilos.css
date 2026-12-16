@@ -87,7 +87,13 @@ button, textarea { font: inherit; color: inherit; }
   font-family: var(--titulo); font-size: 1.3rem; line-height: 1.2;
   color: var(--tinta); text-decoration: none;
 }
+.cabecera-lado { display: flex; align-items: baseline; gap: 1rem; }
 .estado { margin: 0; font-size: 0.8rem; color: var(--tinta-suave); text-align: right; }
+.exportar {
+  flex: none; border: 1px solid var(--linea); border-radius: 8px; padding: 0.25rem 0.75rem;
+  font-size: 0.86rem; color: var(--tinta); text-decoration: none;
+}
+.exportar:hover { border-color: var(--libro); color: var(--libro); }
 
 /* ---------------------------------------------------------------- Columna central */
 
@@ -234,6 +240,11 @@ body:not(.vacio) .bienvenida, body:not(.vacio) .ejemplos { display: none; }
 .como .recuperados-rotulo { margin: 0.7rem 0 0.25rem; }
 .recuperados { list-style: none; margin: 0; padding: 0; }
 .recuperados li { margin-bottom: 0.3rem; line-height: 1.45; overflow-wrap: anywhere; }
+.enviado { margin-top: 0.7rem; }
+.enviado summary { cursor: pointer; width: fit-content; }
+.enviado p { margin: 0.5rem 0; }
+/* El prompt se enseña entero y tal cual: con sus saltos de línea, sin desbordar a lo ancho. */
+.enviado-texto { max-height: 26rem; margin: 0; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--tinta); }
 
 /* ---------------------------------------------------------------- Ficha de una evidencia */
 
@@ -275,6 +286,8 @@ body:not(.vacio) .bienvenida, body:not(.vacio) .ejemplos { display: none; }
 
 @media (max-width: 34rem) {
   .cabecera { padding-inline: 1rem; }
+  .marca { font-size: 1.15rem; white-space: nowrap; }   /* que quepa en una línea junto a «Exportar a Excel» */
+  .exportar { padding-inline: 0.55rem; }
   .lienzo, .pie { padding-inline: 1rem; }
   .pregunta { max-width: 92%; }
   .estado { display: none; }

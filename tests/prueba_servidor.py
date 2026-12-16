@@ -3,12 +3,15 @@
 Uso: python tests/prueba_servidor.py
 
 Hablan con la aplicación en memoria, sin abrir ningún puerto. Necesitan lo mismo que las de
-la consulta: la base vectorial y `observaciones.csv`.
+la consulta: la base vectorial y `observaciones.csv`. Lo que el servidor apunta en el registro
+de consultas va a una carpeta temporal: el de verdad (logs/) no se toca.
 """
 
 import importlib
+import io
 import json
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -16,11 +19,13 @@ from unittest import mock
 RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ / "src"))
 
+from openpyxl import load_workbook  # noqa: E402
 from starlette.testclient import TestClient  # noqa: E402
 
 import clio  # noqa: E402
 import consulta  # noqa: E402
 import prompts  # noqa: E402
+import registro  # noqa: E402
 import vectores  # noqa: E402
 
 servidor = importlib.import_module("5_servir")   # un nombre que empieza por número no admite «import»
@@ -38,6 +43,14 @@ class Servidor(unittest.TestCase):
             cambio = mock.patch.object(consulta, nombre, valor)
             cambio.start()
             cls.addClassCleanup(cambio.stop)
+
+    def setUp(self):
+        # Cada prueba empieza con un registro vacío, en una carpeta que se borra al acabar.
+        carpeta = tempfile.TemporaryDirectory()
+        self.addCleanup(carpeta.cleanup)
+        cambio = mock.patch.object(registro, "RUTA", Path(carpeta.name) / "consultas.jsonl")
+        cambio.start()
+        self.addCleanup(cambio.stop)
 
     def preguntar(self, pregunta, **mas):
         respuesta = self.cliente.post("/api/preguntar", json={"pregunta": pregunta, **mas})
@@ -172,6 +185,52 @@ class Servidor(unittest.TestCase):
         self.assertIn("listo", estado)
         with mock.patch.object(servidor, "mirar_modelo", lambda modelo: {"id": modelo, "motivo": "no"}):
             self.assertIsNone(self.cliente.get("/api/estado").json()["modelo"])
+
+    def test_cada_respuesta_queda_en_el_registro(self):
+        self.assertEqual(self.cliente.get("/api/estado").json()["registradas"], 0)
+        _, eventos = self.preguntar("  ¿Cuál fue el paro de España en 2013?  ")
+        self.preguntar("Receta de tortilla de patatas")
+        self.assertEqual(eventos[-1]["sin_registrar"], "")
+        self.assertEqual([(apunte["pregunta"], apunte["abstencion"]) for apunte in registro.leer()],
+                         [("¿Cuál fue el paro de España en 2013?", False), ("Receta de tortilla de patatas", True)])
+        self.assertEqual(self.cliente.get("/api/estado").json()["registradas"], 2)
+
+    def test_una_peticion_que_no_se_responde_no_se_apunta(self):
+        self.preguntar("")
+        self.preguntar("¿Qué fue el Plan Marshall?", modelo="otro-modelo")
+        with mock.patch.object(consulta, "responder", side_effect=RuntimeError("roto")):
+            self.preguntar("¿Qué fue el Plan Marshall?")
+        self.assertEqual(registro.leer(), [])
+
+    def test_si_el_registro_falla_la_respuesta_llega_y_lo_dice(self):
+        with mock.patch.object(registro, "apuntar", side_effect=PermissionError("disco protegido")):
+            _, eventos = self.preguntar("¿Cuál fue el paro de España en 2013?")
+        self.assertIn("26,09", eventos[-1]["respuesta"])
+        self.assertIn("no se ha podido guardar", eventos[-1]["sin_registrar"])
+
+    def test_la_pagina_recibe_lo_que_se_envio_al_modelo(self):
+        with mock.patch.object(consulta, "pedir", return_value="El Plan Marshall fue un programa de ayuda a Europa [1]."):
+            _, eventos = self.preguntar("¿Qué fue el Plan Marshall?")
+        enviado = eventos[-1]["enviado"]
+        self.assertEqual(enviado["prompt"], registro.leer()[0]["llamada"]["prompt"])      # lo mismo que queda apuntado
+        self.assertIn("¿Qué fue el Plan Marshall?", enviado["prompt"])
+        for ficha in eventos[-1]["evidencias"]:
+            self.assertIn(ficha["antes"] + ficha["fragmento"] + ficha["despues"], enviado["prompt"])
+        _, eventos = self.preguntar("¿Cuál fue el paro de España en 2013?")
+        self.assertIsNone(eventos[-1]["enviado"])                                         # una cifra no llama a ningún modelo
+
+    def test_exportar_da_una_hoja_de_calculo_con_las_cinco_ultimas(self):
+        vacio = self.cliente.get("/api/exportar")
+        self.assertEqual((vacio.status_code, "error" in vacio.json()), (404, True))
+        for anio in range(2010, 2017):
+            self.preguntar(f"¿Cuál fue el paro de España en {anio}?")
+        descarga = self.cliente.get("/api/exportar")
+        self.assertEqual((descarga.status_code, descarga.headers["content-type"]), (200, servidor.EXCEL))
+        self.assertEqual(descarga.headers["content-disposition"], 'attachment; filename="respuestas.xlsx"')
+        libro = load_workbook(io.BytesIO(descarga.content))
+        self.assertEqual(libro.sheetnames, ["Respuestas", "Evidencias"])
+        preguntas = [fila[2] for fila in libro["Respuestas"].iter_rows(min_row=2, values_only=True)]
+        self.assertEqual(preguntas, [f"¿Cuál fue el paro de España en {anio}?" for anio in range(2012, 2017)])
 
     def test_mirar_un_modelo_no_gasta_y_dice_por_que_no_se_puede_usar(self):
         instalados = lambda *nombres: mock.Mock(models=[mock.Mock(model=nombre) for nombre in nombres])  # noqa: E731
