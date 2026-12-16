@@ -37,7 +37,6 @@ def de_env(variable):
     return dotenv_values(RAIZ / ".env").get(variable) or ""
 
 
-MODELO = "llama3.2:3b"  # provisional: el de pruebas, hasta que la comparación elija uno
 SEMILLA = 20261215      # con temperatura 0.1 y sin semilla, dos llamadas iguales no dan lo mismo
 CONTEXTO = 4096         # tokens que el modelo ve de una vez: prompt y respuesta juntos
 MAX_SALIDA = 2048       # tope de la respuesta: corta a un modelo que se queda repitiendo
@@ -55,6 +54,12 @@ DE_LA_API = {"mayor": de_env("MODELO_API_CLAUDE"),
 POR_TAMANO = {"mayor": (4.0, 20.0), "intermedio": (2.0, 10.0), "menor": (0.10, 0.50)}
 PRECIOS = {DE_LA_API[tamano]: precio for tamano, precio in POR_TAMANO.items() if DE_LA_API[tamano]}
 REBAJA_LOTE = 0.5         # las peticiones enviadas en un lote cuestan la mitad
+# El modelo que hace de Clío: el mayor de la API. Elegido con la comparación de siete modelos
+# sobre la muestra (evaluation/comparacion_clio.csv): el único sin cifras señaladas y con el
+# 99,9 % de las entidades copiadas tal cual. Es de pago; si en su lugar .env nombra un modelo
+# de Ollama, todo se hace en local.
+MODELO = DE_LA_API["mayor"]
+SIN_MODELO = "Falta MODELO_API_CLAUDE en .env: es el identificador del modelo que hace de Clío (ver .env.example)."
 
 NUMERO = re.compile(r"\d+(?:[.,]\d+)*")
 PALABRA = re.compile(r"[a-záéíóúüñ]+")
@@ -330,6 +335,8 @@ if __name__ == "__main__":
         sys.exit(__doc__)
     padre = buscar_padre(sys.argv[1])
     modelo = sys.argv[2] if len(sys.argv) == 3 else MODELO
+    if not modelo:
+        sys.exit(SIN_MODELO)
     try:
         datos, tecnica = organizar(padre, modelo)
     except RespuestaInvalida as error:
