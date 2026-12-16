@@ -1,0 +1,866 @@
+"""Consulta: de una pregunta a una respuesta con citas.
+
+Una pregunta sigue uno de tres caminos, que decide `interpretar` con reglas (sin modelo de lenguaje):
+
+    cuantitativa  la pregunta nombra una serie y un año: el valor sale de observaciones.csv
+                  y las cuentas se hacen en Python (series.py). No se llama a ningún modelo,
+                  salvo que ninguna serie tenga el dato: entonces se miran los documentos
+                  antes de abstenerse, y la respuesta dice que no sale de las series.
+    cualitativa   se buscan los K padres más parecidos; si el mejor no llega al umbral, la
+                  respuesta es el mensaje de abstención; si llega, el modelo responde solo
+                  con el texto original de esos padres y cita cada afirmación.
+    mixta         las dos cosas: el modelo escribe el contexto con los documentos y el bloque
+                  de cifras lo escribe el código. El modelo nunca ve ni escribe una cifra de
+                  las series. También va por aquí la pregunta que solo nombra una magnitud,
+                  un lugar y una fecha («Población de la India en 1950»).
+
+Los vectores hacen dos trabajos: encontrar los padres (colección «conocimiento») y reconocer
+de qué serie se habla (colección «indicadores»). El valor de la serie nunca sale de un vector.
+Si la pregunta trae el nombre de una serie tal como está en el catálogo, el vector solo
+elige entre las nombradas.
+
+La lista «Referencias:» la escribe el código con los metadatos de cada padre, no el modelo:
+un modelo copia mal las direcciones web.
+
+Lo que el modelo escribe no se entrega tal cual: `comprobar` quita toda frase que no acabe en
+una cita a una evidencia que existe o que traiga una cifra que no está en la evidencia que
+cita, y la respuesta dice cuántas se han quitado. Si no queda ninguna, la respuesta es la
+abstención. El código garantiza citas y cifras; no puede garantizar que una frase sin cifras
+diga lo mismo que su evidencia: eso se mide en la evaluación.
+"""
+
+import re
+import time
+import unicodedata
+from decimal import Decimal
+from functools import lru_cache
+
+import ollama
+
+import clio
+import prompts
+import series
+import vectores
+from muestra_clio import leer_padres
+
+MODELO = "gemma4:12b"   # modelo que redacta; uno cuyo nombre empieza por «claude-» va a la API de pago
+K = 4                   # padres que se pasan al modelo como evidencias
+CANDIDATOS = 3 * K      # padres que se miran antes de quedarse con K (ver recuperar)
+CONTEXTO = 8192         # tokens de prompt y respuesta: 4 padres de 400 palabras no caben en 4096
+MAX_SALIDA = 1536       # tope de la respuesta de un modelo local
+# Parecido mínimo entre la pregunta y una serie para ir a por cifras cuando la pregunta no trae el nombre
+# de la serie. Con 0.35, «¿Cuántos bancos quebraron en 1931?» respondía con el paro (medido con 74 preguntas
+# etiquetadas: 3 por el camino equivocado con 0.35, 1 con 0.45 y 0 con 0.55).
+UMBRAL_SERIE = 0.55
+SERIE_CLARA = 0.60      # con este parecido, año y ninguna petición de explicación, es cuantitativa
+CONCEPTO_POR_DEFECTO = "pib_per_capita"   # en una mixta sin serie reconocida: el único con datos desde 1900
+AMBITOS_POR_DEFECTO = ("WLD", "USA")      # si la pregunta no nombra ninguno; se dice en la respuesta
+MAX_FILAS = 30          # años que caben en la tabla de una evolución
+PASOS = (1, 5, 10)      # con más años se enseña uno de cada 5 o de cada 10 (y siempre el primero y el último)
+# El tipo de cambio va en moneda nacional por dólar: el de Estados Unidos es siempre 1 y darlo por defecto
+# no responde nada. En ese concepto, sin país ni moneda no se da ninguna cifra.
+CONCEPTO_DE_MONEDAS = "tipo_cambio"
+# Monedas de los ámbitos del catálogo. Las de MONEDAS bastan para saber que se pregunta por un tipo de
+# cambio («¿cuánto se apreció el yen?»). Las de MONEDAS_DUDOSAS son también palabras corrientes o apellidos
+# («en el marco de», «Franco»): solo dicen el país si la pregunta ya es de tipo de cambio.
+MONEDAS = {"yen": "JPN", "yenes": "JPN", "peseta": "ESP", "pesetas": "ESP", "lira": "ITA", "liras": "ITA",
+           "libra esterlina": "GBR", "libras esterlinas": "GBR", "sterling": "GBR", "yuan": "CHN", "yuanes": "CHN",
+           "renminbi": "CHN", "rupia": "IND", "rupias": "IND", "rupee": "IND", "rupees": "IND", "rublo": "RUS",
+           "rublos": "RUS", "ruble": "RUS", "rubles": "RUS", "rouble": "RUS", "roubles": "RUS",
+           "dólar canadiense": "CAN", "dólares canadienses": "CAN", "canadian dollar": "CAN",
+           "real brasileño": "BRA", "reales brasileños": "BRA", "reais": "BRA"}
+MONEDAS_DUDOSAS = {"libra": "GBR", "libras": "GBR", "pound": "GBR", "pounds": "GBR", "marco": "DEU", "marcos": "DEU",
+                   "mark": "DEU", "marks": "DEU", "franco": "FRA", "francos": "FRA", "franc": "FRA", "francs": "FRA",
+                   "euro": "EMU", "euros": "EMU"}   # «real» no entra: «tipo de cambio real» no es el de Brasil
+
+ANIO = r"(?<!\d)((?:1[89]|20)\d\d)(?!\d)"
+MES = re.compile(r"\b(" + "|".join(series.MESES) + r")\s+(?:de\s+|del\s+)?" + ANIO, re.I)
+RANGO = re.compile(rf"entre\s+{ANIO}\s+y\s+{ANIO}|(?:desde|de)\s+{ANIO}\s+(?:a|al|hasta)\s+{ANIO}|{ANIO}\s*[-–—]\s*{ANIO}", re.I)
+PIDE_CIFRA = re.compile(r"cu[aá]nt[oa]s?\b|qu[eé] (?:valor|nivel|tasa|porcentaje|cifra|dato)"
+                        r"|c[oó]mo evolucion|evoluci[oó]n d|how much|how many", re.I)
+# «¿Cuál fue…?» puede pedir una cifra o una causa: solo cuenta si no hay al lado una palabra de explicación.
+QUIZA_CIFRA = re.compile(r"cu[aá]l (?:fue|era|es|ha sido)|what was", re.I)
+PIDE_EXPLICACION = re.compile(r"por qu[eé]|causa|factor|consecuenc|impacto|origen|expl[ií]ca|qui[eé]n|papel d"
+                              r"|c[oó]mo (?:afect|influy|se produjo|funcion|se lleg|respond)"
+                              r"|qu[eé] (?:fue|es|era|son|fueron|cambi|pas[oó]|ocurri|signific|papel|medidas|efecto)"
+                              r"|\bwhy\b|how did", re.I)
+# «¿Cuánto duró…?» lleva «cuánto», pero pide un dato que está en los textos, no en las series.
+DURACION = re.compile(r"cu[aá]nto (?:tiempo|dur[oó]|tard[oó])|cu[aá]ntos (?:años|meses) (?:dur|tard|pas)", re.I)
+# «¿Cuánto subió…?» pide un cambio, no un nivel: con un solo año se calcula respecto al año anterior.
+SUBE_O_BAJA = re.compile(r"\b(?:subi|baj(?:[oó]\b|aron|ada)|cay|ca[ií]d|creci|aument|disminu|descen|redu[jc]"
+                         r"|apreci|depreci|devalu|encareci|abarat|hundi|desplom|rose|fell|increase|decrease)", re.I)
+COMPARA = re.compile(r"\bcompar", re.I)
+# «¿Qué fue la crisis de deuda…?» pide una definición: que nombre una serie («deuda») no la hace de cifras.
+DEFINE = re.compile(r"qu[eé] (?:fue|es|era|son|fueron|significa)\b", re.I)
+NO_ES_AMBITO = re.compile(r"guerras? mundial(?:es)?|world wars?", re.I)   # «mundial» es sinónimo de Mundo
+# Tras el nombre de un continente, estas palabras dicen que se pregunta solo por una parte («Europa del
+# Este»): el agregado entero no respondería a eso, y no se da.
+SOLO_UNA_PARTE = r"(?!\s+(?:del\s+(?:este|oeste|sur|norte)\b|oriental|occidental|central|meridional|septentrional|austral))"
+# Cómo calcula la fuente el dato de un agregado (columna «agregacion» del catálogo). Lo explica el Banco
+# Mundial en «What methods are used to calculate aggregates for groups of countries?» (Data Help Desk).
+AGREGACION = {"media_ponderada": "media ponderada de sus economías con dato",
+              "total": "suma de sus economías, con los datos que faltan estimados por la fuente",
+              "mediana": "mediana de sus economías con dato"}
+# Una década es un periodo sin discusión: «los años setenta», «la década de 1930», «los años 80», «1970s».
+# Escrita con palabra o con dos cifras es del siglo XX.
+DECENAS = dict(zip("veinte treinta cuarenta cincuenta sesenta setenta ochenta noventa".split(), range(20, 100, 10)))
+DE_LA_DECADA = r"(?:decada|decenio)\s+de(?:\s+los)?(?:\s+anos)?"
+DECADA = re.compile(rf"(?:{DE_LA_DECADA}|los\s+anos)\s+(?:({'|'.join(DECENAS)})\b|([1-9]0)(?!\d))"
+                    rf"|{DE_LA_DECADA}\s+((?:19|20)\d0)(?!\d)|(?<!\d)((?:19|20)\d0)s\b", re.I)
+# Sucesos que se leen como un periodo si la pregunta no trae ningún año: patrón, desde, hasta y por qué esos años.
+# La pandemia: la OMS la declaró en marzo de 2020 y dio por terminada la emergencia internacional en mayo de
+# 2023 (lo dice «COVID-19 recession», en el corpus); 2019 entra como año de referencia para ver la caída.
+PERIODOS = [(re.compile(r"pandemia|covid|coronavirus", re.I), 2019, 2023,
+             "el año anterior a la pandemia de COVID-19 y hasta 2023, cuando la OMS dio por terminada la emergencia internacional")]
+CITA = re.compile(r"\[(\d+)\]")
+# Citas seguidas («[2][3]») con el signo que las cierra: ahí acaba un tramo de la respuesta.
+GRUPO_DE_CITAS = re.compile(r"(?:\s*\[\d+\])+[.,;:]?")
+# La frase que dice qué falta (regla 5 del prompt) no lleva cita: no afirma nada de la historia.
+DICE_QUE_FALTA = re.compile(r"^\W*(?:las evidencias no|el texto no|no se menciona|no aparecen? en las evidencias|"
+                            r"no (?:dispongo|se dispone) de (?:evidencia|datos))", re.I)
+# …y no puede llevar pegada una afirmación: se corta donde empieza a explicar.
+EXPLICA = re.compile(r",?\s+(?:ya que|porque|puesto que|dado que|debido a que|aunque|pero|sino que)\b.*", re.I | re.S)
+PUNTO_DE_LISTA = re.compile(r"^\s*(?:[-*•]|\d+[.)])\s+")
+SIN_PUNTOS_DEBAJO = "encabezado sin nada citado debajo"     # se quita, pero no cuenta como frase en la nota
+# Dónde acaba una frase y empieza otra: tras el punto de una palabra (no el de una sigla, «EE. UU.») y ante mayúscula.
+ENTRE_FRASES = re.compile(r"(?<=[a-záéíóúüñ0-9»”\")\]][.!?])\s+(?=[A-ZÁÉÍÓÚÜÑ¿¡«“\"])")
+NOTA_DE_QUITADO = ("Nota: el sistema ha quitado de esta respuesta {cuantas} que no se {podia} comprobar "
+                   "(un dato sin cita, o una cifra que no está en la evidencia citada).")
+
+
+@lru_cache(maxsize=None)
+def recursos():
+    """Lo que tarda en cargarse y se usa en cada pregunta: modelo de embeddings, colecciones y padres por id."""
+    cliente = vectores.abrir()
+    return (vectores.cargar_modelo(),
+            cliente.get_collection(vectores.CONOCIMIENTO, embedding_function=None),
+            cliente.get_collection(vectores.INDICADORES, embedding_function=None),
+            {padre["id_padre"]: padre for padre in leer_padres()})
+
+
+# ---------------------------------------------------------------- 1. Entender la pregunta
+
+def sin_acentos(texto):
+    """El mismo texto, letra por letra, sin tildes: «Japón» y «Japon» tienen que ser el mismo país."""
+    return "".join(unicodedata.normalize("NFD", letra)[0] for letra in texto)
+
+
+# Palabras que no dicen nada de lo que se pregunta: si es lo único que queda al quitar el nombre de
+# la serie, los países y las fechas, la pregunta es solo «magnitud, lugar y fecha» (ver interpretar).
+RELLENO = set(sin_acentos("a al de del el la los las un una en y e o u para por entre desde hasta durante año años mes "
+                          "in of the and for from to between").split())
+
+
+def ambitos_de(pregunta):
+    """Códigos de los ámbitos del catálogo que nombra la pregunta, la pregunta sin esos nombres y los aproximados.
+
+    Un nombre de la columna «aproxima» («Europa») no es ningún agregado de la fuente: lleva a los más
+    cercanos (Europa y Asia central, Unión Europea) y se devuelve aparte, {nombre: códigos}, para decirlo.
+    """
+    _, ambitos, _, _ = series.cargar()
+    nombres = {}    # nombre → (códigos, ¿es una aproximación?)
+    for codigo, fila in ambitos.items():
+        for nombre in [fila["nombre_es"], fila["nombre_en"], *fila["sinonimos"].split("|")]:
+            nombres[nombre] = ([codigo], False)
+        for nombre in filter(None, fila["aproxima"].split("|")):
+            nombres.setdefault(nombre, ([], True))[0].append(codigo)
+    resto = NO_ES_AMBITO.sub(lambda hallado: " " * len(hallado.group()), pregunta)
+    hallados, aproximados = set(), {}
+    for nombre, (codigos, aproximado) in sorted(nombres.items(), key=lambda par: -len(par[0])):   # «Reino Unido» antes que «UK»
+        # Un sinónimo corto (ES, US, USA) solo cuenta escrito tal cual: «es» y «usa» también son verbos.
+        patron = re.compile(r"(?<!\w)" + re.escape(sin_acentos(nombre)) + r"(?!\w)" + (SOLO_UNA_PARTE if aproximado else ""),
+                            0 if len(nombre) <= 3 else re.I)
+        for hallado in patron.finditer(sin_acentos(resto)):
+            hallados.update(codigos)
+            if aproximado:
+                aproximados[nombre] = codigos
+            resto = resto[:hallado.start()] + " " * len(hallado.group()) + resto[hallado.end():]
+    return [codigo for codigo in ambitos if codigo in hallados], resto, aproximados
+
+
+def periodo_de(texto):
+    """Periodo que la pregunta nombra sin años: una década o un suceso de PERIODOS.
+
+    Devuelve (nombre tal como está escrito, desde, hasta, por qué esos años) o None, y el texto sin la década:
+    sus cifras («década de 1930») no son un año suelto. El nombre de un suceso se queda, que ayuda a buscar.
+    """
+    plano = sin_acentos(texto)
+    decada = DECADA.search(plano)
+    if decada:
+        palabra, dos_cifras, con_decada, inglesa = decada.groups()
+        desde = (1900 + (DECENAS[palabra.lower()] if palabra else int(dos_cifras))) if palabra or dos_cifras else int(con_decada or inglesa)
+        escrito = texto[decada.start():decada.end()]
+        return (escrito, desde, desde + 9, ""), texto[:decada.start()] + " " * len(escrito) + texto[decada.end():]
+    for patron, desde, hasta, motivo in PERIODOS:
+        suceso = patron.search(plano)
+        if suceso:
+            return (texto[suceso.start():suceso.end()], desde, hasta, motivo), texto
+    return None, texto
+
+
+@lru_cache(maxsize=None)
+def vocabulario():
+    """Palabras con las que el catálogo describe sus series y fuentes, en minúsculas y sin tildes."""
+    catalogo, _, fuentes, _ = series.cargar()
+    textos = [fila[campo] for fila in catalogo.values() for campo in ("nombre_es", "nombre_en", "sinonimos", "definicion_es")]
+    textos += [fila[campo] for fila in fuentes.values() for campo in ("nombre", "institucion")]
+    return set(re.findall(r"\w+", sin_acentos(" ".join(textos)).lower()))
+
+
+def nombres_desconocidos(resto):
+    """Nombres propios que quedan en la pregunta y el catálogo no conoce: «Portugal», «Atlántida».
+
+    Sirve para no contestar con las cifras de otro sitio cuando se pregunta por un lugar sin datos.
+    Regla: palabra con mayúscula inicial que no abre la frase, no es una sigla y no está en el catálogo.
+    """
+    palabras = re.findall(r"[\w.?!¿¡]+", resto)
+    return [palabra.strip(".?!¿¡") for anterior, palabra in zip(palabras, palabras[1:])
+            if palabra[0].isupper() and not palabra.strip(".?!¿¡").isupper() and anterior[-1] not in ".?!"
+            and sin_acentos(palabra.strip(".?!¿¡")).lower() not in vocabulario()]
+
+
+@lru_cache(maxsize=None)
+def nombres_de_series():
+    """Nombres y sinónimos con que el catálogo llama a sus series, sin tildes y en minúsculas: nombre → ids.
+
+    Se quedan fuera los que son nombres de ámbitos («Estados Unidos») y los sinónimos que son nombres
+    propios («Gran Depresión», «Bretton Woods»): nombran un suceso o un lugar, no una magnitud.
+    """
+    catalogo, ambitos, _, _ = series.cargar()
+    de_ambito = {sin_acentos(nombre).lower() for fila in ambitos.values()
+                 for nombre in [fila["nombre_es"], fila["nombre_en"], *fila["sinonimos"].split("|")]}
+    nombres = {}
+    for indicador_id, fila in catalogo.items():
+        sinonimos = [nombre for nombre in fila["sinonimos"].split("|") if not re.search(r"\b[A-ZÁÉÍÓÚÑ][a-záéíóúñ]", nombre)]
+        for nombre in [fila["nombre_es"], fila["nombre_en"], *sinonimos]:
+            clave = sin_acentos(nombre.strip()).lower()
+            if clave and clave not in de_ambito:
+                nombres.setdefault(clave, set()).add(indicador_id)
+    de_cambio = {indicador_id for indicador_id, fila in catalogo.items() if fila["concepto"] == CONCEPTO_DE_MONEDAS}
+    for moneda in MONEDAS:
+        nombres.setdefault(sin_acentos(moneda), set()).update(de_cambio)
+    return nombres
+
+
+def monedas_de(pregunta):
+    """Códigos de los ámbitos cuya moneda nombra la pregunta: «yenes» es Japón."""
+    texto = sin_acentos(pregunta).lower()
+    hallados = {codigo for moneda, codigo in {**MONEDAS, **MONEDAS_DUDOSAS}.items()
+                if re.search(r"(?<!\w)" + re.escape(sin_acentos(moneda)) + r"(?!\w)", texto)}
+    return [codigo for codigo in series.cargar()[1] if codigo in hallados]
+
+
+def series_nombradas(texto):
+    """Series cuyo nombre aparece tal cual en un texto, y el texto sin esos nombres (sin tildes, en minúsculas)."""
+    nombradas, resto = set(), sin_acentos(texto).lower()
+    for nombre, ids in sorted(nombres_de_series().items(), key=lambda par: -len(par[0])):   # «PIB per cápita» antes que «PIB»
+        patron = re.compile(r"(?<!\w)" + re.escape(nombre) + r"(?!\w)")
+        if patron.search(resto):
+            nombradas |= ids
+            resto = patron.sub(lambda hallado: " " * len(hallado.group()), resto)
+    return nombradas, resto
+
+
+def serie_de(texto, candidatas=()):
+    """La serie del catálogo que más se parece a un texto: (indicador_id, similitud). Con candidatas, solo entre ellas."""
+    modelo, _, indicadores, _ = recursos()
+    hallado = indicadores.query(query_embeddings=[vectores.vectorizar(modelo, [texto])[0]],
+                                n_results=indicadores.count(), include=["distances"])
+    ordenadas = [(indicador_id, 1 - distancia) for indicador_id, distancia in zip(hallado["ids"][0], hallado["distances"][0])]
+    return next((par for par in ordenadas if par[0] in candidatas), ordenadas[0])
+
+
+def interpretar(pregunta):
+    """Lo que las reglas entienden de una pregunta: ámbitos, periodo, serie y camino a seguir."""
+    pregunta = unicodedata.normalize("NFC", pregunta).strip()
+    ambitos, resto, aproximados = ambitos_de(pregunta)
+    periodo, resto = periodo_de(resto)
+    mes = MES.search(resto)
+    rango = RANGO.search(resto)
+    anios = list(dict.fromkeys(int(anio) for anio in re.findall(ANIO, resto)))
+    # Un periodo con nombre («los años setenta», «la pandemia») solo cuenta si la pregunta no trae ningún año.
+    periodo = None if anios else periodo
+    if periodo:
+        anios = [periodo[1], periodo[2]]
+    sin_ambitos = resto
+    # La serie se busca con lo que queda al quitar países y fechas: así pesa el indicador.
+    resto = " ".join(re.sub(ANIO, " ", MES.sub(" ", resto)).split())
+    # Si la pregunta nombra una serie tal cual («paro», «población»), se elige entre las nombradas:
+    # el vector de una pregunta muy corta («Paro en en») no se parece a nada.
+    nombradas, sobrante = series_nombradas(resto)
+    indicador, parecido = serie_de(resto, nombradas) if resto else (None, 0.0)
+    solo_serie = bool(nombradas) and not set(re.findall(r"\w+", sobrante)) - RELLENO
+    # En una pregunta de tipo de cambio que no nombra ningún país, la moneda dice cuál es.
+    if indicador and not ambitos and series.cargar()[0][indicador]["concepto"] == CONCEPTO_DE_MONEDAS:
+        ambitos = monedas_de(pregunta)
+    desconocidos = [] if ambitos else nombres_desconocidos(sin_ambitos)
+
+    duracion = bool(DURACION.search(pregunta))
+    cifra = bool(PIDE_CIFRA.search(pregunta)) and not duracion
+    explicacion = bool(PIDE_EXPLICACION.search(pregunta)) or duracion
+    hay_serie = bool(anios) and (bool(nombradas) or parecido >= UMBRAL_SERIE)
+    # Comparar dos crisis pide contexto y cifras. Comparar la evolución de una serie entre territorios
+    # («…y cómo se comparó con el de Europa y Asia») es solo una pregunta de cifras: sigue a la regla siguiente.
+    if anios and COMPARA.search(pregunta) and not (nombradas and cifra and not explicacion):
+        tipo = "mixta"
+    elif hay_serie and not explicacion and (cifra or QUIZA_CIFRA.search(pregunta) or parecido >= SERIE_CLARA):
+        tipo = "cuantitativa"
+    elif hay_serie and cifra and explicacion:
+        tipo = "mixta"
+    elif anios and solo_serie:
+        # «Crisis del petróleo de 1973»: sin verbo no se sabe si se quiere la cifra o el suceso. Las dos cosas.
+        tipo = "mixta"
+    elif nombradas and (rango or periodo) and not DEFINE.search(pregunta):
+        # «…y la inflación de los años setenta»: con una serie nombrada y un periodo, a la explicación la
+        # acompaña la evolución de esa serie.
+        tipo = "mixta"
+    else:
+        tipo = "cualitativa"
+
+    lectura = {"pregunta": pregunta, "tipo": tipo, "ambitos": ambitos, "desconocidos": desconocidos,
+               "anios": anios, "rango": None, "mes": None, "periodo": periodo, "aproximados": aproximados,
+               "indicador": indicador, "parecido": round(parecido, 3), "nombradas": sorted(nombradas)}
+    if rango:
+        desde, hasta = sorted(int(anio) for anio in rango.groups() if anio)
+        lectura["rango"] = (desde, hasta) if desde < hasta else None
+    elif periodo:
+        lectura["rango"] = (periodo[1], periodo[2])
+    if mes:
+        lectura["mes"] = (series.MESES.index(mes.group(1).lower()) + 1, int(mes.group(2)))
+    return lectura
+
+
+# ---------------------------------------------------------------- 2. Cifras (sin modelo de lenguaje)
+
+def presentar(numero, exacto=None):
+    """Un valor para leerlo: dos decimales y, si eso lo redondea, el texto de la fuente al lado."""
+    if numero != 0 and abs(numero) < Decimal("0.005"):
+        return f"{numero:f}".replace(".", ",")
+    corto = series.en_texto(numero)
+    if exacto is not None and Decimal(corto.replace(".", "").replace(",", ".")) != numero:
+        return f"{corto} (valor de la fuente: {exacto})"
+    return corto
+
+
+def pide_contexto(pregunta):
+    """Si la pregunta compara o pide una explicación (y no solo nombra una magnitud, un lugar y una fecha)."""
+    return bool(COMPARA.search(pregunta) or PIDE_EXPLICACION.search(pregunta))
+
+
+def evolucion(serie, codigos, desde, hasta, numero, notas):
+    """Líneas con la evolución de una serie entre dos años: tabla año a año, extremos y variación.
+
+    La tabla lleva una fila por año y una columna por ámbito. Con más de MAX_FILAS años se enseña uno
+    de cada 5 o de cada 10; el máximo y el mínimo se buscan siempre en todos los años del periodo.
+    """
+    _, ambitos, _, _ = series.cargar()
+    indicador_id = serie["indicador_id"]
+    tramos = {codigo: series.tramo(indicador_id, codigo, desde, hasta) for codigo in codigos}
+    tramos = {codigo: del_tramo for codigo, del_tramo in tramos.items() if del_tramo}
+    if not tramos:
+        return []
+    paso = next((paso for paso in PASOS if (hasta - desde + 1) / paso <= MAX_FILAS), PASOS[-1])
+    con_dato = sorted({anio for del_tramo in tramos.values() for anio in del_tramo})
+    filas = [anio for anio in con_dato if anio % paso == 0 or anio in (con_dato[0], con_dato[-1])]
+    celdas = [["Año"] + [ambitos[codigo]["nombre_es"] for codigo in tramos]]
+    celdas += [[str(anio)] + [presentar(del_tramo[anio]["valor"]) if anio in del_tramo else "—" for del_tramo in tramos.values()]
+               for anio in filas]
+    anchos = [max(len(fila[columna]) for fila in celdas) for columna in range(len(celdas[0]))]
+    detalles = ["valores con dos decimales"]
+    if serie["frecuencia"] != "anual":
+        detalles.append("cada año es la media de sus meses")
+    if paso > 1:
+        detalles.append(f"uno de cada {paso} años; el máximo y el mínimo se buscan en todos")
+    lineas = [f"{serie['nombre_es']} ({serie['unidad']}) [{numero}]. Por año, {'; '.join(detalles)}:"]
+    lineas += ["  " + "  ".join(celda.ljust(ancho) if columna == 0 else celda.rjust(ancho)
+                               for columna, (celda, ancho) in enumerate(zip(fila, anchos))) for fila in celdas]
+    for codigo, del_tramo in tramos.items():
+        nombre = f"{serie['nombre_es']} ({serie['unidad']}), {ambitos[codigo]['nombre_es']}"
+        incompletos = [str(anio) for anio, dato in del_tramo.items() if "meses con dato" in dato["detalle"]]
+        if incompletos:
+            notas.append(f"{nombre}: en {', '.join(incompletos)} la media es solo de los meses con dato, no de los 12.")
+        if series.cruza_cambio_de_moneda(indicador_id, codigo, desde, hasta):
+            # Ni extremos ni variación: antes y después del cambio las cifras están en monedas distintas.
+            notas.append(f"{nombre}: no se calcula la variación entre {desde} y {hasta} porque la serie "
+                         f"cambia de moneda en {series.CAMBIO_DE_MONEDA[(indicador_id, codigo)]}.")
+            continue
+        if len(del_tramo) > 2:
+            (anio_maximo, maximo), (anio_minimo, minimo) = series.extremos(del_tramo)
+            lineas.append(f"- {nombre}. Máximo del periodo: {presentar(maximo)} en {anio_maximo}; "
+                          f"mínimo: {presentar(minimo)} en {anio_minimo} [{numero}]")
+        calculo = series.entre(indicador_id, codigo, desde, hasta)
+        if calculo:
+            lineas.append(f"- {nombre}. {calculo['nombre']}: {presentar(calculo['valor'])} {calculo['unidad']} "
+                          f"[{numero}]. Cálculo: {calculo['formula']}")
+    return lineas
+
+
+def enumerar(nombres):
+    """«a, b y c»; «a e Italia»; con punto y coma si algún nombre ya lleva comas."""
+    coma = "; " if any("," in nombre for nombre in nombres) else ", "
+    y = " e " if sin_acentos(nombres[-1]).lower().startswith(("i", "hi")) else " y "
+    return y.join(filter(None, [coma.join(nombres[:-1]), nombres[-1]]))
+
+
+def composicion(codigo):
+    """Frase que dice qué territorios incluye un agregado: el enunciado pide identificarlos."""
+    _, ambitos, _, _ = series.cargar()
+    miembros = ambitos[codigo]["composicion"].split("|")
+    if all(miembro in ambitos for miembro in miembros):    # el Mundo se compone de regiones del propio catálogo
+        economias = sum(len(ambitos[miembro]["composicion"].split("|")) for miembro in miembros)
+        return (f"{ambitos[codigo]['nombre_es']} ({codigo}): las {len(miembros)} regiones del Banco Mundial "
+                f"({enumerar([ambitos[miembro]['nombre_es'] for miembro in miembros])}), {economias} economías.")
+    conocidos = [ambitos[miembro]["nombre_es"] for miembro in miembros if miembro in ambitos]
+    return (f"{ambitos[codigo]['nombre_es']} ({codigo}): {len(miembros)} economías"
+            + (f", entre ellas {enumerar(conocidos)}" if conocidos else "")
+            + f". Lista completa, en códigos ISO 3166: {', '.join(miembros)}.")
+
+
+def cifras(lectura, primera_referencia=1, concepto=None):
+    """Valores y cálculos que pide la pregunta. Devuelve (líneas, notas, referencias, motivo).
+
+    Entran todas las series del catálogo con el mismo concepto que tengan dato: si dos fuentes
+    dan la misma magnitud, se enseñan las dos y no se elige una en silencio. Si ninguna tiene
+    dato, las líneas vienen vacías y «motivo» dice qué cubre cada serie.
+
+    Si la pregunta no nombra ningún ámbito del catálogo: con un nombre propio desconocido
+    («Portugal») no se da ninguna cifra; sin él, se dan los ámbitos por defecto y se avisa.
+    """
+    catalogo, ambitos, fuentes, observaciones = series.cargar()
+    concepto = concepto or catalogo[lectura["indicador"]]["concepto"]
+    lineas, notas, referencias, cobertura, agregados = [], [], [], [], []
+    disponibles = "; ".join(fila["nombre_es"] for fila in ambitos.values())
+    if lectura["desconocidos"]:
+        return [], [], [], (f"La pregunta nombra «{' '.join(lectura['desconocidos'])}», que no es un país o región "
+                            f"de mi catálogo. Ámbitos con series: {disponibles}.")
+    pedidos, por_defecto = lectura["ambitos"], False
+    if not pedidos and concepto == CONCEPTO_DE_MONEDAS:
+        con_serie = {codigo for fila in catalogo.values() if fila["concepto"] == concepto for codigo in fila["ambitos"].split("|")}
+        return [], [], [], ("La pregunta pide un tipo de cambio y no dice de qué país o de qué moneda. Las series van en "
+                            "moneda nacional por dólar de Estados Unidos. Ámbitos con serie: "
+                            + ", ".join(fila["nombre_es"] for codigo, fila in ambitos.items() if codigo in con_serie) + ".")
+    for serie in (fila for fila in catalogo.values() if fila["concepto"] == concepto):
+        numero = primera_referencia + len(referencias)
+        suyas = []
+        de_la_serie = serie["ambitos"].split("|")
+        # Sin ámbito en la pregunta: el único de la serie, si solo tiene uno, o los de por defecto.
+        elegidos = pedidos or (de_la_serie if len(de_la_serie) == 1 else AMBITOS_POR_DEFECTO)
+        suyos = [codigo for codigo in de_la_serie if codigo in elegidos]
+        con_dato = []
+        if lectura["rango"]:
+            # «¿Cómo evolucionó…?»: no bastan los dos extremos, el máximo puede estar en medio.
+            suyas = evolucion(serie, suyos, *lectura["rango"], numero, notas)
+        for ambito in suyos:
+            nombre = f"{serie['nombre_es']} ({serie['unidad']}), {ambitos[ambito]['nombre_es']}"
+            periodos = sorted(observaciones.get((serie["indicador_id"], ambito), {}))
+            if periodos:
+                cobertura.append(f"{nombre}: de {periodos[0]} a {periodos[-1]}")
+            if lectura["rango"]:
+                con_dato += [ambito] if series.tramo(serie["indicador_id"], ambito, *lectura["rango"]) else []
+                continue
+            if lectura["mes"]:
+                mes, anio = lectura["mes"]
+                datos, calculos = [series.valor(serie["indicador_id"], ambito, anio, mes)], []
+            else:
+                datos = [series.valor(serie["indicador_id"], ambito, anio) for anio in lectura["anios"]]
+                # Si se compara o se pide explicación, interesa además cuánto se hundió la serie tras cada fecha.
+                calculos = [series.minimo_tras(serie["indicador_id"], ambito, anio) for anio in lectura["anios"]
+                            ] if lectura["tipo"] == "mixta" and pide_contexto(lectura["pregunta"]) else []
+                # En una tasa de variación no hace falta: el valor del año ya es el cambio respecto al anterior.
+                if SUBE_O_BAJA.search(lectura["pregunta"]) and serie["tipo_medida"] != "tasa_variacion":
+                    calculos += [series.entre(serie["indicador_id"], ambito, anio - 1, anio) for anio in lectura["anios"]]
+            con_dato += [ambito] if any(datos) else []
+            for dato in filter(None, datos):
+                detalle = f" ({dato['detalle']})" if dato["detalle"] else ""
+                suyas.append(f"- {nombre}, {dato['periodo']}: {presentar(dato['valor'], dato['exacto'])}{detalle} [{numero}]")
+            for calculo in filter(None, calculos):
+                suyas.append(f"- {nombre}. {calculo['nombre']}: {presentar(calculo['valor'])} {calculo['unidad']} "
+                             f"[{numero}]. Cálculo: {calculo['formula']}")
+        if suyas:
+            por_defecto = por_defecto or (not pedidos and len(de_la_serie) > 1)
+            fuente = fuentes[serie["fuente_id"]]
+            fecha = max(fecha for (indicador, _), periodos in observaciones.items()
+                        if indicador == serie["indicador_id"] for _, _, fecha in periodos.values())
+            lineas += ([""] if lineas and lectura["rango"] else []) + suyas    # las tablas, separadas
+            referencias.append(f"[{numero}] {fuente['cita']} — serie {serie['codigo_fuente']}: {serie['nombre_es']} — "
+                               f"{serie['url_serie']} (extraído el {fecha})")
+            if serie["notas"]:
+                notas.append(f"[{numero}] {serie['notas']}")
+            # De un agregado hay que decir cómo lo calcula la fuente y, más abajo, qué territorios incluye.
+            suyos_agregados = [codigo for codigo in con_dato if ambitos[codigo]["tipo"] == "agregado"]
+            if suyos_agregados and serie["agregacion"] in AGREGACION:
+                notas.append(f"[{numero}] {enumerar([ambitos[codigo]['nombre_es'] for codigo in suyos_agregados])}: "
+                             + ("agregado que calcula" if len(suyos_agregados) == 1 else "agregados que calcula")
+                             + f" la fuente; cada dato es la {AGREGACION[serie['agregacion']]}.")
+                agregados += [codigo for codigo in suyos_agregados if codigo not in agregados]
+    notas += [composicion(codigo) for codigo in ambitos if codigo in agregados]
+    # Delante de todo, lo que el programa ha entendido de la pregunta sin que ella lo diga tal cual.
+    leido = []
+    if lectura["periodo"]:
+        nombre, desde, hasta, motivo = lectura["periodo"]
+        leido.append(f"La pregunta dice «{nombre}»: se ha leído como el periodo de {desde} a {hasta}"
+                     + (f" ({motivo})." if motivo else "."))
+    for nombre, codigos in lectura["aproximados"].items():
+        leido.append(f"La pregunta dice «{nombre}», que la fuente no publica como agregado: "
+                     + ("se da el más cercano, " if len(codigos) == 1 else "se dan los más cercanos, ")
+                     + enumerar([ambitos[codigo]["nombre_es"] for codigo in codigos]) + ".")
+    notas[:0] = leido
+    if por_defecto:
+        notas.insert(0, "La pregunta no nombra ningún país o región: se dan por defecto "
+                     + " y ".join(ambitos[codigo]["nombre_es"] for codigo in AMBITOS_POR_DEFECTO)
+                     + f". Ámbitos con series: {disponibles}.")
+    motivo = "" if lineas else ("Ninguna serie tiene dato para ese ámbito y ese periodo. "
+                                + ("Cobertura: " + "; ".join(cobertura) + "." if cobertura else
+                                   "Ninguna serie de ese concepto cubre los ámbitos de la pregunta."))
+    return lineas, notas, referencias, motivo
+
+
+# ---------------------------------------------------------------- 3. Documentos
+
+def recuperar(pregunta, comparados=()):
+    """Los K padres más parecidos a la pregunta, numerados desde 1, con su similitud.
+
+    Si la pregunta nombra un año, entre los CANDIDATOS más parecidos pasan delante los que
+    mencionan ese año en su texto. Medido con las 4.177 preguntas generadas que llevan año:
+    el padre esperado está entre los 4 primeros en el 84,2 % en vez de en el 79,4 %.
+
+    Al comparar dos años se busca por separado con cada uno (la pregunta sin el otro año) y se
+    toma la mitad de cada búsqueda: si no, el suceso con más texto se queda con los K padres.
+    """
+    modelo, conocimiento, _, padres = recursos()
+    consultas = [pregunta]
+    if len(comparados) == 2:
+        consultas = [" ".join(re.sub(rf"(?<!\d){otro}(?!\d)", " ", pregunta).split()) for otro in reversed(comparados)]
+    hallados = {}
+    for consulta, vector in zip(consultas, vectores.vectorizar(modelo, consultas)):
+        anios = re.findall(ANIO, consulta)
+        candidatos = vectores.buscar_padres(conocimiento, vector, CANDIDATOS)
+        # sorted es estable: dentro de cada grupo se conserva el orden por similitud
+        candidatos.sort(key=lambda hallado: not any(anio in padres[hallado[0]]["texto"] for anio in anios))
+        for id_padre, similitud, _ in candidatos[:K // len(consultas)]:
+            hallados[id_padre] = max(similitud, hallados.get(id_padre, 0))
+    return [{"n": n, "similitud": round(similitud, 3), "padre": padres[id_padre]}
+            for n, (id_padre, similitud) in enumerate(sorted(hallados.items(), key=lambda par: -par[1]), start=1)]
+
+
+def referencia(evidencia):
+    """Línea de «Referencias:» de un padre: título, sección, URL, revisión y fecha de extracción."""
+    padre = evidencia["padre"]
+    extraido = f"extraído el {padre['fecha_extraccion'][:10]}"
+    if "pageid" in padre:
+        procedencia = f"Wikipedia en {'inglés' if padre['idioma'] == 'en' else 'español'}, revisión {padre['revid']}"
+        return f"[{evidencia['n']}] {padre['titulo']} — {padre['seccion']} — {padre['url']} ({procedencia}, {extraido})"
+    lugar = padre["seccion"] or "sin título de sección"
+    if padre.get("pagina_inicial"):
+        primera, ultima = padre["pagina_inicial"], padre["pagina_final"]
+        lugar += f", p. {primera}" if primera == ultima else f", pp. {primera}–{ultima}"
+    return f"[{evidencia['n']}] {padre['titulo']} — {lugar} — {padre['url']} ({padre['autor']}, {extraido})"
+
+
+def pedir(prompt, modelo):
+    """El texto que un modelo devuelve para un prompt."""
+    if clio.es_de_claude(modelo):
+        # En estos modelos la temperatura no se puede fijar: la regla de 0.1 solo vale para Ollama.
+        cliente = clio.cliente_claude()
+        with clio.avisos_de_claude():
+            mensaje = cliente.messages.create(model=modelo, max_tokens=clio.MAX_SALIDA_CLAUDE,
+                                              messages=[{"role": "user", "content": prompt}],
+                                              output_config={"effort": clio.ESFUERZO})
+        texto, pega, _ = clio.leer_mensaje(mensaje)
+    else:
+        respuesta = ollama.chat(model=modelo, messages=[{"role": "user", "content": prompt}], think=False,
+                                options={"temperature": prompts.TEMPERATURA, "seed": clio.SEMILLA,
+                                         "num_ctx": CONTEXTO, "num_predict": MAX_SALIDA},
+                                keep_alive=clio.EN_MEMORIA)
+        texto = respuesta["message"]["content"]
+        pega = None if respuesta.get("done_reason") == "stop" else f"respuesta cortada ({respuesta.get('done_reason')})"
+    if pega:
+        raise clio.RespuestaInvalida(pega)
+    return texto.strip()
+
+
+def digitos_de(texto):
+    """Las cifras de un texto, solo con sus dígitos: «12 400», «12.400» y «12,400» son la misma."""
+    texto = re.sub(r"(?<=\d)[\s\u00a0\u202f](?=\d{3}(?!\d))", "", texto)
+    return {re.sub(r"\D", "", cifra) for cifra in clio.NUMERO.findall(texto) if len(cifra) > 1}
+
+
+def cierra_frase(tramo):
+    """¿El tramo acaba una frase? «… [3].» y «… . [3]» sí; «… [3],» y «… [3]» no."""
+    return tramo.rstrip().endswith(".") or CITA.sub("", tramo).rstrip().endswith((".", "!", "?"))
+
+
+def pega_de(frase, padres, pregunta):
+    """Por qué no se puede comprobar una frase citada, o «» si se puede."""
+    numeros = {int(n) for n in CITA.findall(frase)}
+    if numeros - set(padres):
+        return f"cita una evidencia que no existe: {sorted(numeros - set(padres))}"
+    fuente = " ".join(prompts.cabecera(padres[n]) + " " + padres[n]["texto"] for n in numeros)
+    # Los años de la pregunta sí valen: «en 1933» puede venir de ella.
+    ajenas = sorted(digitos_de(CITA.sub(" ", frase)) - digitos_de(fuente + " " + pregunta))
+    return f"cifras que no están en la evidencia citada: {', '.join(ajenas)}" if ajenas else ""
+
+
+# Palabras con las que se enlaza o se presenta y que por sí solas no cuentan ningún hecho:
+# una frase sin cita puede usarlas (ver es_de_enlace).
+DE_ENLACE = frozenset(sin_acentos("""
+    para como pero este esta estos estas entre sobre desde hasta también además porque cuando donde mientras aunque sino
+    tras ante bajo cada todo toda todos todas otro otra otros otras mismo misma mismos mismas mucho mucha muchos muchas
+    poco pocos varios varias algún alguna algunos algunas cual cuales quien quienes cuyo cuya esto esos esas ello ellos
+    ellas aquel aquella aquellos sido fueron eran estar estaba estaban haber había habían hubo tiene tienen tuvo tuvieron
+    puede pueden pudo pudieron hacer hizo hicieron según durante mediante contra hacia menos tanto solo luego entonces
+    pues dicho dicha dichos lugar parte forma manera modo caso tales debido respecto frente junto antes después ahora
+    siempre nunca aquí allí siendo unos unas
+    causa causas factor factores consecuencia consecuencias efecto efectos medida medidas característica características
+    aspecto aspectos razón razones motivo motivos punto puntos elemento elementos hechos cuestión cuestiones
+    principal principales siguiente siguientes diversos diversas distintos distintas importante importantes general
+    primer primero primera segundo segunda tercer tercero tercera último última finalmente resumen resumir resume
+    conjunto continuación ejemplo concreto decir embargo consiguiente contexto ámbito términos serie situación proceso
+    incluye incluyen destaca destacan existe existen
+""").lower().split())
+
+
+def palabras_de(texto):
+    """Las palabras de un texto, sin tildes y en minúsculas (las citas no cuentan)."""
+    return re.findall(r"[^\W\d_]+", sin_acentos(CITA.sub(" ", texto)).lower())
+
+
+def ya_dicha(palabra, dichas):
+    """¿Está la palabra, o una de su familia («económica», «económico»), entre las ya dichas? Se compara el principio."""
+    return any(palabra[:corte] == otra[:corte] for otra in dichas for corte in [max(5, min(len(palabra), len(otra)) - 2)])
+
+
+def es_de_enlace(frase, dichas, pregunta):
+    """¿Una frase sin cita solo presenta o enlaza lo que la respuesta ya dice con cita?
+
+    Los hechos llevan cita; las frases de enlace, no. El programa no entiende la frase: mira si trae
+    algo que no esté ya dicho. No puede tener cifras (salvo las de la pregunta) ni nombres propios
+    nuevos, y todas sus palabras con contenido (4 letras o más, fuera las DE_ENLACE) tienen que estar
+    en «dichas»: las palabras de la pregunta y de las frases citadas de la respuesta.
+    """
+    if digitos_de(frase) - digitos_de(pregunta):
+        return False
+    # La primera palabra lleva mayúscula por abrir la frase: no se mira como nombre propio.
+    nombres = [palabra for palabra in re.findall(r"[^\W\d_]+", CITA.sub(" ", frase))[1:]
+               if palabra[0].isupper() and not ya_dicha(sin_acentos(palabra).lower(), dichas)]
+    nuevas = [palabra for palabra in palabras_de(frase)
+              if len(palabra) >= 4 and palabra not in DE_ENLACE and not ya_dicha(palabra, dichas)]
+    return not nombres and not nuevas
+
+
+def comprobar(texto, evidencias, pregunta):
+    """Quita de la respuesta del modelo lo que no se puede comprobar. Devuelve (texto, quitado).
+
+    Los hechos llevan cita. La unidad es la frase citada: lo que va desde el final de la frase anterior
+    hasta la cita que cierra la frase (una cita vale para todo lo escrito desde la cita anterior de su
+    párrafo). Se queda si cita evidencias que existen y todas sus cifras están en ellas. Lo que va
+    detrás de la última cita de un párrafo no tiene fuente: de sus frases solo se quedan las de enlace
+    (ver es_de_enlace), la que dice qué falta en las evidencias y el encabezado de una lista con algo
+    citado debajo. «quitado»: lista de (motivo, texto).
+    """
+    padres = {evidencia["n"]: evidencia["padre"] for evidencia in evidencias}
+    todas = digitos_de(" ".join(padre["texto"] for padre in padres.values()) + " " + pregunta)
+    # Primera pasada. De cada línea: las frases citadas que se pueden comprobar, la frase citada que
+    # se queda abierta (sigue después de su última cita) y la cola, que es lo que va sin cita.
+    leidas, quitado = [], []
+    for linea in texto.split("\n"):
+        if not linea.strip():
+            leidas.append(None)
+            continue
+        # 1. Tramos que acaban en cita, y la cola que queda sin cita.
+        tramos, fin = [], 0
+        for grupo in GRUPO_DE_CITAS.finditer(linea):
+            tramos.append(linea[fin:grupo.end()])
+            fin = grupo.end()
+        cola = linea[fin:].strip()
+        if tramos and cola and not re.search(r"\w", cola):
+            tramos[-1], cola = tramos[-1] + cola, ""        # un paréntesis o un punto sueltos no son una frase
+        # 2. Los tramos se juntan en frases: una frase llega hasta el tramo que la cierra.
+        frases, abierta = [], []
+        for tramo in tramos:
+            abierta.append(tramo)
+            if cierra_frase(tramo):
+                frases.append("".join(abierta))
+                abierta = []
+        abierta = "".join(abierta)
+        if abierta and not cola:
+            frases, abierta = frases + [abierta], ""        # el párrafo acaba en una cita sin punto
+        # 3. Cada frase citada: evidencias que existen y cifras que están en ellas.
+        buenas = []
+        for frase in frases:
+            pega = pega_de(frase, padres, pregunta)
+            if pega:
+                quitado.append((pega, frase.strip()))
+            else:
+                buenas.append(frase)
+        leidas.append({"linea": linea, "buenas": buenas, "abierta": abierta, "cola": cola})
+    # Lo que la respuesta dice con cita, más la pregunta: de ahí no puede salirse una frase de enlace.
+    dichas = set(palabras_de(" ".join([pregunta] + [frase for leida in leidas if leida
+                                                    for frase in leida["buenas"] + [leida["abierta"]]])))
+    # Segunda pasada. De cada línea: (lo que queda, clase, si es un punto de lista, si va pegada a la anterior).
+    lineas = []
+    for leida in leidas:
+        if leida is None:
+            lineas.append(("", "blanco", False, False))
+            continue
+        linea, buenas, abierta = leida["linea"], leida["buenas"], leida["abierta"]
+        # 4. Las frases de la cola, una a una: la de «qué falta», el encabezado, la de enlace o un dato sin fuente.
+        sueltas = [frase for frase in ENTRE_FRASES.split(leida["cola"]) if frase]
+        tipos = []
+        for i, frase in enumerate(sueltas):
+            if DICE_QUE_FALTA.search(frase) and not digitos_de(frase) - todas:
+                if EXPLICA.search(frase):
+                    frase = EXPLICA.sub("", frase).rstrip(" ,;:") + "."      # no puede llevar pegada una afirmación
+                tipos.append((frase, "falta"))
+            elif i == len(sueltas) - 1 and frase.endswith(":") and not digitos_de(frase) - digitos_de(pregunta):
+                tipos.append((frase, "encabezado"))      # puede ir solo en su línea o al final de un párrafo
+            else:
+                tipos.append((frase, "enlace" if es_de_enlace(frase, dichas, pregunta) else ""))
+        if abierta:
+            # La cola empieza acabando una frase citada: si ese final no se sostiene, la frase se va entera.
+            final, tipo = tipos[0]
+            pega = pega_de(abierta, padres, pregunta) if tipo else "sin cita"
+            if not pega:
+                buenas = buenas + [abierta]
+            elif tipo in ("falta", "encabezado"):
+                quitado.append((pega, abierta.strip()))
+            else:
+                quitado.append((pega, f"{abierta} {final}".strip()))
+                tipos = tipos[1:]
+        quitado += [("sin cita", frase) for frase, tipo in tipos if not tipo]
+        encabezado = next((frase for frase, tipo in tipos if tipo == "encabezado"), "")
+        sin_cita = " ".join(frase for frase, tipo in tipos if tipo in ("falta", "enlace"))
+        resto = " ".join(filter(None, ["".join(buenas).strip(), sin_cita]))
+        marca = PUNTO_DE_LISTA.match(linea)
+        if marca and buenas and not PUNTO_DE_LISTA.match(resto):
+            resto = marca.group() + resto               # se quitó la primera frase de un punto de lista
+        if resto or not encabezado:
+            lineas.append((resto, ("texto" if buenas else "enlace") if resto else "quitada", bool(marca), False))
+        if encabezado:
+            lineas.append((encabezado, "encabezado", False, bool(resto)))
+    # Un encabezado solo se queda si de lo que presenta (los puntos de lista que lo siguen o,
+    # si no hay lista, la línea siguiente) queda algo con cita.
+    final = []
+    for i, (linea, clase, _, pegada) in enumerate(lineas):
+        if clase == "encabezado":
+            debajo = [(otra, punto) for _, otra, punto, _ in lineas[i + 1:] if otra != "blanco"]
+            puntos = [otra for otra, punto in debajo[:next((j for j, (_, punto) in enumerate(debajo) if not punto), len(debajo))]]
+            if "texto" not in (puntos or [otra for otra, _ in debajo[:1]]):
+                quitado.append((SIN_PUNTOS_DEBAJO, linea))
+                continue
+        if clase == "quitada":
+            continue
+        if pegada and final:
+            final[-1] += " " + linea                    # el encabezado que cerraba un párrafo sigue en su sitio
+        else:
+            final.append(linea)
+    if not any(clase == "texto" for _, clase, _, _ in lineas):
+        return "", quitado            # no queda ninguna frase con cita: no hay nada que entregar
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(final)).strip(), quitado
+
+
+def se_abstiene(texto):
+    """¿Lo que devuelve el modelo es la abstención? Empieza por la frase y no cita nada, o no dice nada más.
+
+    «No dispongo de evidencia suficiente para responder sobre el precio de X [2].» es una abstención con
+    una cita puesta. Si detrás de la frase viene otra con su cita, es una respuesta parcial y sigue adelante.
+    """
+    limpio = texto.strip(" \n\t\"'«»“”*_")
+    if not limpio.lower().startswith(prompts.MENSAJE_SIN_DATOS.rstrip(".").lower()):
+        return False
+    return not CITA.search(limpio) or not re.search(r"[.!?:]\s+\S", CITA.sub("", limpio).rstrip())
+
+
+def redactar(pregunta, evidencias, modelo, nota=""):
+    """Respuesta del modelo con las evidencias: (texto comprobado, números citados, lo quitado).
+
+    Texto vacío = abstención. «nota» es una frase del sistema que se pone detrás de la pregunta
+    (ver prompts.NOTA_MIXTA).
+    """
+    bloques = "\n\n".join(f"[{evidencia['n']}] {prompts.cabecera(evidencia['padre'])}\n{evidencia['padre']['texto']}"
+                          for evidencia in evidencias)
+    texto = pedir(prompts.PROMPT_RESPONDER.format(mensaje_sin_datos=prompts.MENSAJE_SIN_DATOS, evidencias=bloques,
+                                                  pregunta=f"{pregunta}\n{nota}".strip()), modelo)
+    if se_abstiene(texto):
+        return "", [], []
+    # Si el modelo añade su propia lista de referencias a pesar del prompt, se corta: la escribe el código.
+    texto = re.split(r"\n\W*Referencias\W*\n", texto + "\n", maxsplit=1, flags=re.I)[0].strip()
+    texto, quitado = comprobar(texto, evidencias, pregunta)
+    return texto, sorted({int(n) for n in CITA.findall(texto)}), quitado
+
+
+# ---------------------------------------------------------------- 4. Responder
+
+def responder(pregunta, modelo=MODELO):
+    """Responde una pregunta. Devuelve un diccionario con «respuesta» (el texto completo) y cómo se llegó a ella."""
+    inicio = time.perf_counter()
+    lectura = interpretar(pregunta)
+    resultado = {"lectura": lectura, "evidencias": [], "avisos": [], "motivo": "", "modelo": None}
+    partes, referencias, validas = [], [], []
+    compara = bool(COMPARA.search(lectura["pregunta"]))
+    # «Compara 1929 y 2008» no nombra ninguna serie: salvo que una se reconozca con claridad, la de por defecto.
+    sin_serie = not lectura["nombradas"] and lectura["parecido"] < (SERIE_CLARA if compara else UMBRAL_SERIE)
+    concepto = CONCEPTO_POR_DEFECTO if sin_serie else None
+
+    lineas, sin_dato = [], ""
+    if lectura["tipo"] == "cuantitativa":
+        lineas, notas, suyas, sin_dato = cifras(lectura, concepto=concepto)
+
+    # Los documentos se miran si la pregunta no es solo de cifras o si las series no tienen la cifra pedida:
+    # la inflación alemana de 1923 no está en ninguna serie (empiezan en 1960), pero sí en los textos.
+    if lectura["tipo"] != "cuantitativa" or not lineas:
+        comparados = lectura["anios"] if compara and not lectura["rango"] else ()
+        evidencias = resultado["evidencias"] = recuperar(lectura["pregunta"], comparados)
+        # Primera capa de la abstención: si ni el mejor padre se parece, no se llama al modelo.
+        validas = [evidencia for evidencia in evidencias if evidencia["similitud"] >= prompts.UMBRAL_SIMILITUD]
+        if validas:
+            resultado["modelo"] = modelo
+            try:
+                nota = prompts.NOTA_MIXTA if lectura["tipo"] == "mixta" else ""
+                texto, citadas, quitado = redactar(lectura["pregunta"], validas, modelo, nota)
+                resultado["avisos"] = [f"quitado ({motivo}): «{trozo}»" for motivo, trozo in quitado]
+            except clio.RespuestaInvalida as error:
+                # Una respuesta cortada o rechazada no se entrega a medias.
+                texto, citadas, quitado, resultado["avisos"] = "", [], [], [f"respuesta no válida del modelo: {error}"]
+            if texto:
+                partes.append(texto)
+                frases = sum(motivo != SIN_PUNTOS_DEBAJO for motivo, _ in quitado)
+                if frases:
+                    # Lo que no se puede comprobar no se entrega, y se dice.
+                    partes.append(NOTA_DE_QUITADO.format(cuantas="una frase" if frases == 1 else f"{frases} frases",
+                                                         podia="podía" if frases == 1 else "podían"))
+                referencias += [referencia(evidencia) for evidencia in validas if evidencia["n"] in citadas]
+            elif quitado:
+                resultado["avisos"].append("no queda ninguna frase con una cita comprobable: respuesta descartada")
+                resultado["motivo"] = "El modelo respondió, pero ninguna de sus frases llevaba una cita que se pudiera comprobar."
+            else:
+                resultado["motivo"] = "El modelo no encontró la respuesta en los documentos recuperados."
+        else:
+            mejor = evidencias[0]["similitud"] if evidencias else 0
+            resultado["motivo"] = (f"El documento más parecido tiene similitud {mejor:.2f} y el mínimo es "
+                                   f"{prompts.UMBRAL_SIMILITUD:.2f}.")
+
+    if lectura["tipo"] == "mixta":
+        # Las referencias de las series se numeran detrás de las de los documentos.
+        lineas, notas, suyas, sin_dato = cifras(lectura, primera_referencia=len(validas) + 1, concepto=concepto)
+
+    if lineas:
+        if not partes and lectura["tipo"] == "mixta" and pide_contexto(lectura["pregunta"]):
+            # Se pedía contexto y la parte de documentos se abstiene; la de cifras responde.
+            partes.append(f"Contexto histórico: {prompts.MENSAJE_SIN_DATOS}")
+        partes.append("\n".join(["Cifras (leídas de las series y calculadas por el programa, no por el modelo):"]
+                                + lineas + (["", "Notas y limitaciones:"] + notas if notas else [])))
+        referencias += suyas
+    elif sin_dato:
+        if partes:
+            # Responden los documentos lo que las series no tienen: hay que decirlo, no es una cifra de las series.
+            partes.append(f"Nota: lo anterior sale de los documentos citados, no de las series estadísticas. {sin_dato}")
+        resultado["motivo"] = " ".join(filter(None, [resultado["motivo"], sin_dato]))
+
+    if partes:
+        resultado["respuesta"] = "\n\n".join(partes + ["Referencias:\n" + "\n".join(referencias)])
+    else:
+        resultado["respuesta"] = prompts.MENSAJE_SIN_DATOS
+    resultado["abstencion"] = not partes
+    resultado["segundos"] = round(time.perf_counter() - inicio, 1)
+    return resultado
