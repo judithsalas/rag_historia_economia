@@ -42,7 +42,7 @@ def responder(pregunta, texto_del_modelo=None, error_del_modelo=None, avisar=Non
     El modelo devuelve siempre «texto_del_modelo» o lanza «error_del_modelo». Sin ninguno de
     los dos, la prueba falla si el código llega a llamar al modelo.
     """
-    def de_mentira(prompt, modelo):
+    def de_mentira(prompt, modelo, traza=None):
         if error_del_modelo:
             raise error_del_modelo
         if texto_del_modelo is None:
@@ -409,7 +409,7 @@ SIN_MODO_RAPIDO = "claude-sin-modo-rapido"    # y aquí no hacen falta
 class ModeloDeLaAPI(unittest.TestCase):
     """Lo que se le pide a un modelo de la API de Claude, con un cliente de mentira: no se gasta nada."""
 
-    def pedir(self, modelo, fallos=()):
+    def pedir(self, modelo, fallos=(), traza=None):
         pedidos, fallos = [], list(fallos)
 
         def crear(**pedido):
@@ -422,7 +422,7 @@ class ModeloDeLaAPI(unittest.TestCase):
         cliente = types.SimpleNamespace(messages=types.SimpleNamespace(create=crear))
         with mock.patch.object(consulta.clio, "cliente_claude", lambda: cliente), \
                 mock.patch.object(consulta, "CON_MODO_RAPIDO", (DE_LA_API,)):
-            return consulta.pedir("un prompt", modelo), pedidos
+            return consulta.pedir("un prompt", modelo, traza), pedidos
 
     def error(self, codigo):
         fallo = RuntimeError("límite")
@@ -485,6 +485,45 @@ class ModeloDeLaAPI(unittest.TestCase):
                 texto = (RAIZ / ruta).read_bytes().decode("utf-8", errors="ignore").lower()
                 for forma in formas:
                     self.assertNotIn(forma.lower(), texto, ruta)
+
+    def test_la_traza_apunta_el_consumo_y_si_se_sirvio_en_modo_rapido(self):
+        traza = {}
+        self.pedir(DE_LA_API, traza=traza)
+        self.assertEqual(traza, {"tokens_prompt": 10, "tokens_salida": 5, "rapido": True})
+
+    def test_la_traza_no_dice_modo_rapido_si_se_sirvio_a_velocidad_normal(self):
+        tras_el_limite, sin_modo_rapido = {}, {}
+        self.pedir(DE_LA_API, fallos=[self.error(429)], traza=tras_el_limite)
+        self.pedir(SIN_MODO_RAPIDO, traza=sin_modo_rapido)
+        self.assertEqual((tras_el_limite["rapido"], sin_modo_rapido["rapido"]), (False, False))
+
+
+class Llamada(unittest.TestCase):
+    """Lo que se envía al modelo y lo que devuelve quedan en el resultado: de ahí lo lee el registro de consultas."""
+
+    def test_queda_el_prompt_exacto_y_lo_que_el_modelo_devolvio(self):
+        crudo = "El Plan Marshall fue un programa de ayuda a Europa [1]. Y esta frase no lleva cita."
+        resultado = responder(PLAN_MARSHALL, crudo)
+        llamada = resultado["llamada"]
+        self.assertEqual((llamada["modelo"], llamada["crudo"]), ("de-mentira", crudo))   # crudo: antes de quitar nada
+        self.assertNotIn("no lleva cita", resultado["respuesta"])
+        self.assertIn(PLAN_MARSHALL, llamada["prompt"])
+        self.assertIn(ABSTENCION, llamada["prompt"])
+        for evidencia in resultado["evidencias"]:
+            # Al modelo va el texto original de cada evidencia que pasa el mínimo, entero.
+            self.assertIn(f"[{evidencia['n']}] ", llamada["prompt"])
+            self.assertIn(evidencia["padre"]["texto"], llamada["prompt"])
+        self.assertGreaterEqual(llamada["segundos"], 0)
+
+    def test_sin_llamada_no_hay_nada_enviado(self):
+        self.assertIsNone(responder("¿Cuál fue el paro de España en 2013?")["llamada"])     # cifras
+        self.assertIsNone(responder("Receta de tortilla de patatas")["llamada"])            # no llega al mínimo
+
+    def test_de_una_respuesta_que_no_vale_queda_lo_que_se_envio(self):
+        resultado = responder(PLAN_MARSHALL, error_del_modelo=consulta.clio.RespuestaInvalida("respuesta cortada"))
+        self.assertTrue(resultado["abstencion"])
+        self.assertIn(PLAN_MARSHALL, resultado["llamada"]["prompt"])
+        self.assertNotIn("crudo", resultado["llamada"])
 
 
 class Etapas(unittest.TestCase):

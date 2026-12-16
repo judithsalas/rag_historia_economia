@@ -53,6 +53,7 @@ MODELOS = tuple(dict.fromkeys((MODELO, LOCAL)))   # entre los que se elige en la
 ESFUERZO = "low"
 # Modo rápido de la API: la misma respuesta en 3 o 4 s, al doble de precio. None = velocidad y precio normales.
 VELOCIDAD = "fast"
+RECARGO_RAPIDO = 2      # por lo que se multiplica el precio de una llamada servida en modo rápido
 CON_MODO_RAPIDO = (clio.MODELO,)   # modelos de la API que lo admiten; si el de .env no lo admite, VELOCIDAD = None
 K = 4                   # padres que se pasan al modelo como evidencias
 CANDIDATOS = 3 * K      # padres que se miran antes de quedarse con K (ver recuperar)
@@ -589,8 +590,12 @@ def referencia(evidencia):
     return f"[{evidencia['n']}] {padre['titulo']} — {lugar_de(padre)} — {padre['url']} ({procedencia_de(padre)})"
 
 
-def pedir(prompt, modelo):
-    """El texto que un modelo devuelve para un prompt."""
+def pedir(prompt, modelo, traza=None):
+    """El texto que un modelo devuelve para un prompt.
+
+    Si se da «traza» (un diccionario), apunta en ella lo que ha consumido la llamada: tokens de
+    entrada y de salida y, en un modelo de la API, si se ha servido en modo rápido (cuesta el doble).
+    """
     if clio.es_de_claude(modelo):
         # En estos modelos la temperatura no se puede fijar: la regla de 0.1 solo vale para Ollama.
         cliente = clio.cliente_claude()
@@ -604,8 +609,10 @@ def pedir(prompt, modelo):
                 # El modo rápido tiene su propio límite de peticiones: si se alcanza (error 429), se pide a velocidad normal.
                 if not rapido or getattr(error, "status_code", None) != 429:
                     raise
-                mensaje = cliente.messages.create(**pedido)
-        texto, pega, _ = clio.leer_mensaje(mensaje)
+                mensaje, rapido = cliente.messages.create(**pedido), {}
+        texto, pega, consumo = clio.leer_mensaje(mensaje)
+        consumo = {"tokens_prompt": consumo["tokens_prompt"], "tokens_salida": consumo["tokens_salida"],
+                   "rapido": bool(rapido)}
     else:
         respuesta = ollama.chat(model=modelo, messages=[{"role": "user", "content": prompt}], think=False,
                                 options={"temperature": prompts.TEMPERATURA, "seed": clio.SEMILLA,
@@ -613,6 +620,10 @@ def pedir(prompt, modelo):
                                 keep_alive=clio.EN_MEMORIA)
         texto = respuesta["message"]["content"]
         pega = None if respuesta.get("done_reason") == "stop" else f"respuesta cortada ({respuesta.get('done_reason')})"
+        consumo = {"tokens_prompt": respuesta.get("prompt_eval_count"), "tokens_salida": respuesta.get("eval_count"),
+                   "rapido": False}
+    if traza is not None:
+        traza.update(consumo)
     if pega:
         raise clio.RespuestaInvalida(pega)
     return texto.strip()
@@ -810,16 +821,24 @@ def se_abstiene(texto):
     return not CITA.search(limpio) or not re.search(r"[.!?:]\s+\S", CITA.sub("", limpio).rstrip())
 
 
-def redactar(pregunta, evidencias, modelo, nota=""):
+def redactar(pregunta, evidencias, modelo, nota="", traza=None):
     """Respuesta del modelo con las evidencias: (texto comprobado, números citados, lo quitado).
 
     Texto vacío = abstención. «nota» es una frase del sistema que se pone detrás de la pregunta
-    (ver prompts.NOTA_MIXTA).
+    (ver prompts.NOTA_MIXTA). Si se da «traza» (un diccionario), quedan en ella el prompt exacto que
+    se envía («prompt»), lo que el modelo devuelve antes de comprobarlo («crudo»), los segundos de la
+    llamada y lo que `pedir` apunta del consumo.
     """
+    traza = {} if traza is None else traza
     bloques = "\n\n".join(f"[{evidencia['n']}] {prompts.cabecera(evidencia['padre'])}\n{evidencia['padre']['texto']}"
                           for evidencia in evidencias)
-    texto = pedir(prompts.PROMPT_RESPONDER.format(mensaje_sin_datos=prompts.MENSAJE_SIN_DATOS, evidencias=bloques,
-                                                  pregunta=f"{pregunta}\n{nota}".strip()), modelo)
+    traza["prompt"] = prompts.PROMPT_RESPONDER.format(mensaje_sin_datos=prompts.MENSAJE_SIN_DATOS, evidencias=bloques,
+                                                      pregunta=f"{pregunta}\n{nota}".strip())
+    inicio = time.perf_counter()
+    try:
+        texto = traza["crudo"] = pedir(traza["prompt"], modelo, traza)
+    finally:
+        traza["segundos"] = round(time.perf_counter() - inicio, 1)   # también si la respuesta no vale
     if se_abstiene(texto):
         return "", [], []
     # Si el modelo añade su propia lista de referencias a pesar del prompt, se corta: la escribe el código.
@@ -841,8 +860,10 @@ def responder(pregunta, modelo=MODELO, avisar=None):
     inicio = time.perf_counter()
     lectura = interpretar(pregunta)
     avisar("lectura", tipo=lectura["tipo"])
-    # «citadas»: números de las evidencias que la respuesta cita; «tablas»: las de las cifras, por celdas.
-    resultado = {"lectura": lectura, "evidencias": [], "citadas": [], "tablas": [], "avisos": [], "motivo": "", "modelo": None}
+    # «citadas»: números de las evidencias que la respuesta cita; «tablas»: las de las cifras, por celdas;
+    # «llamada»: lo que se envió al modelo, lo que devolvió y lo que consumió (None si no se llamó a ninguno).
+    resultado = {"lectura": lectura, "evidencias": [], "citadas": [], "tablas": [], "avisos": [], "motivo": "",
+                 "modelo": None, "llamada": None}
     partes, referencias, validas = [], [], []
     compara = bool(COMPARA.search(lectura["pregunta"]))
     # «Compara 1929 y 2008» no nombra ninguna serie: salvo que una se reconozca con claridad, la de por defecto.
@@ -866,10 +887,11 @@ def responder(pregunta, modelo=MODELO, avisar=None):
                minimo=prompts.UMBRAL_SIMILITUD)
         if validas:
             resultado["modelo"] = modelo
+            resultado["llamada"] = {"modelo": modelo}
             avisar("redactando", modelo=modelo, evidencias=len(validas))
             try:
                 nota = prompts.NOTA_MIXTA if lectura["tipo"] == "mixta" else ""
-                texto, citadas, quitado = redactar(lectura["pregunta"], validas, modelo, nota)
+                texto, citadas, quitado = redactar(lectura["pregunta"], validas, modelo, nota, resultado["llamada"])
                 resultado["avisos"] = [f"quitado ({motivo}): «{trozo}»" for motivo, trozo in quitado]
             except clio.RespuestaInvalida as error:
                 # Una respuesta cortada o rechazada no se entrega a medias.
