@@ -791,10 +791,17 @@ def redactar(pregunta, evidencias, modelo, nota=""):
 
 # ---------------------------------------------------------------- 4. Responder
 
-def responder(pregunta, modelo=MODELO):
-    """Responde una pregunta. Devuelve un diccionario con «respuesta» (el texto completo) y cómo se llegó a ella."""
+def responder(pregunta, modelo=MODELO, avisar=None):
+    """Responde una pregunta. Devuelve un diccionario con «respuesta» (el texto completo) y cómo se llegó a ella.
+
+    «avisar», si se da, es una función a la que se llama en cada etapa con su nombre y sus datos
+    (lectura, buscando, evidencias, redactando, comprobada, cifras): quien pregunta puede enseñar
+    por dónde va la respuesta mientras espera. No cambia nada de lo que se responde.
+    """
+    avisar = avisar or (lambda etapa, **datos: None)
     inicio = time.perf_counter()
     lectura = interpretar(pregunta)
+    avisar("lectura", tipo=lectura["tipo"])
     resultado = {"lectura": lectura, "evidencias": [], "avisos": [], "motivo": "", "modelo": None}
     partes, referencias, validas = [], [], []
     compara = bool(COMPARA.search(lectura["pregunta"]))
@@ -805,16 +812,21 @@ def responder(pregunta, modelo=MODELO):
     lineas, sin_dato = [], ""
     if lectura["tipo"] == "cuantitativa":
         lineas, notas, suyas, sin_dato = cifras(lectura, concepto=concepto)
+        avisar("cifras", con_dato=bool(lineas))
 
     # Los documentos se miran si la pregunta no es solo de cifras o si las series no tienen la cifra pedida:
     # la inflación alemana de 1923 no está en ninguna serie (empiezan en 1960), pero sí en los textos.
     if lectura["tipo"] != "cuantitativa" or not lineas:
         comparados = lectura["anios"] if compara and not lectura["rango"] else ()
+        avisar("buscando")
         evidencias = resultado["evidencias"] = recuperar(lectura["pregunta"], comparados)
         # Primera capa de la abstención: si ni el mejor padre se parece, no se llama al modelo.
         validas = [evidencia for evidencia in evidencias if evidencia["similitud"] >= prompts.UMBRAL_SIMILITUD]
+        avisar("evidencias", validas=len(validas), mejor=evidencias[0]["similitud"] if evidencias else 0,
+               minimo=prompts.UMBRAL_SIMILITUD)
         if validas:
             resultado["modelo"] = modelo
+            avisar("redactando", modelo=modelo, evidencias=len(validas))
             try:
                 nota = prompts.NOTA_MIXTA if lectura["tipo"] == "mixta" else ""
                 texto, citadas, quitado = redactar(lectura["pregunta"], validas, modelo, nota)
@@ -822,6 +834,7 @@ def responder(pregunta, modelo=MODELO):
             except clio.RespuestaInvalida as error:
                 # Una respuesta cortada o rechazada no se entrega a medias.
                 texto, citadas, quitado, resultado["avisos"] = "", [], [], [f"respuesta no válida del modelo: {error}"]
+            avisar("comprobada", responde=bool(texto), quitadas=sum(motivo != SIN_PUNTOS_DEBAJO for motivo, _ in quitado))
             if texto:
                 partes.append(texto)
                 frases = sum(motivo != SIN_PUNTOS_DEBAJO for motivo, _ in quitado)
@@ -843,6 +856,7 @@ def responder(pregunta, modelo=MODELO):
     if lectura["tipo"] == "mixta":
         # Las referencias de las series se numeran detrás de las de los documentos.
         lineas, notas, suyas, sin_dato = cifras(lectura, primera_referencia=len(validas) + 1, concepto=concepto)
+        avisar("cifras", con_dato=bool(lineas))
 
     if lineas:
         if not partes and lectura["tipo"] == "mixta" and pide_contexto(lectura["pregunta"]):

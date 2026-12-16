@@ -33,7 +33,7 @@ def leer_csv(ruta):
         return list(csv.DictReader(fichero))
 
 
-def responder(pregunta, texto_del_modelo=None, error_del_modelo=None):
+def responder(pregunta, texto_del_modelo=None, error_del_modelo=None, avisar=None):
     """Respuesta del sistema con un modelo de mentira.
 
     El modelo devuelve siempre «texto_del_modelo» o lanza «error_del_modelo». Sin ninguno de
@@ -47,7 +47,7 @@ def responder(pregunta, texto_del_modelo=None, error_del_modelo=None):
         return texto_del_modelo
 
     with mock.patch.object(consulta, "pedir", de_mentira):
-        return consulta.responder(pregunta, "de-mentira")
+        return consulta.responder(pregunta, "de-mentira", avisar)
 
 
 class Caminos(unittest.TestCase):
@@ -397,6 +397,39 @@ class Redaccion(unittest.TestCase):
         self.assertTrue(resultado["abstencion"])
         self.assertIn("ninguna de sus frases", resultado["motivo"])
         self.assertIn("descartada", resultado["avisos"][-1])
+
+
+class Etapas(unittest.TestCase):
+    """Los avisos que da el sistema mientras responde: son lo que la página enseña durante la espera."""
+
+    def etapas_de(self, pregunta, texto_del_modelo=None):
+        avisos = []
+        resultado = responder(pregunta, texto_del_modelo, avisar=lambda etapa, **datos: avisos.append((etapa, datos)))
+        return [etapa for etapa, _ in avisos], dict(avisos), resultado
+
+    def test_una_cifra_no_busca_ni_redacta(self):
+        etapas, datos, _ = self.etapas_de("¿Cuál fue el paro de España en 2013?")
+        self.assertEqual(etapas, ["lectura", "cifras"])
+        self.assertEqual(datos["lectura"], {"tipo": "cuantitativa"})
+        self.assertTrue(datos["cifras"]["con_dato"])
+
+    def test_una_explicacion_avisa_de_cada_etapa_en_su_orden(self):
+        etapas, datos, _ = self.etapas_de(PLAN_MARSHALL, "El Plan Marshall fue un programa de ayuda de Estados Unidos a Europa [1].")
+        self.assertEqual(etapas, ["lectura", "buscando", "evidencias", "redactando", "comprobada"])
+        self.assertGreaterEqual(datos["evidencias"]["validas"], 1)
+        self.assertEqual(datos["redactando"]["modelo"], "de-mentira")
+        self.assertEqual(datos["comprobada"], {"responde": True, "quitadas": 0})
+
+    def test_sin_evidencias_no_se_avisa_de_redaccion(self):
+        etapas, datos, resultado = self.etapas_de("Receta de tortilla de patatas")
+        self.assertEqual(etapas, ["lectura", "buscando", "evidencias"])
+        self.assertEqual(datos["evidencias"]["validas"], 0)
+        self.assertTrue(resultado["abstencion"])
+
+    def test_avisar_no_cambia_la_respuesta(self):
+        texto = "El Plan Marshall fue un programa de ayuda de Estados Unidos a Europa [1]."
+        con, sin = responder(PLAN_MARSHALL, texto, avisar=lambda etapa, **datos: None), responder(PLAN_MARSHALL, texto)
+        self.assertEqual(con["respuesta"], sin["respuesta"])
 
 
 class Comprobar(unittest.TestCase):
