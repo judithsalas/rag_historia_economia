@@ -88,7 +88,8 @@ def nombre_de(modelo):
 
 
 def montar_prompt(padre):
-    return prompts.PROMPT_ORGANIZAR_CHUNK.format(cabecera=prompts.cabecera(padre), texto=padre["texto"])
+    return prompts.PROMPT_ORGANIZAR_CHUNK.format(cabecera=prompts.cabecera(padre), texto=padre["texto"],
+                                                 aviso_ingles=prompts.aviso_ingles(padre))
 
 
 def opciones():
