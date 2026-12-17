@@ -131,11 +131,29 @@ PERIODOS = [(re.compile(r"pandemia|covid|coronavirus", re.I), 2019, 2023,
 CITA = re.compile(r"\[(\d+)\]")
 # Citas seguidas («[2][3]») con el signo que las cierra: ahí acaba un tramo de la respuesta.
 GRUPO_DE_CITAS = re.compile(r"(?:\s*\[\d+\])+[.,;:]?")
-# La frase que dice qué falta (regla 5 del prompt) no lleva cita: no afirma nada de la historia.
+# «Según [4], …» o «Según la teoría citada en [4], …»: la cita abre la frase en vez de cerrarla. Tiene que ir
+# antes de la primera coma: en «Según la ley, duró cuatro años [1], y cambió Europa» el final no tiene cita.
+ATRIBUYE = re.compile(r"(?:según|de acuerdo con|como (?:indica|señala|explica|recoge|cuenta|dice))\b[^.,;:]*$", re.I)
+# Una frase que habla de las evidencias y no de la historia («no indican cuánto costó») no lleva cita: no afirma
+# ningún hecho. La regla 5 del prompt pide la que dice qué falta, y el modelo añade advertencias por su cuenta.
 DICE_QUE_FALTA = re.compile(r"^\W*(?:las evidencias no|el texto no|no se menciona|no aparecen? en las evidencias|"
                             r"no (?:dispongo|se dispone) de (?:evidencia|datos))", re.I)
+FUENTES = r"(?:evidencias?|fuentes?|textos?|documentos?|fragmentos?)\b(?!\s+del?\b)"     # no «fuentes de energía»
+DICEN = re.compile(r"\b(?:aborda|aclara|afirma|analiza|aparece|aporta|atribuye|cita|concreta|confirma|contiene|cuantifica|da"
+                   r"|describe|detalla|dice|especifica|explica|expone|habla|identifica|incluye|indica|informa|menciona|mide"
+                   r"|muestra|ofrece|permite|precisa|presenta|proporciona|recoge|señala|suma|trata|trae)n?\b", re.I)
+NIEGA = rf"\b(?P<niega>no|ni|tampoco|apenas|solo)\s+(?:se\s+|l[aeo]s?\s+)?{DICEN.pattern}"
+SIGUE_NEGANDO = re.compile(rf"^\W*(?P<antes>){NIEGA}", re.I)      # «…, pero no afirman que…»: el sujeto viene de antes
+NINGUNA_LO_DICE = re.compile(rf"^\W*ning[uú]n[ao]?\s+(?:de\s+l[ao]s\s+)?{FUENTES}", re.I)
+LAS_FUENTES_NO = re.compile(rf"\b{FUENTES}(?P<antes>.*?){NIEGA}", re.I | re.S)
+NO_ESTA_EN_ELLAS = re.compile(rf"^(?P<antes>[^.]*?){NIEGA}[^.,]*?\ben\s+\w+\s+{FUENTES}", re.I)   # «como no se suman en las evidencias…»
+# Con qué cautela leer lo que se acaba de citar: tiene que empezar remitiendo a ello («Esa fecha…», «Se trata de…»).
+REMITE = re.compile(r"^\W*(?:es[aeo]s?|est[aeo]s?|se trata|conviene)\b", re.I)
+CAUTELA = re.compile(r"\bconviene\s+(?:no\s+confundir|distinguir|\w+\s+con\s+(?:cautela|prudencia|reservas))\w*"
+                     r"|\b(?:valoración|interpretación|opinión|previsión|estimación)\b[^.]*,\s+no\s+(?:de\s+)?un\s+(?:dato|hecho)\b", re.I)
+PALABRAS_DE_MAS = 3     # palabras nuevas que puede traer una advertencia además de lo que advierte
 # …y no puede llevar pegada una afirmación: se corta donde empieza a explicar.
-EXPLICA = re.compile(r",?\s+(?:ya que|porque|puesto que|dado que|debido a que|aunque|pero|sino que)\b.*", re.I | re.S)
+EXPLICA = re.compile(r"(,?\s+(?:ya que|porque|puesto que|dado que|debido a que|aunque|pero|sino que)\b)", re.I)
 PUNTO_DE_LISTA = re.compile(r"^\s*(?:[-*•]|\d+[.)])\s+")
 SIN_PUNTOS_DEBAJO = "encabezado sin nada citado debajo"     # se quita, pero no cuenta como frase en la nota
 # Dónde acaba una frase y empieza otra: tras el punto de una palabra (no el de una sigla, «EE. UU.») y ante mayúscula.
@@ -808,6 +826,16 @@ def ya_dicha(palabra, dichas):
     return any(palabra[:corte] == otra[:corte] for otra in dichas for corte in [max(5, min(len(palabra), len(otra)) - 2)])
 
 
+def novedades(frase, dichas):
+    """Lo que una frase trae y no está en «dichas»: (nombres propios, palabras con contenido)."""
+    # La primera palabra lleva mayúscula por abrir la frase: no se mira como nombre propio.
+    nombres = [palabra for palabra in re.findall(r"[^\W\d_]+", CITA.sub(" ", frase))[1:]
+               if palabra[0].isupper() and not ya_dicha(sin_acentos(palabra).lower(), dichas)]
+    nuevas = [palabra for palabra in palabras_de(frase)
+              if len(palabra) >= 4 and palabra not in DE_ENLACE and not ya_dicha(palabra, dichas)]
+    return nombres, nuevas
+
+
 def es_de_enlace(frase, dichas, pregunta):
     """¿Una frase sin cita solo presenta o enlaza lo que la respuesta ya dice con cita?
 
@@ -816,14 +844,49 @@ def es_de_enlace(frase, dichas, pregunta):
     nuevos, y todas sus palabras con contenido (4 letras o más, fuera las DE_ENLACE) tienen que estar
     en «dichas»: las palabras de la pregunta y de las frases citadas de la respuesta.
     """
-    if digitos_de(frase) - digitos_de(pregunta):
+    return not digitos_de(frase) - digitos_de(pregunta) and not any(novedades(frase, dichas))
+
+
+def habla_de_las_evidencias(trozo, dichas, digitos, sigue):
+    """¿El trozo dice algo de las evidencias (qué no traen, con qué cautela leerlas) y no de la historia?
+
+    «digitos»: las cifras que puede llevar, que son las de las evidencias y la pregunta. «sigue»: si
+    lo anterior ya hablaba de las evidencias, y por eso puede faltar el sujeto («Solo recogen…»).
+    """
+    if digitos_de(trozo) - digitos or re.match(r"\W*(?:según|de acuerdo con)\b", trozo, re.I):
+        return False        # «Según las evidencias, el país no…» cuenta un hecho
+    if DICE_QUE_FALTA.search(trozo) or NINGUNA_LO_DICE.search(trozo):
+        return True
+    # En lo demás, lo que se afirma no puede ser la ocasión de contar un hecho sin cita: ni nombres propios
+    # que la respuesta no haya citado ya, ni más de PALABRAS_DE_MAS palabras nuevas.
+    niega = LAS_FUENTES_NO.search(trozo) or NO_ESTA_EN_ELLAS.search(trozo) or sigue and SIGUE_NEGANDO.search(trozo)
+    cautela = CAUTELA.search(trozo)
+    if niega:       # «lo presenta como una secuencia y no afirma…»: lo de antes; con «solo recogen…», también lo de después
+        afirma = niega["antes"] + (trozo[niega.end():] if niega["niega"].lower() == "solo" else "")
+    elif cautela and REMITE.search(trozo):   # «esa fecha no encaja, así que conviene tomarla con cautela»: todo menos la cautela
+        afirma = REMITE.sub(" ", CAUTELA.sub(" ", trozo))
+    else:
         return False
-    # La primera palabra lleva mayúscula por abrir la frase: no se mira como nombre propio.
-    nombres = [palabra for palabra in re.findall(r"[^\W\d_]+", CITA.sub(" ", frase))[1:]
-               if palabra[0].isupper() and not ya_dicha(sin_acentos(palabra).lower(), dichas)]
-    nuevas = [palabra for palabra in palabras_de(frase)
-              if len(palabra) >= 4 and palabra not in DE_ENLACE and not ya_dicha(palabra, dichas)]
-    return not nombres and not nuevas
+    # novedades() no mira si la primera palabra es un nombre: si no es la que abre la frase, se le pone otra delante.
+    nombres, nuevas = novedades(("" if trozo.startswith(afirma) else "y ") + DICEN.sub(" ", afirma), dichas)
+    return not nombres and len(nuevas) <= PALABRAS_DE_MAS
+
+
+def advertencia_de(frase, dichas, digitos, sigue):
+    """Lo que queda de una frase sin cita que habla de las evidencias: entera, o hasta donde empieza a contar algo.
+
+    «Las evidencias no dan cifras, aunque la crisis fue grave» queda en «Las evidencias no dan cifras.»
+    Devuelve «» si no es una frase de esas.
+    """
+    trozos = EXPLICA.split(frase)               # trozo, conector, trozo, conector, trozo…
+    # La negación puede venir tras el primer conector: «las evidencias describen esa emisión, pero no afirman…».
+    hasta = next((n for n in (1, 3) if n <= len(trozos)
+                  and habla_de_las_evidencias("".join(trozos[:n]), dichas, digitos, sigue)), 0)
+    if not hasta:
+        return ""
+    while hasta < len(trozos) and habla_de_las_evidencias(trozos[hasta + 1], dichas, digitos, True):
+        hasta += 2
+    return frase if hasta >= len(trozos) else "".join(trozos[:hasta]).rstrip(" ,;:") + "."
 
 
 def comprobar(texto, evidencias, pregunta):
@@ -832,24 +895,41 @@ def comprobar(texto, evidencias, pregunta):
     Los hechos llevan cita. La unidad es la frase citada: lo que va desde el final de la frase anterior
     hasta la cita que cierra la frase (una cita vale para todo lo escrito desde la cita anterior de su
     párrafo). Se queda si cita evidencias que existen y todas sus cifras están en ellas. Lo que va
-    detrás de la última cita de un párrafo no tiene fuente: de sus frases solo se quedan las de enlace
-    (ver es_de_enlace), la que dice qué falta en las evidencias y el encabezado de una lista con algo
-    citado debajo. «quitado»: lista de (motivo, texto).
+    detrás de la última cita de un párrafo no tiene fuente (salvo los puntos de una lista, a los que les
+    vale la cita de la frase que la presenta): de sus frases solo se quedan las de enlace
+    (ver es_de_enlace), las que hablan de las evidencias y no de la historia (ver advertencia_de) y el
+    encabezado de una lista con algo citado debajo. «quitado»: lista de (motivo, texto).
     """
     padres = {evidencia["n"]: evidencia["padre"] for evidencia in evidencias}
     todas = digitos_de(" ".join(padre["texto"] for padre in padres.values()) + " " + pregunta)
     # Primera pasada. De cada línea: las frases citadas que se pueden comprobar, la frase citada que
     # se queda abierta (sigue después de su última cita) y la cola, que es lo que va sin cita.
     leidas, quitado = [], []
+    de_la_lista = ""         # citas de la frase que presenta la lista en la que se está, si las lleva
     for linea in texto.split("\n"):
         if not linea.strip():
             leidas.append(None)
             continue
+        if not PUNTO_DE_LISTA.match(linea):
+            de_la_lista = ""
+        elif de_la_lista and not CITA.search(linea):
+            # «Subieron otros impuestos [3]:» y debajo los puntos: la cita de la presentación vale para ellos.
+            pega = pega_de(linea + de_la_lista, padres, pregunta)
+            if pega:
+                quitado.append((pega, linea.strip()))
+            leidas.append({"linea": linea, "buenas": [] if pega else [linea], "abierta": "", "cola": ""})
+            continue
         # 1. Tramos que acaban en cita, y la cola que queda sin cita.
         tramos, fin = [], 0
         for grupo in GRUPO_DE_CITAS.finditer(linea):
-            tramos.append(linea[fin:grupo.end()])
-            fin = grupo.end()
+            hasta = grupo.end()
+            if ATRIBUYE.match(ENTRE_FRASES.split(linea[fin:grupo.start()])[-1].lstrip()):
+                acaba = ENTRE_FRASES.search(linea, hasta)
+                acaba = acaba.start() if acaba else len(linea)
+                if not CITA.search(linea, hasta, acaba):
+                    hasta = acaba                           # «Según [4], …» y ninguna otra cita en la frase
+            tramos.append(linea[fin:hasta])
+            fin = hasta
         cola = linea[fin:].strip()
         if tramos and cola and not re.search(r"\w", cola):
             tramos[-1], cola = tramos[-1] + cola, ""        # un paréntesis o un punto sueltos no son una frase
@@ -872,6 +952,8 @@ def comprobar(texto, evidencias, pregunta):
             else:
                 buenas.append(frase)
         leidas.append({"linea": linea, "buenas": buenas, "abierta": abierta, "cola": cola})
+        if linea.rstrip().endswith(":") and not PUNTO_DE_LISTA.match(linea) and buenas and not cola:
+            de_la_lista = "".join(GRUPO_DE_CITAS.findall(buenas[-1])[-1:])
     # Lo que la respuesta dice con cita, más la pregunta: de ahí no puede salirse una frase de enlace.
     dichas = set(palabras_de(" ".join([pregunta] + [frase for leida in leidas if leida
                                                     for frase in leida["buenas"] + [leida["abierta"]]])))
@@ -882,14 +964,13 @@ def comprobar(texto, evidencias, pregunta):
             lineas.append(("", "blanco", False, False))
             continue
         linea, buenas, abierta = leida["linea"], leida["buenas"], leida["abierta"]
-        # 4. Las frases de la cola, una a una: la de «qué falta», el encabezado, la de enlace o un dato sin fuente.
+        # 4. Las frases de la cola, una a una: la que habla de las evidencias, el encabezado, la de enlace o un dato sin fuente.
         sueltas = [frase for frase in ENTRE_FRASES.split(leida["cola"]) if frase]
         tipos = []
         for i, frase in enumerate(sueltas):
-            if DICE_QUE_FALTA.search(frase) and not digitos_de(frase) - todas:
-                if EXPLICA.search(frase):
-                    frase = EXPLICA.sub("", frase).rstrip(" ,;:") + "."      # no puede llevar pegada una afirmación
-                tipos.append((frase, "falta"))
+            advertencia = advertencia_de(frase, dichas, todas, sigue=bool(tipos) and tipos[-1][1] == "falta")
+            if advertencia:
+                tipos.append((advertencia, "falta"))
             elif i == len(sueltas) - 1 and frase.endswith(":") and not digitos_de(frase) - digitos_de(pregunta):
                 tipos.append((frase, "encabezado"))      # puede ir solo en su línea o al final de un párrafo
             else:

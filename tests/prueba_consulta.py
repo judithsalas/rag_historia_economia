@@ -738,6 +738,57 @@ class Comprobar(unittest.TestCase):
         self.assertEqual(texto, self.BUENA + " Las evidencias no mencionan quién lo propuso.")
         self.assertEqual(quitado, [("sin cita", "Fue un éxito rotundo.")])
 
+    def test_las_advertencias_sobre_las_evidencias_se_quedan(self):
+        for advertencia in ("Las evidencias, en cambio, no ofrecen cifras sobre su coste en Alemania.",
+                            "En las evidencias tampoco aparecen los países que lo rechazaron.",
+                            "Ninguna de las evidencias da un coste total.",
+                            "Como estas partidas no se suman en las evidencias, no puedo dar un coste global.",
+                            "Esta fuente lo presenta como una secuencia temporal y no afirma que fuera la causa.",
+                            "Conviene precisar que las evidencias describen esa emisión, pero no afirman que fuera la causa.",
+                            "Las evidencias no dan el reparto. Solo recogen una parte del total.",
+                            "Esa fecha no encaja con 1948, así que conviene tomarla con cautela.",
+                            "Se trata de una valoración del texto, no de un dato."):
+            with self.subTest(advertencia):
+                self.assertEqual(self.comprobar(f"{self.BUENA} {advertencia}"), (f"{self.BUENA} {advertencia}", []))
+
+    def test_una_advertencia_no_sirve_para_contar_un_hecho(self):
+        for frase in ("Las evidencias muestran una quiebra bancaria provocada por especuladores y no mencionan más.",
+                      "Las evidencias hablan de Stalin y no dicen nada más.",               # nombre que nadie ha citado
+                      "Las evidencias, Stalin incluido, no ofrecen más.",
+                      "Solo recogen que Stalin lo rechazó.",
+                      "Las evidencias solo indican que los bancos franceses quebraron por especulación.",
+                      "Según las evidencias, el plan no ofrece ayudas.",
+                      "Las fuentes de energía no permiten crecer.",
+                      "Las evidencias no mencionan los 13.000 millones finales.",           # cifra que no está en ellas
+                      "El plan fracasó, así que conviene tomarlo con cautela.",
+                      "El Gobierno actuó con cautela.",
+                      "No permiten el comercio."):                                          # sin nada antes: ¿quiénes?
+            with self.subTest(frase):
+                self.assertEqual(self.comprobar(f"{self.BUENA} {frase}"), (self.BUENA, [("sin cita", frase)]))
+
+    def test_a_la_advertencia_se_le_corta_la_afirmacion_que_lleva_pegada(self):
+        self.assertEqual(self.comprobar(self.BUENA + " Las evidencias no dan cifras, pero no bajó la inflación.")[0],
+                         self.BUENA + " Las evidencias no dan cifras.")
+
+    def test_solo_advertencias_no_son_una_respuesta(self):
+        self.assertEqual(self.comprobar("Ninguna de las evidencias da un coste total.")[0], "")
+
+    def test_la_cita_puede_abrir_la_frase(self):
+        for frase in ("Según [1], el plan duró cuatro años.", "De acuerdo con [1], el Congreso aprobó fondos en 1948.",
+                      "Según la historia que recoge [1], el plan duró cuatro años"):
+            with self.subTest(frase):
+                self.assertEqual(self.comprobar(frase), (frase, []))
+
+    def test_la_cita_que_abre_una_frase_vale_solo_para_ella(self):
+        texto, quitado = self.comprobar("Según [1], el plan duró cuatro años. Fue un éxito rotundo.")
+        self.assertEqual((texto, quitado), ("Según [1], el plan duró cuatro años.", [("sin cita", "Fue un éxito rotundo.")]))
+        # …y sus cifras tienen que estar en la evidencia, como las de cualquier otra.
+        self.assertIn("1951", self.comprobar(self.BUENA + " Según [1], acabó en 1951.")[1][0][0])
+        # Con la cita detrás del hecho, lo que sigue a la cita no la tiene.
+        self.assertEqual(self.comprobar("Según la ley, duró cuatro años [1], lo que cambió Europa.")[0], "")
+        self.assertEqual(self.comprobar("Según la ley el plan duró cuatro años [1]. Fue un éxito rotundo.")[0],
+                         "Según la ley el plan duró cuatro años [1].")
+
     def test_final_de_enlace_tras_la_ultima_cita_de_una_frase(self):
         texto = "El Congreso aprobó fondos [1], entre otras medidas."
         self.assertEqual(self.comprobar(texto), (texto, []))
@@ -780,6 +831,19 @@ class Comprobar(unittest.TestCase):
         texto, quitado = self.comprobar("El plan tuvo estas características:\n- Fue muy popular.\n- Duró cuatro años [1].")
         self.assertEqual(texto, "El plan tuvo estas características:\n- Duró cuatro años [1].")
         self.assertEqual(quitado, [("sin cita", "- Fue muy popular.")])
+
+    def test_la_cita_de_la_presentacion_vale_para_los_puntos_de_su_lista(self):
+        lista = "El Congreso fue por partes [1]:\n- fondos por 12.400 millones;\n- un plazo de cuatro años."
+        self.assertEqual(self.comprobar(lista), (lista, []))
+        self.assertEqual(self.comprobar(lista.replace(":\n", ":\n\n")), (lista.replace(":\n", ":\n\n"), []))
+        # …pero sus cifras tienen que estar en esa evidencia,
+        texto, quitado = self.comprobar(lista + "\n- y acabó el 16 de junio.")                # está en la 2, no en la 1
+        self.assertEqual(texto, lista)
+        self.assertIn("16", quitado[0][0])
+        # …y solo vale para la lista: ni para el párrafo que la sigue ni para una lista posterior.
+        for detras in ("Fue un éxito rotundo.", "Además, hubo otros efectos:\n- Fue muy popular."):
+            with self.subTest(detras):
+                self.assertEqual(self.comprobar(f"{lista}\n\n{detras}")[0], lista)
 
     def test_encabezado_sin_nada_citado_debajo(self):
         texto = self.BUENA + "\n\nOtras características:\n- Fue muy popular."
