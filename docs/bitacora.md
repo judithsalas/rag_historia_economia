@@ -1657,3 +1657,95 @@ entra nada que no salga de nuestra base. Lo que cambia es cómo se reconoce lo q
 - **Pruebas.** Siete nuevas en `tests/prueba_consulta.py` (120). De quince roturas hechas a propósito
   se escaparon tres: una era una condición que sobraba, y se quitó; para las otras dos se
   endurecieron los casos. Las cuatro de la lista de impuestos se detectaron a la primera.
+
+## El corpus crece a 3.773 padres: qué hay que volver a medir (17 dic 2026)
+
+Con los 48 artículos de la novena tanda (los misiles de Cuba, Suez, el apartheid, el corralito, Corea
+del Sur…) la base pasa a 3.773 padres y 45.814 hijas. Añadir textos no solo añade respuestas: también
+mueve las medidas y cambia qué preguntas tienen que acabar en abstención.
+
+- **La búsqueda baja un poco, y es lo esperable.** Las 11.621 preguntas generadas son las mismas y ahora
+  hay más padres entre los que elegir: cuatro por significado y una por palabras dan un Recall del
+  90,2 % (antes, 90,9 %); solo las cuatro, 80,6 % (antes, 81,9 %). El orden entre las ocho maneras de
+  buscar no cambia, así que la decisión tampoco.
+- **El mínimo de 0,55 sigue valiendo.** Pierde el 1,0 % de las generadas y ninguna de las 58 escritas a
+  mano con respuesta. Con 0,60 se perderían casi el triple; con 0,65, el 8,1 % y cuatro de las 58.
+- **Cuatro preguntas cambian de etiqueta.** Los misiles de Cuba, Suez, las sanciones del apartheid y la
+  burbuja de los tulipanes debían acabar en abstención y ahora tienen respuesta. La de los
+  tulipanes no se buscaba: la contesta, en una línea, el artículo «Burbuja económica».
+- **Tener un artículo no es tener la respuesta.** «¿Qué consecuencias económicas tuvo la partición de la
+  India?» y la misma pregunta sobre los misiles de Cuba encuentran ya su artículo y siguen en
+  abstención. Leídos los dos, es lo correcto: cuentan la política, no la economía.
+- **Las 25 preguntas sin respuesta acaban todas en abstención** con el modelo local: 9 las para el
+  mínimo de similitud y 16 el modelo.
+
+## Cálculos en las explicaciones sobre una crisis (17 dic 2026)
+
+«¿Qué diferencias existen entre las crisis de 1929 y 2008?» se contestaba bien y sin una sola cifra,
+teniendo las series delante. Ahora la explicación de una crisis lleva debajo lo que midieron.
+
+- **En un bloque aparte.** La alternativa era dar los cálculos al modelo como una evidencia más, para
+  que los escribiera dentro del texto. Se descartó: las cifras de las series no pasan por el modelo, y
+  esa regla es la que permite decir que ninguna está inventada.
+- **Todas las crisis se miden igual**, para que se puedan comparar. Con X_t el valor de un año y p el de
+  PIB más alto entre el del inicio de la crisis y el anterior:
+
+  | Medida | Cuenta |
+  |---|---|
+  | Caída del PIB | mín_k 100 · (X_{p+k} / X_p − 1), con k = 1…5 |
+  | Recuperación | el primer año posterior al peor en que X_t ≥ X_p |
+  | Subida del paro | máx_k U_{q+k} − U_q, con q el año de paro más bajo de esos dos |
+  | Precios | variación entre p y el peor año (si el PIB no cayó, el quinto) |
+
+- **Con la misma vara.** Si la pregunta nombra dos crisis, se usa la serie que cubre las dos. Para
+  España en 1929 y 2008 es la de Maddison; para 2008 sola, la del Banco Mundial. El paro no lo
+  permite: ninguna serie llega de 1929 a 2008, y cada dato cita la suya.
+- **Siete crisis**: 1929, las del petróleo de 1973 y 1979, la deuda latinoamericana, 2008, el euro y la
+  pandemia. La asiática de 1997 no está: no hay series de Tailandia, Indonesia ni Corea del Sur, y
+  el agregado de su región incluye China y Japón.
+- **Lo que no dicen.** Miden lo que pasó después, no qué parte se debe a la crisis. España no vuelve al
+  nivel de 1929 hasta 1954, y en medio hay una guerra civil. La respuesta lo avisa.
+- **Dos fallos que solo se vieron en la página.** El modelo acababa diciendo que «las evidencias no
+  ofrecen cifras comparables» justo encima de ellas: ahora sabe que van aparte, aunque no cuáles son.
+  Y la segunda crisis salía apelotonada en un párrafo. Lo mismo pasaba ya con la segunda tabla de
+  cualquier pregunta con dos series, como el PIB per cápita, y nadie lo había visto: las pruebas
+  miraban el texto, no cómo se pinta.
+- **El navegador guardaba la página antigua.** Tras corregirla se seguía viendo la de antes. El
+  servidor le pide ahora que pregunte si ha cambiado.
+- **Pruebas.** Doce nuevas en `tests/prueba_consulta.py` (132). Las cuentas se repiten con otro código
+  leyendo el fichero, sin números escritos a mano, porque las fuentes revisan sus datos. Catorce
+  roturas hechas a propósito: al principio se escapó una, la del año de partida del paro.
+
+## Preguntas cortas con un nombre propio (17 dic 2026)
+
+«¿Qué fue el corralito argentino?» se contestaba y «¿Qué fue el corralito?» acababa en abstención, con
+un artículo entero dedicado a él. La causa: el modelo de embeddings no conoce la palabra y la pregunta
+no trae ninguna otra. Su mejor padre se quedaba en 0,51, era del Muro de Berlín, y la búsqueda por
+palabras solo se hacía si alguno pasaba el mínimo de 0,55.
+
+- **La regla nueva.** Si ningún padre llega al mínimo, valen los que hablan del nombre por el que se
+  pregunta, hasta cuatro. Con C las palabras con contenido de la pregunta, n_t los padres que tienen la
+  palabra t, N el total y r la más rara de C, un padre d vale si
+
+      C ⊆ d,   n_r / N ≤ 0,01   y   f(r, d) ≥ 2
+
+  Tiene todas las palabras; la más rara lo es de verdad; y la dice al menos dos veces.
+- **Por qué no bajar el mínimo.** El corralito pide 0,51 y Soros 0,47, y con 0,45 solo se paran 3 de las
+  25 preguntas sin respuesta en vez de 9.
+- **Por qué «dos veces».** Pidiendo solo que la palabra aparezca, «¿Qué es el fútbol?» abría la puerta
+  por un artículo sobre la peseta que lo menciona de pasada.
+- **Las otras preguntas no cambian.** De las 90 de desarrollo con respuesta o abstención conocida, la
+  regla no abre ninguna: las 9 que paraba el mínimo siguen paradas.
+- **Comprobada con 42 preguntas que no se usaron para ajustarla**, 19 de economía y 23 ajenas. Abre
+  cinco, todas de economía: la PAC, Menem, los chaebol, Fannie Mae y Northern Rock. El modelo local
+  contesta las tres primeras y se abstiene en las otras dos.
+- **Abrir la puerta no es contestar.** «¿Qué es una mesa?» también pasa, por las mesas de negociación de
+  la reunificación alemana, y el modelo se abstiene. La segunda capa sigue haciendo falta.
+- **Lo que no arregla.** Un nombre que los textos solo mencionan una vez por padre (Janet Yellen) sigue en
+  abstención. El 1 % es un corte, y «agua» se queda fuera por un solo padre: 38, con el límite en 37.
+- **La respuesta vale lo que vale el texto.** De la troika, el modelo local dice que la forman el BCE, el
+  FMI y «un fondo patrocinado por un gobierno europeo». Es lo que pone el fragmento que recibió, y otro
+  del mismo artículo, que no llegó, dice lo correcto: la Comisión Europea.
+- **Pruebas.** Dos nuevas en `tests/prueba_consulta.py` (134) y ocho roturas hechas a propósito. Se
+  escaparon dos al principio, y por eso ahora se comprueba también que las palabras estén en el mismo
+  padre y que un documento no salga dos veces.
