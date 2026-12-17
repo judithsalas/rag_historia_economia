@@ -22,6 +22,10 @@ import numpy as np
 
 K1, B = 1.5, 0.75
 
+# Cuándo los padres hablan de verdad de un nombre y no solo lo mencionan (ver PorPalabras.que_tratan_de).
+RARA = 0.01      # la palabra está, como mucho, en uno de cada cien padres («corralito» sí; «vida», no)
+REPETIDA = 2     # y el padre la dice al menos dos veces
+
 
 def sin_acentos(texto):
     """El mismo texto, letra por letra, sin tildes: «Japón» y «Japon» tienen que ser el mismo país."""
@@ -37,7 +41,7 @@ class PorPalabras:
     """Índice BM25 de una lista de padres: título, sección y texto. Se refiere a cada padre por su posición."""
 
     def __init__(self, padres):
-        cuentas = [Counter(palabras(f"{padre['titulo']} {padre['seccion']} {padre['texto']}")) for padre in padres]
+        self.cuentas = cuentas = [Counter(palabras(f"{padre['titulo']} {padre['seccion']} {padre['texto']}")) for padre in padres]
         largos = np.array([sum(cuenta.values()) for cuenta in cuentas])
         donde = defaultdict(list)
         for i, cuenta in enumerate(cuentas):
@@ -62,6 +66,20 @@ class PorPalabras:
         """Posiciones de los padres con más puntos, de más a menos. Quien no comparte ninguna palabra no cuenta."""
         puntos = self.puntuar(pregunta)
         return [int(i) for i in np.argsort(-puntos, kind="stable")[:cuantos] if puntos[i] > 0]
+
+    def que_tratan_de(self, pregunta, claves, cuantos):
+        """Posiciones de los padres que hablan de todas las palabras de «claves», por orden de puntos.
+
+        La más rara de ellas tiene que serlo de verdad (RARA) y salir repetida (REPETIDA): un artículo sobre la
+        peseta menciona el fútbol una vez y no sirve para contestar qué es el fútbol.
+        """
+        if not claves or not set(claves) <= self.pesos.keys():
+            return []
+        rara = max(claves, key=self.idf.get)
+        if len(self.pesos[rara][0]) > RARA * self.total:
+            return []
+        return [i for i in self.mejores(pregunta, self.total)
+                if self.cuentas[i][rara] >= REPETIDA and all(clave in self.cuentas[i] for clave in claves)][:cuantos]
 
     def mejor_trozo(self, pregunta, trozos):
         """Posición del trozo de texto con las palabras de la pregunta que más pesan (la suma de sus idf)."""

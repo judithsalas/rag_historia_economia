@@ -56,7 +56,8 @@ function textoDeEtapa(e) {
       return e.validas
         ? `${plural(e.validas, "evidencia supera", "evidencias superan")} el mínimo de similitud (la mejor, ${coma(e.mejor, 2)})`
           + (e.por_palabras ? "; otra más, encontrada por sus palabras" : "")
-        : `Ninguna evidencia llega al mínimo de similitud (la mejor, ${coma(e.mejor, 2)}; el mínimo es ${coma(e.minimo, 2)})`;
+        : `Ninguna evidencia llega al mínimo de similitud (la mejor, ${coma(e.mejor, 2)}; el mínimo es ${coma(e.minimo, 2)})`
+          + (e.por_palabras ? `, pero ${plural(e.por_palabras, "habla", "hablan")} de lo que preguntas con esas mismas palabras` : "");
     case "redactando": return `Redactando con ${nombreDe(e.modelo)} a partir de ${plural(e.evidencias, "evidencia", "evidencias")}`;
     case "comprobada":
       if (!e.responde) return "El modelo no ha encontrado la respuesta en las evidencias";
@@ -263,7 +264,8 @@ function pintarRespuesta(nodo, resultado) {
 // Los documentos que devolvió la búsqueda, con su similitud y lo que se hizo con cada uno.
 function pintarRecuperados(como, resultado) {
   if (!resultado.evidencias?.length) return;
-  const anadido = resultado.evidencias.some((evidencia) => evidencia.por_palabras) ? " (y el que se añade por sus palabras)" : "";
+  const porPalabras = resultado.evidencias.filter((evidencia) => evidencia.por_palabras).length;
+  const anadido = porPalabras ? ` (y ${porPalabras > 1 ? "los que se añaden" : "el que se añade"} por sus palabras)` : "";
   como.append(crear("p", "recuperados-rotulo", `Documentos recuperados, del más al menos parecido a la pregunta${anadido}:`));
   const lista = como.appendChild(crear("ul", "recuperados"));
   for (const evidencia of resultado.evidencias) {

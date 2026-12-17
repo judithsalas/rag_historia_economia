@@ -8,7 +8,8 @@ Una pregunta sigue uno de tres caminos, que decide `interpretar` con reglas (sin
                   antes de abstenerse, y la respuesta dice que no sale de las series.
     cualitativa   se buscan los K padres más parecidos; si el mejor no llega al umbral, la
                   respuesta es el mensaje de abstención; si llega, se añade el mejor por
-                  palabras y el modelo responde solo con el texto original de esos padres y
+                  palabras (o, en una pregunta corta con un nombre que los vectores no
+                  conocen, los que hablan de él) y el modelo responde solo con el texto original de esos padres y
                   cita cada afirmación. Si la pregunta nombra una crisis, el código añade
                   debajo lo que midieron las series (crisis.py): caída del PIB, recuperación,
                   paro y precios. El modelo tampoco ve esas cifras.
@@ -48,7 +49,7 @@ import series
 import troceado
 import vectores
 from muestra_clio import leer_padres
-from palabras import PorPalabras, sin_acentos
+from palabras import PorPalabras, palabras, sin_acentos
 
 LOCAL = "gemma4:12b"    # modelo de Ollama: ni pide conexión ni cuesta
 # Modelo que redacta por defecto: el de la API de Claude que nombra .env (de pago; ver clio.DE_LA_API) y, si
@@ -658,6 +659,18 @@ def menciona(padre, anios):
     return any(anio in padre["texto"] or anio in padre["seccion"] for anio in anios)
 
 
+# Palabras que preguntan y no dicen de qué: «¿Qué fue el corralito?» pregunta solo por «corralito».
+PREGUNTAN = frozenset("que fue son era eran quien quienes como cual cuales cuanto cuanta cuantos cuantas por hay "
+                      "significa llama llamaba llaman funciona consiste consistio paso ocurrio sucedio sabes explica explicame "
+                      "what was who were how did does".split())
+
+
+def de_que_trata(pregunta):
+    """Las palabras con contenido de una pregunta, sin tildes, sin años y sin repetir."""
+    return [palabra for palabra in dict.fromkeys(palabras(pregunta))
+            if not palabra.isdigit() and palabra not in PREGUNTAN and palabra not in DE_ENLACE and palabra not in RELLENO]
+
+
 def recuperar(pregunta, comparados=()):
     """Las evidencias de una pregunta, numeradas desde 1: K por significado y, si alguna vale, una por palabras.
 
@@ -678,6 +691,12 @@ def recuperar(pregunta, comparados=()):
     las válidas. No se le pide el mínimo de similitud: existe para encontrar lo que el significado
     no ve, y con el mínimo se perdían «corralito» y la libra de 1992 (0,53 las dos). Pero solo se
     busca si alguna de las otras lo pasa: quien decide si hay de qué hablar es el significado.
+
+    Con una excepción: una pregunta corta con un nombre propio («¿Qué fue el corralito?») no se parece
+    a nada, porque el vector no conoce la palabra. Si ninguna llega al mínimo, valen los padres (hasta K)
+    que hablan de todas las palabras de la pregunta: ver PorPalabras.que_tratan_de. Si tampoco los hay,
+    no queda ninguna evidencia válida y el sistema se abstiene sin llamar al modelo.
+
     Con ella, el padre esperado de las preguntas generadas está entre las evidencias en el 90,2 %
     en vez de en el 80,6 % (comparar_busqueda.py).
     """
@@ -699,16 +718,24 @@ def recuperar(pregunta, comparados=()):
     for evidencia in evidencias:
         evidencia["valida"] = evidencia["similitud"] >= prompts.UMBRAL_SIMILITUD
     validas = sum(evidencia["valida"] for evidencia in evidencias)
+    indice, numerados = indice_de_palabras()
     if validas:
-        indice, numerados = indice_de_palabras()
-        anios = re.findall(ANIO, pregunta)
-        otros = [numerados[i] for i in indice.mejores(pregunta, CANDIDATOS) if numerados[i]["id_padre"] not in hallados]
-        for padre in sorted(otros, key=lambda padre: not menciona(padre, anios))[:1]:
-            similitud = max(vectores.similitud_de(conocimiento, vector, padre["id_padre"]) for vector in de_las_consultas)
-            hijas = troceado.formar_hijas(padre)
-            n_hija = hijas[indice.mejor_trozo(pregunta, [hija["texto"] for hija in hijas])]["n_hija"]
-            evidencias.insert(validas, {"similitud": round(similitud, 3), "n_hija": n_hija, "padre": padre,
-                                        "por_palabras": True, "valida": True})
+        otros, cuantos = indice.mejores(pregunta, CANDIDATOS), 1
+    else:
+        otros, cuantos = indice.que_tratan_de(pregunta, de_que_trata(pregunta), CANDIDATOS), K
+    anios = re.findall(ANIO, pregunta)
+    otros = [numerados[i] for i in otros if not validas or numerados[i]["id_padre"] not in hallados]
+    de_palabras = []
+    for padre in sorted(otros, key=lambda padre: not menciona(padre, anios))[:cuantos]:
+        similitud = max(vectores.similitud_de(conocimiento, vector, padre["id_padre"]) for vector in de_las_consultas)
+        hijas = troceado.formar_hijas(padre)
+        n_hija = hijas[indice.mejor_trozo(pregunta, [hija["texto"] for hija in hijas])]["n_hija"]
+        de_palabras.append({"similitud": round(similitud, 3), "n_hija": n_hija, "padre": padre,
+                            "por_palabras": True, "valida": True})
+    # Un padre que no llegaba al mínimo y ahora vale por sus palabras no se enseña dos veces.
+    ahora_valen = {evidencia["padre"]["id_padre"] for evidencia in de_palabras}
+    evidencias = [evidencia for evidencia in evidencias if evidencia["padre"]["id_padre"] not in ahora_valen]
+    evidencias[validas:validas] = de_palabras
     return [{"n": n, **evidencia} for n, evidencia in enumerate(evidencias, start=1)]
 
 
@@ -1157,11 +1184,12 @@ def responder(pregunta, modelo=MODELO, avisar=None):
         comparados = lectura["anios"] if compara and not lectura["rango"] else ()
         avisar("buscando")
         evidencias = resultado["evidencias"] = recuperar(lectura["pregunta"], comparados)
-        # Primera capa de la abstención: si ni el mejor padre se parece, no se llama al modelo.
+        # Primera capa de la abstención: si ningún padre se parece ni habla del nombre por el que se pregunta,
+        # no se llama al modelo.
         validas = [evidencia for evidencia in evidencias if evidencia["valida"]]
         por_palabras = sum(evidencia["por_palabras"] for evidencia in evidencias)
         avisar("evidencias", validas=len(validas) - por_palabras, por_palabras=por_palabras,
-               mejor=evidencias[0]["similitud"] if evidencias else 0, minimo=prompts.UMBRAL_SIMILITUD)
+               mejor=max((evidencia["similitud"] for evidencia in evidencias), default=0), minimo=prompts.UMBRAL_SIMILITUD)
         if validas:
             resultado["modelo"] = modelo
             resultado["llamada"] = {"modelo": modelo}

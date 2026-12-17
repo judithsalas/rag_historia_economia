@@ -29,6 +29,7 @@ import crisis    # noqa: E402
 import prompts   # noqa: E402
 import series    # noqa: E402
 import troceado  # noqa: E402
+import palabras  # noqa: E402
 from palabras import PorPalabras  # noqa: E402
 
 ABSTENCION = prompts.MENSAJE_SIN_DATOS
@@ -172,10 +173,40 @@ class Busqueda(unittest.TestCase):
         ids = [evidencia["padre"]["id_padre"] for evidencia in self.recuperar("Crisis: causas, consecuencias y legado")]
         self.assertEqual(sorted(ids), ["a", "b", "c", "d"])               # las cuatro que comparten palabras ya están
 
+    def sin_parecido(self, pregunta):
+        return self.recuperar(pregunta, [(id_padre, similitud / 2) for id_padre, similitud in self.PARECIDOS])
+
     def test_si_ninguna_llega_al_minimo_no_se_busca_por_palabras(self):
-        # Quien decide si hay de qué hablar es el significado: el sistema se abstiene como antes
-        evidencias = self.recuperar("¿Qué fue el corralito?", [(id_padre, similitud / 2) for id_padre, similitud in self.PARECIDOS])
-        self.assertEqual([(evidencia["valida"], evidencia["por_palabras"]) for evidencia in evidencias], [(False, False)] * 4)
+        # Quien decide si hay de qué hablar es el significado. «Bancos» sale en dos de los siete padres: no es un nombre.
+        for pregunta in ("¿Qué fue el corralito?", "¿Qué son los bancos?", "Receta de tortilla"):
+            evidencias = self.sin_parecido(pregunta)
+            self.assertEqual([(evidencia["valida"], evidencia["por_palabras"]) for evidencia in evidencias], [(False, False)] * 4)
+
+    def test_un_nombre_del_que_hablan_los_padres_abre_la_puerta(self):
+        with mock.patch.object(palabras, "RARA", 0.2):      # con siete padres, «rara» es estar en uno solo
+            evidencias = self.sin_parecido("¿Qué fue el corralito?")
+            self.assertEqual([evidencia["padre"]["id_padre"] for evidencia in evidencias], ["otro", "a", "b", "c", "d"])
+            self.assertEqual([(evidencia["n"], evidencia["valida"], evidencia["por_palabras"]) for evidencia in evidencias][:2],
+                             [(1, True, True), (2, False, False)])
+            # Dicha una sola vez («dinero», en el mismo padre) es una mención, no el tema
+            self.assertFalse(any(evidencia["valida"] for evidencia in self.sin_parecido("¿Qué es el dinero?")))
+            # Todas las palabras de la pregunta y en el mismo padre, no alguna («inaugural» está en el discurso)
+            for pregunta in ("¿Qué fue el corralito noruego?", "¿Qué fue el corralito inaugural?"):
+                self.assertFalse(any(evidencia["valida"] for evidencia in self.sin_parecido(pregunta)), pregunta)
+            # Si ya estaba entre los que no llegan al mínimo, no sale dos veces
+            repetido = self.recuperar("¿Qué fue el corralito?", [("otro", 0.5), ("a", 0.4), ("b", 0.3), ("c", 0.2)])
+            self.assertEqual([evidencia["padre"]["id_padre"] for evidencia in repetido], ["otro", "a", "b", "c"])
+
+    def test_con_la_base_de_verdad_las_preguntas_cortas_con_un_nombre(self):
+        for pregunta, titulo in [("¿Qué fue el corralito?", "Corralito"), ("¿Quién fue George Soros?", "Black Wednesday")]:
+            with self.subTest(pregunta):
+                validas = [evidencia for evidencia in consulta.recuperar(pregunta) if evidencia["valida"]]
+                self.assertIn(titulo, [evidencia["padre"]["titulo"] for evidencia in validas])
+                self.assertLessEqual(len(validas), consulta.K)
+        for pregunta in ("¿Qué es el fútbol?", "¿Quién fue Picasso?", "¿Qué es la vida?", "Hola",
+                         "Receta de tortilla de patatas", "¿Cuál es la capital de Australia?"):
+            with self.subTest(pregunta):
+                self.assertFalse(any(evidencia["valida"] for evidencia in consulta.recuperar(pregunta)))
 
     def test_la_de_palabras_va_detras_de_las_que_valen(self):
         # Así las que se pasan al modelo se numeran seguidas y las series siguen detrás
