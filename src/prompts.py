@@ -1,5 +1,7 @@
 """Prompts y parámetros del RAG de Historia de la Economía (siglos XX y XXI)."""
 
+import re
+
 # Baja = respuestas estables y reproducibles. No evita por sí sola que el modelo invente:
 # eso lo evitan las reglas del prompt y el umbral de similitud.
 TEMPERATURA = 0.1
@@ -144,6 +146,18 @@ NOTA_MIXTA = (
     "valores. Explica con las evidencias el contexto, las causas y las consecuencias.)"
 )
 
+# Se añade a la regla 3 de PROMPT_RESPONDER solo si alguna evidencia lo necesita: con las demás, el
+# prompt es el mismo que se midió.
+AVISO_ESCALAS = """
+   En las evidencias en inglés, «billion» son mil millones y «trillion» es un billón:
+   «6.7 billion» se escribe «6.7 mil millones», nunca «6.7 billones»."""
+
+
+def aviso_escalas(evidencias):
+    """Cómo se traducen «billion» y «trillion», si aparecen en el texto de las evidencias."""
+    return AVISO_ESCALAS if re.search(r"billion|trillion", evidencias, re.I) else ""
+
+
 PROMPT_RESPONDER = PERSONALIDAD + """
 
 Respondes preguntas sobre historia económica de los siglos XX y XXI.
@@ -156,7 +170,7 @@ Reglas:
    cuenta. Las frases que solo presentan o enlazan lo que ya has citado (una introducción,
    una transición, un cierre) van sin cita y no pueden añadir ningún hecho.
 3. No calcules, redondees ni deduzcas cifras. Copia valores, unidades y periodos
-   tal como aparecen en las evidencias.
+   tal como aparecen en las evidencias.{aviso_escalas}
 4. Distingue los hechos de las interpretaciones ("según...", "se atribuye a...").
 5. Si las evidencias no tratan de lo que se pregunta, contesta exactamente:
    "{mensaje_sin_datos}"

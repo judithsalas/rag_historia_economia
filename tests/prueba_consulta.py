@@ -767,5 +767,48 @@ class Comprobar(unittest.TestCase):
         self.assertEqual(self.comprobar("Las evidencias no mencionan quién lo propuso.")[0], "")
 
 
+class Cantidades(unittest.TestCase):
+    """«Billion» no es «billón»: una cifra se compara con su palabra de escala."""
+
+    FUENTE = ("The contracts were worth HK$6.7 billion [US$1 billion]; losses of US$1.71 trillion; GDP fell from €242 billion "
+              "in 2008 to €179 billion in 2014; £1.1 billion in lost sales; €22.6bn; between €260 and €270 billion; 300,000 jobs. "
+              "Costó 85 300 millones y 4,3 billones de marcos; 12.400 millones. En millones de dólares: 45 600.")
+
+    def test_la_misma_cantidad_vale_aunque_se_escriba_de_otra_forma(self):
+        for frase in ("6.7 mil millones", "6.700 millones", "1.000 millones de dólares", "1,71 billones", "1.100 millones de libras",
+                      "1,100 millones de libras", "22.600 millones", "85.300 millones", "4.3 billones", "12,4 mil millones",
+                      "300 mil empleos", "300.000 empleos", "entre 260 y 270 mil millones", "entre 260.000 y 270.000 millones",
+                      "de 242 mil millones en 2008 a 179 mil millones en 2014"):
+            with self.subTest(frase):
+                self.assertEqual(consulta.cifras_ajenas(frase, self.FUENTE), [])
+
+    def test_los_mismos_digitos_con_otra_escala_son_otra_cantidad(self):
+        for frase in ("6.7 billones", "1 billón", "1.71 mil millones", "4,3 mil millones", "12.400 mil millones", "1,1 billones",
+                      "300 millones", "270 billones"):
+            with self.subTest(frase):
+                self.assertEqual(consulta.cifras_ajenas(f"Fueron {frase} de dólares", self.FUENTE), [frase])
+
+    def test_en_un_intervalo_la_primera_cifra_lleva_la_escala_de_la_segunda(self):
+        fuente = "It cost between €1.2 and €1.5 billion."
+        self.assertEqual(consulta.cifras_ajenas("Costó entre 1200 y 1500 millones", fuente), [])
+        self.assertEqual(consulta.cifras_ajenas("Costó entre 1.2 billones y 1.5 billones", fuente), ["1.2 billones", "1.5 billones"])
+
+    def test_si_la_fuente_no_pone_la_escala_al_lado_bastan_los_digitos(self):
+        self.assertEqual(consulta.cifras_ajenas("45.600 millones de dólares", self.FUENTE), [])
+
+    def test_una_cifra_de_un_digito_sin_escala_en_la_fuente_no_se_mira(self):
+        self.assertEqual(consulta.cifras_ajenas("3 millones de parados y 5 bancos", self.FUENTE), [])
+
+    def test_la_frase_con_la_escala_cambiada_no_se_entrega(self):
+        evidencias = [{"n": 1, "padre": {"pageid": 1, "titulo": "Black Monday", "seccion": "", "texto": self.FUENTE}}]
+        texto, quitado = consulta.comprobar("Hubo pérdidas de 1.71 billones [1]. Los contratos valían 6.7 billones [1].", evidencias, "")
+        self.assertEqual(texto, "Hubo pérdidas de 1.71 billones [1].")
+        self.assertEqual(quitado[0][0], "cifras que no están en la evidencia citada: 6.7 billones")
+
+    def test_el_aviso_al_modelo_solo_va_si_hace_falta(self):
+        self.assertIn("nunca «6.7 billones»", prompts.aviso_escalas("US$1.71 trillion"))
+        self.assertEqual(prompts.aviso_escalas("12 400 millones de dólares"), "")
+
+
 if __name__ == "__main__":
     unittest.main()

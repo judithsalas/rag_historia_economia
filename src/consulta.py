@@ -24,9 +24,10 @@ un modelo copia mal las direcciones web.
 
 Lo que el modelo escribe no se entrega tal cual: `comprobar` quita toda frase que no acabe en
 una cita a una evidencia que existe o que traiga una cifra que no está en la evidencia que
-cita, y la respuesta dice cuántas se han quitado. Si no queda ninguna, la respuesta es la
-abstención. El código garantiza citas y cifras; no puede garantizar que una frase sin cifras
-diga lo mismo que su evidencia: eso se mide en la evaluación.
+cita (o que esté con otra escala: «billion» no es «billones»), y la respuesta dice cuántas se
+han quitado. Si no queda ninguna, la respuesta es la abstención. El código garantiza citas y
+cifras; no puede garantizar que una frase sin cifras diga lo mismo que su evidencia: eso se
+mide en la evaluación.
 """
 
 import re
@@ -660,10 +661,75 @@ def pedir(prompt, modelo, traza=None):
     return texto.strip()
 
 
+MILES_CON_ESPACIO = re.compile(r"(?<=\d)[\s\u00a0\u202f](?=\d{3}(?!\d))")
+
+
 def digitos_de(texto):
     """Las cifras de un texto, solo con sus dígitos: «12 400», «12.400» y «12,400» son la misma."""
-    texto = re.sub(r"(?<=\d)[\s\u00a0\u202f](?=\d{3}(?!\d))", "", texto)
-    return {re.sub(r"\D", "", cifra) for cifra in clio.NUMERO.findall(texto) if len(cifra) > 1}
+    return {re.sub(r"\D", "", cifra) for cifra in clio.NUMERO.findall(MILES_CON_ESPACIO.sub("", texto)) if len(cifra) > 1}
+
+
+# Exponente de la palabra que sigue a una cifra. «Billion» no es «billón»: son mil millones.
+ESCALAS = {"mil": 3, "thousand": 3, "millon": 6, "millones": 6, "million": 6, "mil millones": 9, "millardos": 9,
+           "billion": 9, "bn": 9, "billon": 12, "billones": 12, "millones de millones": 12, "trillion": 12, "tn": 12}
+CANTIDAD = re.compile(rf"({clio.NUMERO.pattern})(?:[\s-]*({'|'.join(sorted(ESCALAS, key=len, reverse=True))})\b)?")
+# «Entre 260.000 y 270.000 millones», «€260 to €270 billion»: la primera cifra lleva la escala de la segunda.
+ENTRE_DOS = re.compile(r"\s*(?:[-–—]|y|e|a|o|u|and|to|or)\s*(?:[a-z]{0,3}[$€£]\s*)?")
+
+
+def lecturas_de(cifra):
+    """Los números que puede ser una cifra escrita: «1.100» es 1100 en español y 1,1 en inglés."""
+    separadores, grupos = re.findall(r"[.,]", cifra), re.split(r"[.,]", cifra)
+    entero, decimal = Decimal("".join(grupos)), Decimal("".join(grupos[:-1]) + "." + grupos[-1]) if separadores else None
+    if not separadores or len(separadores) > 1 and len(set(separadores)) == 1:     # «12400» o «1.675.615»
+        return {entero}
+    if len(separadores) > 1 or len(grupos[-1]) != 3:                               # «8.438,7» o «6.7»
+        return {decimal}
+    return {entero, decimal}
+
+
+def cantidades_de(texto):
+    """Las cifras de un texto con su escala: lista de (cómo está escrita, dígitos, exponentes, valores).
+
+    El valor es la cifra por 10 elevado al exponente de su palabra de escala (0 si no lleva ninguna).
+    """
+    texto = MILES_CON_ESPACIO.sub("", texto)
+    plano = sin_acentos(texto).lower()
+    cantidades, siguiente = [], None
+    for hallado in reversed(list(CANTIDAD.finditer(plano))):     # del final al principio: la escala se hereda hacia atrás
+        cifra, escala = hallado.groups()
+        exponentes = {ESCALAS[escala] if escala else 0}
+        heredada = not escala and siguiente and siguiente[1] and ENTRE_DOS.fullmatch(plano, hallado.end(), siguiente[0])
+        if heredada:
+            exponentes.add(siguiente[1])
+        siguiente = (hallado.start(), ESCALAS[escala] if escala else siguiente[1] if heredada else 0)
+        cantidades.append((texto[hallado.start():hallado.end()], re.sub(r"\D", "", cifra), exponentes,
+                           {numero.scaleb(exponente) for numero in lecturas_de(cifra) for exponente in exponentes}))
+    return cantidades
+
+
+def cifras_ajenas(frase, fuente):
+    """Las cifras de una frase que no están en el texto de su fuente, tal como la frase las escribe.
+
+    - Si la fuente trae esos dígitos con una escala, tiene que ser la misma: «6.7 billion» no es «6.7 billones».
+    - Si no, vale la que tiene el mismo valor («£1.1 billion» y «1.100 millones de libras») o, donde la
+      fuente no le pone escala al lado (una tabla «en millones»), los mismos dígitos.
+    - Una cifra de un solo dígito solo se mira en el primer caso: los textos la escriben a menudo con letra.
+    """
+    valores, exponentes = set(), {}      # exponentes: dígitos → escalas con que los escribe la fuente
+    for _, digitos, suyos, sus_valores in cantidades_de(fuente):
+        valores |= sus_valores
+        exponentes.setdefault(digitos, set()).update(suyos)
+    ajenas = []
+    for escrita, digitos, suyos, sus_valores in cantidades_de(frase):
+        escalas = exponentes.get(digitos, set()) - {0}
+        if suyos != {0} and escalas:
+            ajena = not suyos & escalas
+        else:
+            ajena = len(digitos) > 1 and digitos not in exponentes and not sus_valores & valores
+        if ajena:
+            ajenas.append(escrita)
+    return sorted(ajenas)
 
 
 def cierra_frase(tramo):
@@ -678,7 +744,7 @@ def pega_de(frase, padres, pregunta):
         return f"cita una evidencia que no existe: {sorted(numeros - set(padres))}"
     fuente = " ".join(prompts.cabecera(padres[n]) + " " + padres[n]["texto"] for n in numeros)
     # Los años de la pregunta sí valen: «en 1933» puede venir de ella.
-    ajenas = sorted(digitos_de(CITA.sub(" ", frase)) - digitos_de(fuente + " " + pregunta))
+    ajenas = cifras_ajenas(CITA.sub(" ", frase), fuente + " " + pregunta)
     return f"cifras que no están en la evidencia citada: {', '.join(ajenas)}" if ajenas else ""
 
 
@@ -864,6 +930,7 @@ def redactar(pregunta, evidencias, modelo, nota="", traza=None):
     bloques = "\n\n".join(f"[{evidencia['n']}] {prompts.cabecera(evidencia['padre'])}\n{evidencia['padre']['texto']}"
                           for evidencia in evidencias)
     traza["prompt"] = prompts.PROMPT_RESPONDER.format(mensaje_sin_datos=prompts.MENSAJE_SIN_DATOS, evidencias=bloques,
+                                                      aviso_escalas=prompts.aviso_escalas(bloques),
                                                       pregunta=f"{pregunta}\n{nota}".strip())
     inicio = time.perf_counter()
     try:
