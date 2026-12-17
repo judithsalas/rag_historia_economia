@@ -100,6 +100,7 @@ DURACION = re.compile(r"cu[aá]nto (?:tiempo|dur[oó]|tard[oó])|cu[aá]ntos (?:
 # «¿Cuánto subió…?» pide un cambio, no un nivel: con un solo año se calcula respecto al año anterior.
 SUBE_O_BAJA = re.compile(r"\b(?:subi|baj(?:[oó]\b|aron|ada)|cay|ca[ií]d|creci|aument|disminu|descen|redu[jc]"
                          r"|apreci|depreci|devalu|encareci|abarat|hundi|desplom|rose|fell|increase|decrease)", re.I)
+INFLACION = re.compile(r"\b(?:in|de)fla(?:ci|ti)", re.I)
 COMPARA = re.compile(r"\bcompar", re.I)
 # «¿Qué fue la crisis de deuda…?» pide una definición: que nombre una serie («deuda») no la hace de cifras.
 DEFINE = re.compile(r"qu[eé] (?:fue|es|era|son|fueron|significa)\b", re.I)
@@ -230,6 +231,13 @@ def nombres_desconocidos(resto):
             and sin_acentos(palabra.strip(".?!¿¡")).lower() not in vocabulario()]
 
 
+# «Los precios» a secas son los de consumo. «Los precios de la vivienda» o «los precios agrícolas» son otra
+# cosa, que el catálogo no tiene: ahí la palabra no nombra ninguna serie («·» es una serie ya nombrada).
+PRECIOS = ("precios", "prices")
+DE_OTRA_COSA = (r"(?!\s+(?:del?(?:\s+l[oa]s?)?|of(?:\s+the)?)\s+(?!(?:consumo|" + "|".join(sorted(RELLENO)) + r")\b)[\w·]"
+                r"|\s+(?:agr|industr|inmobil|energ|aliment))")
+
+
 @lru_cache(maxsize=None)
 def nombres_de_series():
     """Nombres y sinónimos con que el catálogo llama a sus series, sin tildes y en minúsculas: nombre → ids.
@@ -265,11 +273,29 @@ def series_nombradas(texto):
     """Series cuyo nombre aparece tal cual en un texto, y el texto sin esos nombres (sin tildes, en minúsculas)."""
     nombradas, resto = set(), sin_acentos(texto).lower()
     for nombre, ids in sorted(nombres_de_series().items(), key=lambda par: -len(par[0])):   # «PIB per cápita» antes que «PIB»
-        patron = re.compile(r"(?<!\w)" + re.escape(nombre) + r"(?!\w)")
+        patron = re.compile(r"(?<!\w)" + re.escape(nombre) + r"(?!\w)" + (DE_OTRA_COSA if nombre in PRECIOS else ""))
         if patron.search(resto):
             nombradas |= ids
-            resto = patron.sub(lambda hallado: " " * len(hallado.group()), resto)
+            resto = patron.sub(lambda hallado: "·" * len(hallado.group()), resto)
     return nombradas, resto
+
+
+def con_mas_dato(nombradas, ambitos, anios):
+    """De las series nombradas, las que tienen dato en más ámbitos de la pregunta, en alguno de sus años.
+
+    «Precios» nombra dos series: el índice de Estados Unidos (desde 1913) y la inflación del Banco Mundial
+    (22 ámbitos, desde 1960). El vector no sabe de cobertura: para España elegía la primera y no había dato.
+    Como `cifras` da todas las series de un mismo concepto, aquí cuenta el concepto entero. Si empatan, o
+    si ninguna tiene dato, se devuelven todas y decide el vector.
+    """
+    catalogo, _, _, _ = series.cargar()
+
+    def con_dato(concepto):
+        hermanas = [indicador_id for indicador_id, fila in catalogo.items() if fila["concepto"] == concepto]
+        return sum(any(series.valor(indicador_id, ambito, anio) for indicador_id in hermanas for anio in anios)
+                   for ambito in ambitos)
+    cuantos = {indicador_id: con_dato(catalogo[indicador_id]["concepto"]) for indicador_id in nombradas}
+    return {indicador_id for indicador_id in nombradas if cuantos[indicador_id] == max(cuantos.values())}
 
 
 def serie_de(texto, candidatas=()):
@@ -297,9 +323,10 @@ def interpretar(pregunta):
     # La serie se busca con lo que queda al quitar países y fechas: así pesa el indicador.
     resto = " ".join(re.sub(ANIO, " ", MES.sub(" ", resto)).split())
     # Si la pregunta nombra una serie tal cual («paro», «población»), se elige entre las nombradas:
-    # el vector de una pregunta muy corta («Paro en en») no se parece a nada.
+    # el vector de una pregunta muy corta («Paro en en») no se parece a nada. Y, de ellas, entre las
+    # que tienen el dato.
     nombradas, sobrante = series_nombradas(resto)
-    indicador, parecido = serie_de(resto, nombradas) if resto else (None, 0.0)
+    indicador, parecido = serie_de(resto, con_mas_dato(nombradas, ambitos, anios)) if resto else (None, 0.0)
     solo_serie = bool(nombradas) and not set(re.findall(r"\w+", sobrante)) - RELLENO
     # En una pregunta de tipo de cambio que no nombra ningún país, la moneda dice cuál es.
     if indicador and not ambitos and series.cargar()[0][indicador]["concepto"] == CONCEPTO_DE_MONEDAS:
@@ -484,7 +511,9 @@ def cifras(lectura, primera_referencia=1, concepto=None, tablas=None):
                 calculos = [series.minimo_tras(serie["indicador_id"], ambito, anio) for anio in lectura["anios"]
                             ] if lectura["tipo"] == "mixta" and pide_contexto(lectura["pregunta"]) else []
                 # En una tasa de variación no hace falta: el valor del año ya es el cambio respecto al anterior.
-                if SUBE_O_BAJA.search(lectura["pregunta"]) and serie["tipo_medida"] != "tasa_variacion":
+                # En un índice de precios, ese cambio es la inflación: se calcula también si se pregunta por ella.
+                if (SUBE_O_BAJA.search(lectura["pregunta"]) and serie["tipo_medida"] != "tasa_variacion"
+                        or INFLACION.search(lectura["pregunta"]) and serie["concepto"] == "indice_precios_consumo"):
                     calculos += [series.entre(serie["indicador_id"], ambito, anio - 1, anio) for anio in lectura["anios"]]
             con_dato += [ambito] if any(datos) else []
             for dato in filter(None, datos):

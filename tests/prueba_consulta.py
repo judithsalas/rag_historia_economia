@@ -177,6 +177,35 @@ class Cifras(unittest.TestCase):
         self.assertIn("abril de 2020: 14,80", respuesta)
         self.assertFalse(respuesta.startswith("Contexto"))
 
+    def test_los_precios_de_cada_pais_salen_de_la_serie_que_lo_cubre(self):
+        # «Precios» nombra dos series: la de Estados Unidos y la del Banco Mundial.
+        for pregunta, ambitos in [("¿Cuánto subieron los precios en España en 2022?", ["ESP"]),
+                                  ("¿Cuánto subieron los precios en la zona euro en 2022 y por qué?", ["EMU"]),
+                                  ("¿Cuánto subió el coste de la vida en Francia en 2022?", ["FRA"]),
+                                  ("¿Cuánto subieron los precios en España y en Estados Unidos en 2022?", ["ESP", "USA"])]:
+            with self.subTest(pregunta):
+                lineas = "\n".join(consulta.cifras(consulta.interpretar(pregunta))[0])
+                for ambito in ambitos:
+                    self.assertIn(f"{series.en_texto(self.valor('inflacion_ipc_bm', ambito, '2022'))} ", lineas)
+
+    def test_una_inflacion_anterior_a_1960_sale_del_indice_de_precios(self):
+        medias = [sum(self.valor("ipc_eeuu_fred", "USA", f"{anio}-{mes:02d}") for mes in range(1, 13)) / 12 for anio in (1919, 1920)]
+        respuesta = responder("¿Cuál fue la inflación de Estados Unidos en 1920?")["respuesta"]
+        self.assertIn(f"Variación entre 1919 y 1920: {series.en_texto(100 * (medias[1] / medias[0] - 1))} %", respuesta)
+
+    def test_los_precios_de_otra_cosa_no_son_la_inflacion(self):
+        for pregunta in ("¿Cuánto subieron los precios de la vivienda en Estados Unidos en 2006?",
+                         "¿Cuánto subieron los precios de la energía en la zona euro en 2022?",
+                         "¿Cuánto cayeron los precios agrícolas en Estados Unidos en 1931?"):
+            with self.subTest(pregunta):
+                lectura = consulta.interpretar(pregunta)
+                self.assertEqual((lectura["tipo"], lectura["nombradas"]), ("cualitativa", []))
+        lectura = consulta.interpretar("¿Cuánto subieron los precios del petróleo en Estados Unidos en 1979?")
+        self.assertEqual(lectura["nombradas"], ["petroleo_wti_fred"])
+        for pregunta in ("¿Cuánto subieron los precios de España en 2022?", "¿Cuánto subieron los precios de consumo en Italia en 1980?"):
+            with self.subTest(pregunta):
+                self.assertEqual(consulta.interpretar(pregunta)["indicador"], "inflacion_ipc_bm")
+
     def test_la_moneda_dice_el_pais(self):
         esperada = 100 * (self.valor("tipo_cambio_oficial_bm", "JPN", "1985") / self.valor("tipo_cambio_oficial_bm", "JPN", "1971") - 1)
         respuesta = responder("¿Cómo evolucionó el tipo de cambio del yen entre 1971 y 1985?")["respuesta"]
