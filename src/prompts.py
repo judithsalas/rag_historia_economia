@@ -9,9 +9,10 @@ TEMPERATURA = 0.1
 # La frase la fija el enunciado del caso («requisito prioritario»): no se cambia ni una palabra.
 MENSAJE_SIN_DATOS = "No dispongo de evidencia suficiente para responder."
 
-# Similitud mínima del mejor padre para pasar la pregunta al modelo. Provisional: con 0.55 se
-# rechazan 17 de 20 preguntas sin relación con la economía y el 1,3 % de las generadas en el paso 2.
-# shortcut: medido sin preguntas escritas a mano, calibrarlo con las de control en el paso 6
+# Similitud mínima del mejor padre para pasar la pregunta al modelo. Provisional: con 0.55 se pierden
+# el 1,0 % de las preguntas generadas en el paso 2 y ninguna de las 58 con respuesta de
+# preguntas_repaso.csv, y se paran 9 de las 25 sin respuesta (las otras 16 las para el modelo).
+# shortcut: medido con preguntas del desarrollo, calibrarlo con las de control en el paso 6
 UMBRAL_SIMILITUD = 0.55
 
 # Secciones de Wikipedia que no aportan contenido y se descartan antes de llamar al LLM
@@ -144,6 +145,13 @@ def aviso_ingles(padre):
 NOTA_MIXTA = (
     "(Las cifras de las series estadísticas las añade el sistema aparte: no hace falta que des "
     "valores. Explica con las evidencias el contexto, las causas y las consecuencias.)"
+)
+
+# Con la explicación de una crisis: las cuentas de crisis.py van debajo, y sin saberlo el modelo escribía
+# «las evidencias no ofrecen cifras comparables» justo encima de ellas.
+NOTA_DE_CRISIS = (
+    "(Debajo de tu respuesta, el sistema añade aparte cuánto cayó el PIB, cuándo se recuperó y cómo "
+    "cambiaron el paro y los precios: no digas que faltan esas cifras.)"
 )
 
 # Se añade a la regla 3 de PROMPT_RESPONDER solo si alguna evidencia lo necesita: con las demás, el

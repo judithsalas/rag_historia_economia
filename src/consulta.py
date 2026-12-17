@@ -9,7 +9,9 @@ Una pregunta sigue uno de tres caminos, que decide `interpretar` con reglas (sin
     cualitativa   se buscan los K padres más parecidos; si el mejor no llega al umbral, la
                   respuesta es el mensaje de abstención; si llega, se añade el mejor por
                   palabras y el modelo responde solo con el texto original de esos padres y
-                  cita cada afirmación.
+                  cita cada afirmación. Si la pregunta nombra una crisis, el código añade
+                  debajo lo que midieron las series (crisis.py): caída del PIB, recuperación,
+                  paro y precios. El modelo tampoco ve esas cifras.
     mixta         las dos cosas: el modelo escribe el contexto con los documentos y el bloque
                   de cifras lo escribe el código. El modelo nunca ve ni escribe una cifra de
                   las series. También va por aquí la pregunta que solo nombra una magnitud,
@@ -40,6 +42,7 @@ from functools import lru_cache
 import ollama
 
 import clio
+import crisis
 import prompts
 import series
 import troceado
@@ -482,6 +485,79 @@ def composicion(codigo):
             + f". Lista completa, en códigos ISO 3166: {', '.join(miembros)}.")
 
 
+def referencia_de_serie(numero, serie):
+    """La línea de «Referencias:» de una serie: cita de la fuente, código, dirección y fecha de extracción."""
+    _, _, fuentes, observaciones = series.cargar()
+    fecha = max(fecha for (indicador, _), periodos in observaciones.items()
+                if indicador == serie["indicador_id"] for _, _, fecha in periodos.values())
+    return (f"[{numero}] {fuentes[serie['fuente_id']]['cita']} — serie {serie['codigo_fuente']}: {serie['nombre_es']} — "
+            f"{serie['url_serie']} (extraído el {fecha})")
+
+
+def nota_de_agregados(numero, serie, codigos):
+    """Cómo calcula la fuente el dato de una región o del Mundo."""
+    ambitos = series.cargar()[1]
+    return (f"[{numero}] {enumerar([ambitos[codigo]['nombre_es'] for codigo in codigos])}: "
+            + ("agregado que calcula" if len(codigos) == 1 else "agregados que calcula")
+            + f" la fuente; cada dato es la {AGREGACION[serie['agregacion']]}.")
+
+
+def notas_de_aproximados(lectura):
+    """Los nombres de la pregunta que la fuente no publica («Europa») y el agregado que se ha usado."""
+    ambitos = series.cargar()[1]
+    return [f"La pregunta dice «{nombre}», que la fuente no publica como agregado: "
+            + ("se da el más cercano, " if len(codigos) == 1 else "se dan los más cercanos, ")
+            + enumerar([ambitos[codigo]["nombre_es"] for codigo in codigos]) + "."
+            for nombre, codigos in lectura["aproximados"].items()]
+
+
+def cifras_de_crisis(lectura, primera_referencia=1):
+    """Cálculos que acompañan a una explicación sobre una crisis. Devuelve (líneas, notas, referencias).
+
+    Sin ninguna crisis conocida en la pregunta, sin dato o con un lugar que el catálogo no conoce, las
+    líneas vienen vacías: la explicación se queda como está. Lo que se calcula está en crisis.py.
+    """
+    halladas = crisis.nombradas(sin_acentos(lectura["pregunta"]).lower())
+    if not halladas or lectura["desconocidos"]:
+        return [], [], []
+    _, ambitos, _, _ = series.cargar()
+    lineas, notas, numeros, agregados = [], [], {}, {}
+    por_defecto = []
+    for una in halladas:
+        # Al comparar varias, la pandemia se mira también en Estados Unidos: en el mismo sitio que las demás.
+        suyo = AMBITOS_POR_DEFECTO[1] if len(halladas) > 1 and una.ambito == AMBITOS_POR_DEFECTO[0] else una.ambito
+        for ambito in lectura["ambitos"] or [suyo]:
+            medidas = crisis.medir(una, ambito, halladas)
+            if not medidas:
+                continue
+            if not lectura["ambitos"] and ambitos[ambito]["nombre_es"] not in por_defecto:
+                por_defecto.append(ambitos[ambito]["nombre_es"])
+            lineas += ([""] if lineas else []) + [f"{una.nombre}, {ambitos[ambito]['nombre_es']}:"]
+            for serie, frase, formula in medidas:
+                numero = numeros.setdefault(serie["indicador_id"], primera_referencia + len(numeros))
+                lineas.append(f"- {serie['nombre_es']} ({serie['unidad']}). {frase} [{numero}]"
+                              + (f". Cálculo: {formula}" if formula else ""))
+                if ambitos[ambito]["tipo"] == "agregado" and ambito not in agregados.setdefault(serie["indicador_id"], []):
+                    agregados[serie["indicador_id"]].append(ambito)
+    if not lineas:
+        return [], [], []
+    catalogo = series.cargar()[0]
+    if por_defecto:
+        notas.append("La pregunta no nombra ningún país o región: se " + ("da " if len(por_defecto) == 1 else "dan ")
+                     + enumerar(por_defecto) + ".")
+    notas += notas_de_aproximados(lectura)
+    notas.append("Estos cálculos miden lo que pasó después de cada fecha, no qué parte se debe a la crisis. El año de partida "
+                 "es el de PIB más alto (o paro más bajo) entre el del inicio de la crisis y el anterior.")
+    for indicador, numero in numeros.items():
+        serie = catalogo[indicador]
+        if serie["notas"]:
+            notas.append(f"[{numero}] {serie['notas']}")
+        if agregados.get(indicador) and serie["agregacion"] in AGREGACION:
+            notas.append(nota_de_agregados(numero, serie, agregados[indicador]))
+    notas += [composicion(codigo) for codigo in ambitos if any(codigo in suyos for suyos in agregados.values())]
+    return lineas, notas, [referencia_de_serie(numero, catalogo[indicador]) for indicador, numero in numeros.items()]
+
+
 def cifras(lectura, primera_referencia=1, concepto=None, tablas=None):
     """Valores y cálculos que pide la pregunta. Devuelve (líneas, notas, referencias, motivo).
 
@@ -494,7 +570,7 @@ def cifras(lectura, primera_referencia=1, concepto=None, tablas=None):
     Si la pregunta no nombra ningún ámbito del catálogo: con un nombre propio desconocido
     («Portugal») no se da ninguna cifra; sin él, se dan los ámbitos por defecto y se avisa.
     """
-    catalogo, ambitos, fuentes, observaciones = series.cargar()
+    catalogo, ambitos, _, observaciones = series.cargar()
     concepto = concepto or catalogo[lectura["indicador"]]["concepto"]
     lineas, notas, referencias, cobertura, agregados = [], [], [], [], []
     disponibles = "; ".join(fila["nombre_es"] for fila in ambitos.values())
@@ -548,20 +624,14 @@ def cifras(lectura, primera_referencia=1, concepto=None, tablas=None):
                              f"[{numero}]. Cálculo: {calculo['formula']}")
         if suyas:
             por_defecto = por_defecto or (not pedidos and len(de_la_serie) > 1)
-            fuente = fuentes[serie["fuente_id"]]
-            fecha = max(fecha for (indicador, _), periodos in observaciones.items()
-                        if indicador == serie["indicador_id"] for _, _, fecha in periodos.values())
             lineas += ([""] if lineas and lectura["rango"] else []) + suyas    # las tablas, separadas
-            referencias.append(f"[{numero}] {fuente['cita']} — serie {serie['codigo_fuente']}: {serie['nombre_es']} — "
-                               f"{serie['url_serie']} (extraído el {fecha})")
+            referencias.append(referencia_de_serie(numero, serie))
             if serie["notas"]:
                 notas.append(f"[{numero}] {serie['notas']}")
             # De un agregado hay que decir cómo lo calcula la fuente y, más abajo, qué territorios incluye.
             suyos_agregados = [codigo for codigo in con_dato if ambitos[codigo]["tipo"] == "agregado"]
             if suyos_agregados and serie["agregacion"] in AGREGACION:
-                notas.append(f"[{numero}] {enumerar([ambitos[codigo]['nombre_es'] for codigo in suyos_agregados])}: "
-                             + ("agregado que calcula" if len(suyos_agregados) == 1 else "agregados que calcula")
-                             + f" la fuente; cada dato es la {AGREGACION[serie['agregacion']]}.")
+                notas.append(nota_de_agregados(numero, serie, suyos_agregados))
                 agregados += [codigo for codigo in suyos_agregados if codigo not in agregados]
     notas += [composicion(codigo) for codigo in ambitos if codigo in agregados]
     # Delante de todo, lo que el programa ha entendido de la pregunta sin que ella lo diga tal cual.
@@ -570,11 +640,7 @@ def cifras(lectura, primera_referencia=1, concepto=None, tablas=None):
         nombre, desde, hasta, motivo = lectura["periodo"]
         leido.append(f"La pregunta dice «{nombre}»: se ha leído como el periodo de {desde} a {hasta}"
                      + (f" ({motivo})." if motivo else "."))
-    for nombre, codigos in lectura["aproximados"].items():
-        leido.append(f"La pregunta dice «{nombre}», que la fuente no publica como agregado: "
-                     + ("se da el más cercano, " if len(codigos) == 1 else "se dan los más cercanos, ")
-                     + enumerar([ambitos[codigo]["nombre_es"] for codigo in codigos]) + ".")
-    notas[:0] = leido
+    notas[:0] = leido + notas_de_aproximados(lectura)
     if por_defecto:
         notas.insert(0, "La pregunta no nombra ningún país o región: se dan por defecto "
                      + " y ".join(ambitos[codigo]["nombre_es"] for codigo in AMBITOS_POR_DEFECTO)
@@ -612,8 +678,8 @@ def recuperar(pregunta, comparados=()):
     las válidas. No se le pide el mínimo de similitud: existe para encontrar lo que el significado
     no ve, y con el mínimo se perdían «corralito» y la libra de 1992 (0,53 las dos). Pero solo se
     busca si alguna de las otras lo pasa: quien decide si hay de qué hablar es el significado.
-    Con ella, el padre esperado de las preguntas generadas está entre las evidencias en el 90,9 %
-    en vez de en el 81,9 % (comparar_busqueda.py).
+    Con ella, el padre esperado de las preguntas generadas está entre las evidencias en el 90,2 %
+    en vez de en el 80,6 % (comparar_busqueda.py).
     """
     modelo, conocimiento, _, padres = recursos()
     consultas = [pregunta]
@@ -1080,7 +1146,7 @@ def responder(pregunta, modelo=MODELO, avisar=None):
     sin_serie = not lectura["nombradas"] and lectura["parecido"] < (SERIE_CLARA if compara else UMBRAL_SERIE)
     concepto = CONCEPTO_POR_DEFECTO if sin_serie else None
 
-    lineas, sin_dato = [], ""
+    lineas, sin_dato, de_crisis = [], "", None
     if lectura["tipo"] == "cuantitativa":
         lineas, notas, suyas, sin_dato = cifras(lectura, concepto=concepto, tablas=resultado["tablas"])
         avisar("cifras", con_dato=bool(lineas))
@@ -1102,6 +1168,11 @@ def responder(pregunta, modelo=MODELO, avisar=None):
             avisar("redactando", modelo=modelo, evidencias=len(validas))
             try:
                 nota = prompts.NOTA_MIXTA if lectura["tipo"] == "mixta" else ""
+                if lectura["tipo"] == "cualitativa":
+                    # A la explicación de una crisis la acompaña lo que midieron las series. Se calcula antes para
+                    # que el modelo sepa que esas cifras van aparte (no cuáles son) y no diga que faltan.
+                    de_crisis = cifras_de_crisis(lectura, primera_referencia=len(validas) + 1)
+                    nota = prompts.NOTA_DE_CRISIS if de_crisis[0] else ""
                 texto, citadas, quitado = redactar(lectura["pregunta"], validas, modelo, nota, resultado["llamada"])
                 resultado["avisos"] = [f"quitado ({motivo}): «{trozo}»" for motivo, trozo in quitado]
             except clio.RespuestaInvalida as error:
@@ -1133,6 +1204,10 @@ def responder(pregunta, modelo=MODELO, avisar=None):
         lineas, notas, suyas, sin_dato = cifras(lectura, primera_referencia=len(validas) + 1, concepto=concepto,
                                                 tablas=resultado["tablas"])
         avisar("cifras", con_dato=bool(lineas))
+    elif partes and de_crisis and de_crisis[0]:
+        # Si los documentos no responden, los cálculos tampoco salen: acompañan a una explicación.
+        lineas, notas, suyas = de_crisis
+        avisar("cifras", con_dato=True)
 
     if lineas:
         if not partes and lectura["tipo"] == "mixta" and pide_contexto(lectura["pregunta"]):

@@ -11,6 +11,7 @@ de data/vectors/), que no están en el repositorio.
 """
 
 import csv
+import re
 import subprocess
 import sys
 import tempfile
@@ -24,6 +25,7 @@ RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ / "src"))
 
 import consulta  # noqa: E402  (se importa después de añadir src/ a la ruta)
+import crisis    # noqa: E402
 import prompts   # noqa: E402
 import series    # noqa: E402
 import troceado  # noqa: E402
@@ -421,6 +423,128 @@ class Cifras(unittest.TestCase):
         resultado = responder("¿Cuánto cayó el PIB de Alemania en 1923 y por qué?", "Contexto [1].")
         self.assertTrue(resultado["respuesta"].startswith("Contexto [1].\n\nNota: "))
         self.assertFalse(resultado["abstencion"])
+
+
+class CalculosDeCrisis(unittest.TestCase):
+    """El bloque de cálculos que acompaña a la explicación de una crisis (crisis.py)."""
+
+    @classmethod
+    def setUpClass(cls):
+        # Las cuentas se repiten aquí con otro código, leyendo el fichero: las fuentes revisan sus valores
+        # y un número escrito a mano dejaría de valer.
+        por_anio = {}
+        for fila in leer_csv(series.OBSERVACIONES):
+            clave = fila["indicador_id"], fila["codigo_ambito"], int(fila["periodo"][:4])
+            por_anio.setdefault(clave, []).append(float(fila["valor"]))
+        cls.media = {clave: sum(valores) / len(valores) for clave, valores in por_anio.items()}
+
+    @staticmethod
+    def de(pregunta, primera=6):
+        return consulta.cifras_de_crisis(consulta.interpretar(pregunta), primera)
+
+    @staticmethod
+    def con_coma(numero):
+        return f"{numero:+,.2f}".replace(",", "·").replace(".", ",").replace("·", ".")
+
+    def test_reconoce_las_crisis_por_su_nombre_y_por_su_anio(self):
+        for texto, inicios in [
+                ("que diferencias existen entre las crisis de 1929 y 2008?", [1929, 2008]),
+                ("por que se produjo la gran depresion?", [1929]),
+                ("las crisis del petroleo", [1973, 1979]), ("la crisis del petroleo de 1973", [1973]),
+                ("la segunda crisis del petroleo", [1979]),
+                ("la decada perdida de america latina", [1982]), ("la crisis de la deuda latinoamericana", [1982]),
+                ("la gran recesion", [2008]), ("que provoco la crisis del euro?", [2011]),
+                ("consecuencias de la pandemia", [2020]), ("la crisis de 1929 y la pandemia", [1929, 2020]),
+                # Un año sin la palabra «crisis», otra crisis u otra década perdida no son ninguna de estas.
+                ("por que quebro lehman brothers en 2008?", []), ("la crisis alimentaria mundial de 2008", []),
+                ("la crisis asiatica de 1997", []), ("la decada perdida de japon", []), ("la depresion en psicologia", [])]:
+            with self.subTest(texto):
+                self.assertEqual([una.inicio for una in crisis.nombradas(texto)], inicios)
+
+    def test_las_cuentas_de_1929_y_2008(self):
+        texto = "\n".join(self.de("¿Qué diferencias existen entre las crisis de 1929 y 2008?")[0])
+        pib = {anio: self.media["pib_real_eeuu_fred", "USA", anio] for anio in range(1929, 2021)}
+        for partida, vuelta in ((1929, 1936), (2008, 2010)):
+            peor = min(range(partida + 1, partida + 6), key=pib.get)
+            self.assertIn(f"Caída de {partida} a {peor}, el peor de los 5 años siguientes: "
+                          f"{self.con_coma(100 * (pib[peor] / pib[partida] - 1))} %; volvió al nivel de {partida} en {vuelta}", texto)
+            self.assertTrue(all(pib[anio] < pib[partida] for anio in range(peor, vuelta)) and pib[vuelta] >= pib[partida])
+        historico = {anio: self.media["desempleo_eeuu_hist_fred", "USA", anio] for anio in range(1929, 1935)}
+        self.assertIn("1929 (1,38, media de los 9 meses con dato) a 1933", texto)
+        self.assertIn(f"{self.con_coma(max(historico.values()) - historico[1929])} puntos", texto)
+        ipc = [self.media["ipc_eeuu_fred", "USA", anio] for anio in (1929, 1933)]
+        self.assertIn(f"Variación entre 1929 y 1933: {self.con_coma(100 * (ipc[1] / ipc[0] - 1))} %", texto)
+
+    def test_las_crisis_que_se_comparan_se_miden_con_la_misma_serie(self):
+        lineas, _, referencias = self.de("¿Qué diferencias existen entre las crisis de 1929 y 2008 en España?")
+        self.assertEqual([linea.split(" (")[0] for linea in lineas if "Caída" in linea], ["- PIB per cápita real"] * 2)
+        self.assertEqual(len({linea.split("[")[1][0] for linea in lineas if "Caída" in linea}), 1)
+        self.assertIn("serie gdppc", referencias[0])
+        # Sola, la de 2008 se mide con el PIB total, que no llega a 1929.
+        self.assertTrue(self.de("¿Por qué fue tan grave la crisis de 2008 en España?")[0][1].startswith("- PIB real (US$"))
+
+    def test_el_paro_se_cuenta_desde_su_anio_mas_bajo(self):
+        paro = {anio: self.media["desempleo_bm", "ESP", anio] for anio in range(2007, 2013)}
+        self.assertLess(paro[2007], paro[2008])
+        self.assertIn(f"{self.con_coma(paro[2012] - paro[2007])} puntos", "\n".join(self.de("¿Por qué fue tan grave la crisis de 2008 en España?")[0]))
+
+    def test_cada_linea_cita_una_serie_que_esta_en_las_referencias(self):
+        for pregunta in ("¿Qué provocó la crisis del euro?", "¿Qué diferencias existen entre las crisis de 1929 y 2008?"):
+            lineas, _, referencias = self.de(pregunta, 4)
+            citadas = {numero for linea in lineas if linea.startswith("- ") for numero in re.findall(r"\[(\d+)\]", linea)}
+            self.assertTrue(all(re.search(r"\[\d+\]", linea) for linea in lineas if linea.startswith("- ")))
+            self.assertEqual(sorted(citadas), [str(4 + i) for i in range(len(referencias))])
+
+    def test_si_el_pib_no_cae_se_dice_y_no_se_inventa_una_recuperacion(self):
+        texto = "\n".join(self.de("¿Cómo afectó la crisis del petróleo de 1973 a España?")[0])
+        self.assertIn("No bajó del nivel de 1973 en ninguno de los 5 años siguientes", texto)
+        self.assertNotIn("volvió", texto)
+        self.assertIn("Variación acumulada entre 1973 y 1978", texto)
+
+    def test_si_el_pib_no_se_ha_recuperado_se_dice(self):
+        # Maddison acaba en 2022 y España seguía por debajo de 2019.
+        with mock.patch.object(crisis, "PIB", ("pib_per_capita",)), \
+             mock.patch.dict(series.cargar()[0], {"pib_pc_real_bm": {**series.cargar()[0]["pib_pc_real_bm"], "concepto": "otro"}}):
+            texto = "\n".join(self.de("¿Cómo afectó la pandemia a la economía de España?")[0])
+        self.assertIn("en 2022, último año con dato, seguía por debajo del nivel de 2019", texto)
+
+    def test_donde_mirar(self):
+        for pregunta, encabezados in [
+                ("¿Qué consecuencias económicas tuvo la pandemia?", ["Pandemia de COVID-19, Mundo:"]),
+                ("¿En qué se parecen la crisis de 1929 y la pandemia?", ["Gran Depresión, Estados Unidos:", "Pandemia de COVID-19, Estados Unidos:"]),
+                ("¿Cómo afectó la Gran Depresión a España y a Alemania?", ["Gran Depresión, España:", "Gran Depresión, Alemania:"])]:
+            with self.subTest(pregunta):
+                self.assertEqual([linea for linea in self.de(pregunta)[0] if linea.endswith(":")], encabezados)
+        # Un lugar sin series no se sustituye por Estados Unidos.
+        self.assertEqual(self.de("¿Cómo vivió Grecia la crisis del euro?"), ([], [], []))
+
+    def test_el_bloque_va_debajo_de_la_explicacion_y_sigue_su_numeracion(self):
+        resultado = responder("¿Por qué se produjo la Gran Depresión?", "La Gran Depresión empezó en Estados Unidos [1].")
+        texto, _, resto = resultado["respuesta"].partition("Cifras (leídas")
+        self.assertIn("La Gran Depresión empezó en Estados Unidos [1].", texto)
+        primera = sum(evidencia["valida"] for evidencia in resultado["evidencias"]) + 1
+        self.assertIn(f"años después [{primera}]. Cálculo:", resto)
+        self.assertIn(f"\n[{primera}] Federal Reserve", resto)
+
+    def test_el_modelo_sabe_que_hay_calculos_pero_no_los_ve(self):
+        def prompt_de(pregunta):
+            prompts_vistos = []
+            with mock.patch.object(consulta, "pedir", lambda prompt, modelo, traza=None: prompts_vistos.append(prompt) or ABSTENCION):
+                consulta.responder(pregunta, "de-mentira")
+            return prompts_vistos[0]
+        prompt = prompt_de("¿Por qué se produjo la Gran Depresión?")
+        self.assertIn(prompts.NOTA_DE_CRISIS, prompt)
+        for cuenta in ("Caída de 1929", "-26,", "+22,", "GDPCA"):
+            self.assertNotIn(cuenta, prompt)
+        self.assertNotIn(prompts.NOTA_DE_CRISIS, prompt_de(PLAN_MARSHALL))
+        self.assertNotIn(prompts.NOTA_DE_CRISIS, prompt_de("¿Cómo vivió Grecia la crisis del euro?"))
+
+    def test_si_los_documentos_no_responden_no_hay_bloque(self):
+        resultado = responder("¿Por qué se produjo la Gran Depresión?", prompts.MENSAJE_SIN_DATOS)
+        self.assertEqual(resultado["respuesta"], prompts.MENSAJE_SIN_DATOS)
+
+    def test_sin_crisis_la_respuesta_no_cambia(self):
+        self.assertNotIn("Cifras (", responder(PLAN_MARSHALL, "El Plan Marshall fue un programa de ayuda [1].")["respuesta"])
 
 
 class Redaccion(unittest.TestCase):
