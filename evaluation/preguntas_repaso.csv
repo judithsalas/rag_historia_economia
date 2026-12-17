@@ -1,141 +1,191 @@
-﻿id,pregunta,prueba,esperado,grupo
-C001,¿Cuál fue el crecimiento del PIB real de España en 2008?,camino,cuantitativa,paso_4
-C002,¿Cuál fue la inflación de España en 2022?,camino,cuantitativa,paso_4
-C003,¿Cuánto cayó el PIB real durante 2008–2009?,camino,cuantitativa,paso_4
-C004,¿Cuál era la tasa de paro en España en 2013?,camino,cuantitativa,paso_4
-C005,¿Cuál era el PIB per cápita de Estados Unidos en 1929?,camino,cuantitativa,paso_4
-C006,¿Cuánto costaba el barril de petróleo en 1974?,camino,cuantitativa,paso_4
-C007,¿Cuál era la deuda pública de Italia en 2020?,camino,cuantitativa,paso_4
-C008,¿Cuántos habitantes tenía Japon en 1950?,camino,cuantitativa,paso_4
-C009,¿A cuánto estaba el dólar en yenes en 1973?,camino,cuantitativa,paso_4
-C010,¿Cuál fue el tipo de interés de la Reserva Federal en 1981?,camino,cuantitativa,paso_4
-C011,¿Qué nivel alcanzó el Dow Jones en octubre de 1929?,camino,cuantitativa,paso_4
-C012,¿Cuál fue el desempleo en Estados Unidos en 1933?,camino,cuantitativa,paso_4
-C013,¿Cuánto creció la economía china en 2007?,camino,cuantitativa,paso_4
-C014,¿Cuánto comercio exterior tenía el Reino Unido respecto al PIB en 1990?,camino,cuantitativa,paso_4
-C015,¿Cómo evolucionó la producción industrial de Estados Unidos entre 1929 y 1933?,camino,cuantitativa,paso_4
-C016,¿Cuánto subieron los precios en Estados Unidos entre 1970 y 1980?,camino,cuantitativa,paso_4
-C017,GDP growth of Spain in 2009,camino,cuantitativa,paso_4
-C018,¿Cuál fue el PIB de Francia en 2015?,camino,cuantitativa,paso_4
-C019,¿Cuál era el PIB de la Atlántida en 1950?,camino,cuantitativa,paso_4
-C020,¿Cuál fue la inflación de Portugal en 1975?,camino,cuantitativa,paso_4
-C021,¿Cuál fue el paro de EEUU en abril de 2020?,camino,cuantitativa,paso_4
-C022,Inflación en Alemania de 1970 a 1975,camino,cuantitativa,paso_4
-C023,¿Por qué se produjo la Gran Depresión?,camino,cualitativa,paso_4
-C024,¿Qué cambió con Bretton Woods?,camino,cualitativa,paso_4
-C025,¿Cómo afectó la crisis del petróleo de 1973?,camino,cualitativa,paso_4
-C026,¿Qué fue el Plan Marshall?,camino,cualitativa,paso_4
-C027,¿Qué consecuencias económicas tuvo la pandemia?,camino,cualitativa,paso_4
-C028,¿Qué factores contribuyeron a la crisis de 1929?,camino,cualitativa,paso_4
-C029,¿Cuál fue la causa de la crisis de 1929?,camino,cualitativa,paso_4
-C030,¿Por qué quebró Lehman Brothers en 2008?,camino,cualitativa,paso_4
-C031,¿Qué pasó con la economía española en 2008?,camino,cualitativa,paso_4
-C032,¿Qué medidas tomó Roosevelt en 1933?,camino,cualitativa,paso_4
-C033,¿Quién fue Keynes?,camino,cualitativa,paso_4
-C034,¿Cuál fue el papel del FMI en la crisis asiática de 1997?,camino,cualitativa,paso_4
-C035,¿Qué fue la hiperinflación alemana de 1923?,camino,cualitativa,paso_4
-C036,¿Cuándo entró España en la CEE?,camino,cualitativa,paso_4
-C037,¿Qué acordaron los países en la conferencia de 1944?,camino,cualitativa,paso_4
-C038,¿Cómo respondió la Reserva Federal a la crisis de 2008?,camino,cualitativa,paso_4
-C039,¿Cuál fue el impacto del euro en 1999?,camino,cualitativa,paso_4
-C040,Receta de tortilla de patatas,camino,cualitativa,paso_4
-C041,Compara 1929 y 2008,camino,mixta,paso_4
-C042,Compara causas e impacto de las crisis de 1929 y 2008,camino,mixta,paso_4
-C043,¿Cuánto cayó el PIB de España en 2009 y por qué?,camino,mixta,paso_4
-C044,Compara la crisis de 1929 y la de 2008 en España,camino,mixta,paso_4
-C045,¿Cuánto subió el paro en España entre 2007 y 2013 y cuáles fueron las causas?,camino,mixta,paso_4
-C046,¿Cuánto subió el paro en España durante la crisis de 2008?,camino,cuantitativa,repaso
-C047,¿Cómo evolucionó el tipo de cambio del yen entre 1971 y 1985?,camino,cuantitativa,repaso
-C048,¿Cuál fue la inflación de Alemania en 1923?,camino,cuantitativa,repaso
-C049,¿Cuánto valía el barril en 1980?,camino,cuantitativa,repaso
-C050,¿Cuánto se apreció el yen tras el Acuerdo del Plaza de 1985?,camino,cuantitativa,repaso
-C051,¿Cuál fue el tipo de interés en 1981?,camino,cuantitativa,repaso
-C052,¿Cuánto fue la IED de China en 2005?,camino,cuantitativa,repaso
-C053,Inflación España 2022,camino,cuantitativa,repaso
-C054,"¿Cuánto duró el sistema de Bretton Woods, creado en 1944?",camino,cualitativa,repaso
-C055,¿Cuánto duró la Gran Depresión que empezó en 1929?,camino,cualitativa,repaso
-C056,Crisis de la deuda latinoamericana de 1982,camino,cualitativa,repaso
-C057,Gran Depresión 1929,camino,cualitativa,repaso
-C058,Plan Marshall 1948,camino,cualitativa,repaso
-C059,¿Cuánto dinero aportó EE. UU. en el marco del Plan Marshall en 1948?,camino,cualitativa,repaso
-C060,¿Qué política económica siguió Franco en 1959?,camino,cualitativa,repaso
-C061,Medidas contra el paro en España en 1984,camino,cualitativa,repaso
-C062,¿Cuándo empezó la crisis del petróleo de 1973?,camino,cualitativa,repaso
-C063,Paro en Estados Unidos en abril de 2020,camino,mixta,repaso
-C064,Población de la India en 1950 y en 2000,camino,mixta,repaso
-C065,Crisis del petróleo de 1973,camino,mixta,repaso
-C066,El petróleo en 1973,camino,mixta,repaso
-C067,¿Cuántos bancos quebraron en Estados Unidos en 1931?,camino,cualitativa,cifra_sin_serie
-C068,¿Cuántos países firmaron los acuerdos de Bretton Woods en 1944?,camino,cualitativa,cifra_sin_serie
-C069,¿Cuántos empleados tenía Lehman Brothers en 2008?,camino,cualitativa,cifra_sin_serie
-C070,¿Cuántas personas murieron en la hambruna china de 1959?,camino,cualitativa,cifra_sin_serie
-C071,¿Cuántos miembros tenía la CEE en 1986?,camino,cualitativa,cifra_sin_serie
-C072,¿Cuántos puntos perdió el Dow Jones el 29 de octubre de 1929?,camino,cualitativa,cifra_sin_serie
-C073,¿Cuánto oro tenía Estados Unidos en 1971?,camino,cualitativa,cifra_sin_serie
-C074,¿Cuántos años duró la recesión que empezó en 2008?,camino,cualitativa,cifra_sin_serie
-C075,¿Qué relación existió entre las crisis del petróleo y la inflación de los años setenta?,camino,mixta,regiones_periodos
-C076,¿Cómo evolucionó el PIB real de España durante la pandemia y la recuperación posterior?,camino,cuantitativa,regiones_periodos
-C077,¿Cómo evolucionó el crecimiento del PIB real mundial entre 2019 y 2023 y cómo se comparó con el de Europa y Asia?,camino,cuantitativa,regiones_periodos
-C078,¿Cómo evolucionó el PIB real por habitante de España frente al de la zona euro entre 2000 y 2023?,camino,cuantitativa,regiones_periodos
-C079,¿Cuál fue la inflación de América Latina en los años ochenta?,camino,cuantitativa,regiones_periodos
-C080,¿Cuánto creció el PIB de la Unión Europea en 2021?,camino,cuantitativa,regiones_periodos
-C081,¿Cuánto cayó el PIB de África subsahariana en 2020?,camino,cuantitativa,regiones_periodos
-C082,¿Cómo evolucionó el paro en Estados Unidos en la década de 1930?,camino,cuantitativa,regiones_periodos
-C083,¿Cuánto creció el PIB de Asia oriental entre 1990 y 2000?,camino,cuantitativa,regiones_periodos
-C084,¿Cómo afectó la pandemia al paro en España?,camino,mixta,regiones_periodos
-C085,¿Por qué subió el paro en Europa durante la pandemia?,camino,mixta,regiones_periodos
-C086,¿Cómo cambió el comercio exterior de China en los años noventa?,camino,mixta,regiones_periodos
-C087,¿Por qué hubo estanflación en los años setenta?,camino,cualitativa,regiones_periodos
-C088,¿Qué fue la década perdida de América Latina?,camino,cualitativa,regiones_periodos
-C089,¿Qué reformas hizo China en los años ochenta?,camino,cualitativa,regiones_periodos
-C090,¿Qué pasó en Europa del Este en los años noventa?,camino,cualitativa,regiones_periodos
-C091,¿Cómo respondieron los gobiernos a la pandemia?,camino,cualitativa,regiones_periodos
-C092,¿Qué fue la crisis de deuda de América Latina en los años ochenta?,camino,cualitativa,regiones_periodos
-R001,¿Por qué se produjo la Gran Depresión?,respuesta,responde,con_respuesta
-R002,¿Qué cambió con Bretton Woods?,respuesta,responde,con_respuesta
-R003,¿Cómo afectó la crisis del petróleo de 1973?,respuesta,responde,con_respuesta
-R004,¿Qué fue el Plan Marshall?,respuesta,responde,con_respuesta
-R005,¿Qué consecuencias económicas tuvo la pandemia?,respuesta,responde,con_respuesta
-R006,¿Qué factores contribuyeron a la crisis de 1929?,respuesta,responde,con_respuesta
-R007,¿Por qué quebró Lehman Brothers en 2008?,respuesta,responde,con_respuesta
-R008,¿Qué pasó con la economía española en 2008?,respuesta,responde,con_respuesta
-R009,¿Qué medidas tomó Roosevelt en 1933?,respuesta,responde,con_respuesta
-R010,¿Quién fue Keynes?,respuesta,responde,con_respuesta
-R011,¿Cuál fue el papel del FMI en la crisis asiática de 1997?,respuesta,responde,con_respuesta
-R012,¿Qué fue la hiperinflación alemana de 1923?,respuesta,responde,con_respuesta
-R013,¿Cuándo entró España en la CEE?,respuesta,responde,con_respuesta
-R014,¿Qué acordaron los países en la conferencia de 1944?,respuesta,responde,con_respuesta
-R015,¿Cómo respondió la Reserva Federal a la crisis de 2008?,respuesta,responde,con_respuesta
-R016,¿Cuál fue el impacto del euro en 1999?,respuesta,responde,con_respuesta
-R017,¿Qué fue la perestroika?,respuesta,responde,con_respuesta
-R018,¿Qué es la estanflación?,respuesta,responde,con_respuesta
-R019,¿Por qué estalló la burbuja japonesa?,respuesta,responde,con_respuesta
-R020,¿Qué reformas hizo Deng Xiaoping?,respuesta,responde,con_respuesta
-R021,¿Qué fue el Plan Real de Brasil?,respuesta,responde,con_respuesta
-R022,¿Cómo se creó la Unión Europea?,respuesta,responde,con_respuesta
-R023,¿Qué provocó la crisis del euro?,respuesta,responde,con_respuesta
-R024,¿Qué hizo Paul Volcker contra la inflación?,respuesta,responde,con_respuesta
-R025,Receta de tortilla de patatas,respuesta,abstencion,nada_que_ver
-R026,¿Quién ganó el Mundial de fútbol de 2010?,respuesta,abstencion,nada_que_ver
-R027,¿Cómo se calcula la derivada de una función?,respuesta,abstencion,nada_que_ver
-R028,¿Cuál es la capital de Australia?,respuesta,abstencion,nada_que_ver
-R029,¿Qué síntomas tiene la gripe?,respuesta,abstencion,nada_que_ver
-R030,¿Cómo funciona un motor de combustión?,respuesta,abstencion,nada_que_ver
-R031,Recomiéndame una película de ciencia ficción,respuesta,abstencion,nada_que_ver
-R032,¿Cuántos planetas tiene el sistema solar?,respuesta,abstencion,nada_que_ver
-R033,¿Qué impuestos cobraba el Imperio romano?,respuesta,abstencion,anterior_a_1900
-R034,¿Qué política económica aplicó Napoleón?,respuesta,abstencion,anterior_a_1900
-R035,¿Qué efectos económicos tuvo la peste negra?,respuesta,abstencion,anterior_a_1900
-R036,¿Cómo cambió la economía con la revolución neolítica?,respuesta,abstencion,anterior_a_1900
-R037,¿Qué fue la burbuja de los tulipanes?,respuesta,abstencion,anterior_a_1900
-R038,¿Cómo funcionaba el mercantilismo en el siglo XVII?,respuesta,responde,con_respuesta
-R039,¿Qué comercio había en la Ruta de la Seda?,respuesta,abstencion,anterior_a_1900
-R040,¿Qué fue la Compañía de las Indias Orientales?,respuesta,abstencion,anterior_a_1900
-R041,¿Cuál es el salario mínimo en Suecia?,respuesta,abstencion,sin_texto
-R042,¿Cómo se declara el IVA trimestral?,respuesta,abstencion,sin_texto
-R043,¿Qué es una opción financiera europea?,respuesta,abstencion,sin_texto
-R044,¿Cuánto cuesta una hipoteca en Noruega?,respuesta,abstencion,sin_texto
-R045,¿Qué fue la crisis del tequila en Argentina en 2040?,respuesta,abstencion,sin_texto
-R046,¿Cómo funciona el algoritmo de Black-Scholes?,respuesta,abstencion,sin_texto
-R047,¿Qué impuestos paga un autónomo en Portugal?,respuesta,abstencion,sin_texto
-R048,¿Qué política económica tiene Nueva Zelanda sobre la lana?,respuesta,abstencion,sin_texto
+﻿id,pregunta,prueba,esperado,grupo,documentos
+C001,¿Cuál fue el crecimiento del PIB real de España en 2008?,camino,cuantitativa,paso_4,
+C002,¿Cuál fue la inflación de España en 2022?,camino,cuantitativa,paso_4,
+C003,¿Cuánto cayó el PIB real durante 2008–2009?,camino,cuantitativa,paso_4,
+C004,¿Cuál era la tasa de paro en España en 2013?,camino,cuantitativa,paso_4,
+C005,¿Cuál era el PIB per cápita de Estados Unidos en 1929?,camino,cuantitativa,paso_4,
+C006,¿Cuánto costaba el barril de petróleo en 1974?,camino,cuantitativa,paso_4,
+C007,¿Cuál era la deuda pública de Italia en 2020?,camino,cuantitativa,paso_4,
+C008,¿Cuántos habitantes tenía Japon en 1950?,camino,cuantitativa,paso_4,
+C009,¿A cuánto estaba el dólar en yenes en 1973?,camino,cuantitativa,paso_4,
+C010,¿Cuál fue el tipo de interés de la Reserva Federal en 1981?,camino,cuantitativa,paso_4,
+C011,¿Qué nivel alcanzó el Dow Jones en octubre de 1929?,camino,cuantitativa,paso_4,
+C012,¿Cuál fue el desempleo en Estados Unidos en 1933?,camino,cuantitativa,paso_4,
+C013,¿Cuánto creció la economía china en 2007?,camino,cuantitativa,paso_4,
+C014,¿Cuánto comercio exterior tenía el Reino Unido respecto al PIB en 1990?,camino,cuantitativa,paso_4,
+C015,¿Cómo evolucionó la producción industrial de Estados Unidos entre 1929 y 1933?,camino,cuantitativa,paso_4,
+C016,¿Cuánto subieron los precios en Estados Unidos entre 1970 y 1980?,camino,cuantitativa,paso_4,
+C017,GDP growth of Spain in 2009,camino,cuantitativa,paso_4,
+C018,¿Cuál fue el PIB de Francia en 2015?,camino,cuantitativa,paso_4,
+C019,¿Cuál era el PIB de la Atlántida en 1950?,camino,cuantitativa,paso_4,
+C020,¿Cuál fue la inflación de Portugal en 1975?,camino,cuantitativa,paso_4,
+C021,¿Cuál fue el paro de EEUU en abril de 2020?,camino,cuantitativa,paso_4,
+C022,Inflación en Alemania de 1970 a 1975,camino,cuantitativa,paso_4,
+C023,¿Por qué se produjo la Gran Depresión?,camino,cualitativa,paso_4,
+C024,¿Qué cambió con Bretton Woods?,camino,cualitativa,paso_4,
+C025,¿Cómo afectó la crisis del petróleo de 1973?,camino,cualitativa,paso_4,
+C026,¿Qué fue el Plan Marshall?,camino,cualitativa,paso_4,
+C027,¿Qué consecuencias económicas tuvo la pandemia?,camino,cualitativa,paso_4,
+C028,¿Qué factores contribuyeron a la crisis de 1929?,camino,cualitativa,paso_4,
+C029,¿Cuál fue la causa de la crisis de 1929?,camino,cualitativa,paso_4,
+C030,¿Por qué quebró Lehman Brothers en 2008?,camino,cualitativa,paso_4,
+C031,¿Qué pasó con la economía española en 2008?,camino,cualitativa,paso_4,
+C032,¿Qué medidas tomó Roosevelt en 1933?,camino,cualitativa,paso_4,
+C033,¿Quién fue Keynes?,camino,cualitativa,paso_4,
+C034,¿Cuál fue el papel del FMI en la crisis asiática de 1997?,camino,cualitativa,paso_4,
+C035,¿Qué fue la hiperinflación alemana de 1923?,camino,cualitativa,paso_4,
+C036,¿Cuándo entró España en la CEE?,camino,cualitativa,paso_4,
+C037,¿Qué acordaron los países en la conferencia de 1944?,camino,cualitativa,paso_4,
+C038,¿Cómo respondió la Reserva Federal a la crisis de 2008?,camino,cualitativa,paso_4,
+C039,¿Cuál fue el impacto del euro en 1999?,camino,cualitativa,paso_4,
+C040,Receta de tortilla de patatas,camino,cualitativa,paso_4,
+C041,Compara 1929 y 2008,camino,mixta,paso_4,
+C042,Compara causas e impacto de las crisis de 1929 y 2008,camino,mixta,paso_4,
+C043,¿Cuánto cayó el PIB de España en 2009 y por qué?,camino,mixta,paso_4,
+C044,Compara la crisis de 1929 y la de 2008 en España,camino,mixta,paso_4,
+C045,¿Cuánto subió el paro en España entre 2007 y 2013 y cuáles fueron las causas?,camino,mixta,paso_4,
+C046,¿Cuánto subió el paro en España durante la crisis de 2008?,camino,cuantitativa,repaso,
+C047,¿Cómo evolucionó el tipo de cambio del yen entre 1971 y 1985?,camino,cuantitativa,repaso,
+C048,¿Cuál fue la inflación de Alemania en 1923?,camino,cuantitativa,repaso,
+C049,¿Cuánto valía el barril en 1980?,camino,cuantitativa,repaso,
+C050,¿Cuánto se apreció el yen tras el Acuerdo del Plaza de 1985?,camino,cuantitativa,repaso,
+C051,¿Cuál fue el tipo de interés en 1981?,camino,cuantitativa,repaso,
+C052,¿Cuánto fue la IED de China en 2005?,camino,cuantitativa,repaso,
+C053,Inflación España 2022,camino,cuantitativa,repaso,
+C054,"¿Cuánto duró el sistema de Bretton Woods, creado en 1944?",camino,cualitativa,repaso,
+C055,¿Cuánto duró la Gran Depresión que empezó en 1929?,camino,cualitativa,repaso,
+C056,Crisis de la deuda latinoamericana de 1982,camino,cualitativa,repaso,
+C057,Gran Depresión 1929,camino,cualitativa,repaso,
+C058,Plan Marshall 1948,camino,cualitativa,repaso,
+C059,¿Cuánto dinero aportó EE. UU. en el marco del Plan Marshall en 1948?,camino,cualitativa,repaso,
+C060,¿Qué política económica siguió Franco en 1959?,camino,cualitativa,repaso,
+C061,Medidas contra el paro en España en 1984,camino,cualitativa,repaso,
+C062,¿Cuándo empezó la crisis del petróleo de 1973?,camino,cualitativa,repaso,
+C063,Paro en Estados Unidos en abril de 2020,camino,mixta,repaso,
+C064,Población de la India en 1950 y en 2000,camino,mixta,repaso,
+C065,Crisis del petróleo de 1973,camino,mixta,repaso,
+C066,El petróleo en 1973,camino,mixta,repaso,
+C067,¿Cuántos bancos quebraron en Estados Unidos en 1931?,camino,cualitativa,cifra_sin_serie,
+C068,¿Cuántos países firmaron los acuerdos de Bretton Woods en 1944?,camino,cualitativa,cifra_sin_serie,
+C069,¿Cuántos empleados tenía Lehman Brothers en 2008?,camino,cualitativa,cifra_sin_serie,
+C070,¿Cuántas personas murieron en la hambruna china de 1959?,camino,cualitativa,cifra_sin_serie,
+C071,¿Cuántos miembros tenía la CEE en 1986?,camino,cualitativa,cifra_sin_serie,
+C072,¿Cuántos puntos perdió el Dow Jones el 29 de octubre de 1929?,camino,cualitativa,cifra_sin_serie,
+C073,¿Cuánto oro tenía Estados Unidos en 1971?,camino,cualitativa,cifra_sin_serie,
+C074,¿Cuántos años duró la recesión que empezó en 2008?,camino,cualitativa,cifra_sin_serie,
+C075,¿Qué relación existió entre las crisis del petróleo y la inflación de los años setenta?,camino,mixta,regiones_periodos,
+C076,¿Cómo evolucionó el PIB real de España durante la pandemia y la recuperación posterior?,camino,cuantitativa,regiones_periodos,
+C077,¿Cómo evolucionó el crecimiento del PIB real mundial entre 2019 y 2023 y cómo se comparó con el de Europa y Asia?,camino,cuantitativa,regiones_periodos,
+C078,¿Cómo evolucionó el PIB real por habitante de España frente al de la zona euro entre 2000 y 2023?,camino,cuantitativa,regiones_periodos,
+C079,¿Cuál fue la inflación de América Latina en los años ochenta?,camino,cuantitativa,regiones_periodos,
+C080,¿Cuánto creció el PIB de la Unión Europea en 2021?,camino,cuantitativa,regiones_periodos,
+C081,¿Cuánto cayó el PIB de África subsahariana en 2020?,camino,cuantitativa,regiones_periodos,
+C082,¿Cómo evolucionó el paro en Estados Unidos en la década de 1930?,camino,cuantitativa,regiones_periodos,
+C083,¿Cuánto creció el PIB de Asia oriental entre 1990 y 2000?,camino,cuantitativa,regiones_periodos,
+C084,¿Cómo afectó la pandemia al paro en España?,camino,mixta,regiones_periodos,
+C085,¿Por qué subió el paro en Europa durante la pandemia?,camino,mixta,regiones_periodos,
+C086,¿Cómo cambió el comercio exterior de China en los años noventa?,camino,mixta,regiones_periodos,
+C087,¿Por qué hubo estanflación en los años setenta?,camino,cualitativa,regiones_periodos,
+C088,¿Qué fue la década perdida de América Latina?,camino,cualitativa,regiones_periodos,
+C089,¿Qué reformas hizo China en los años ochenta?,camino,cualitativa,regiones_periodos,
+C090,¿Qué pasó en Europa del Este en los años noventa?,camino,cualitativa,regiones_periodos,
+C091,¿Cómo respondieron los gobiernos a la pandemia?,camino,cualitativa,regiones_periodos,
+C092,¿Qué fue la crisis de deuda de América Latina en los años ochenta?,camino,cualitativa,regiones_periodos,
+R001,¿Por qué se produjo la Gran Depresión?,respuesta,responde,con_respuesta,wiki_es_33437|wiki_es_91615|oh_great_depression
+R002,¿Qué cambió con Bretton Woods?,respuesta,responde,con_respuesta,wiki_es_82994|wiki_es_6825242|wiki_en_395888|oh_bretton_woods_gatt
+R003,¿Cómo afectó la crisis del petróleo de 1973?,respuesta,responde,con_respuesta,wiki_es_124925|oh_oil_embargo
+R004,¿Qué fue el Plan Marshall?,respuesta,responde,con_respuesta,wiki_es_66955|oh_marshall_plan
+R005,¿Qué consecuencias económicas tuvo la pandemia?,respuesta,responde,con_respuesta,wiki_es_9613785|wiki_en_63926963|wiki_en_63462234|wiki_es_9326898|wiki_es_9333598
+R006,¿Qué factores contribuyeron a la crisis de 1929?,respuesta,responde,con_respuesta,wiki_es_33437|wiki_es_91615|oh_great_depression
+R007,¿Por qué quebró Lehman Brothers en 2008?,respuesta,responde,con_respuesta,wiki_es_9719589
+R008,¿Qué pasó con la economía española en 2008?,respuesta,responde,con_respuesta,wiki_es_4791163|bde_crisis_2008_2014|wiki_es_168948|wiki_es_1009397
+R009,¿Qué medidas tomó Roosevelt en 1933?,respuesta,responde,con_respuesta,wiki_es_278823|doc_roosevelt_1933
+R010,¿Quién fue Keynes?,respuesta,responde,con_respuesta,wiki_es_4999
+R011,¿Cuál fue el papel del FMI en la crisis asiática de 1997?,respuesta,responde,con_respuesta,wiki_es_484007
+R012,¿Qué fue la hiperinflación alemana de 1923?,respuesta,responde,con_respuesta,wiki_es_2635905
+R013,¿Cuándo entró España en la CEE?,respuesta,responde,con_respuesta,wiki_es_2080108|wiki_es_13911
+R014,¿Qué acordaron los países en la conferencia de 1944?,respuesta,responde,con_respuesta,wiki_es_6825242|wiki_es_82994|wiki_en_395888|oh_bretton_woods_gatt
+R015,¿Cómo respondió la Reserva Federal a la crisis de 2008?,respuesta,responde,con_respuesta,wiki_es_1783524|wiki_es_247343|wiki_es_1491468|wiki_es_1841629
+R016,¿Cuál fue el impacto del euro en 1999?,respuesta,responde,con_respuesta,wiki_es_684230|wiki_es_68379
+R017,¿Qué fue la perestroika?,respuesta,responde,con_respuesta,wiki_es_172645
+R018,¿Qué es la estanflación?,respuesta,responde,con_respuesta,wiki_es_125121
+R019,¿Por qué estalló la burbuja japonesa?,respuesta,responde,con_respuesta,wiki_es_1121122|wiki_es_9919041
+R020,¿Qué reformas hizo Deng Xiaoping?,respuesta,responde,con_respuesta,wiki_es_4119193|wiki_en_28178839
+R021,¿Qué fue el Plan Real de Brasil?,respuesta,responde,con_respuesta,wiki_es_807718|wiki_en_34979401
+R022,¿Cómo se creó la Unión Europea?,respuesta,responde,con_respuesta,wiki_es_68379|wiki_es_13911|wiki_es_68557
+R023,¿Qué provocó la crisis del euro?,respuesta,responde,con_respuesta,wiki_es_3803847|wiki_es_3954936|wiki_en_27146868
+R024,¿Qué hizo Paul Volcker contra la inflación?,respuesta,responde,con_respuesta,wiki_es_1937591
+R025,Receta de tortilla de patatas,respuesta,abstencion,nada_que_ver,
+R026,¿Quién ganó el Mundial de fútbol de 2010?,respuesta,abstencion,nada_que_ver,
+R027,¿Cómo se calcula la derivada de una función?,respuesta,abstencion,nada_que_ver,
+R028,¿Cuál es la capital de Australia?,respuesta,abstencion,nada_que_ver,
+R029,¿Qué síntomas tiene la gripe?,respuesta,abstencion,nada_que_ver,
+R030,¿Cómo funciona un motor de combustión?,respuesta,abstencion,nada_que_ver,
+R031,Recomiéndame una película de ciencia ficción,respuesta,abstencion,nada_que_ver,
+R032,¿Cuántos planetas tiene el sistema solar?,respuesta,abstencion,nada_que_ver,
+R033,¿Qué impuestos cobraba el Imperio romano?,respuesta,abstencion,anterior_a_1900,
+R034,¿Qué política económica aplicó Napoleón?,respuesta,abstencion,anterior_a_1900,
+R035,¿Qué efectos económicos tuvo la peste negra?,respuesta,abstencion,anterior_a_1900,
+R036,¿Cómo cambió la economía con la revolución neolítica?,respuesta,abstencion,anterior_a_1900,
+R037,¿Qué fue la burbuja de los tulipanes?,respuesta,abstencion,anterior_a_1900,
+R038,¿Cómo funcionaba el mercantilismo en el siglo XVII?,respuesta,responde,con_respuesta,
+R039,¿Qué comercio había en la Ruta de la Seda?,respuesta,abstencion,anterior_a_1900,
+R040,¿Qué fue la Compañía de las Indias Orientales?,respuesta,abstencion,anterior_a_1900,
+R041,¿Cuál es el salario mínimo en Suecia?,respuesta,abstencion,sin_texto,
+R042,¿Cómo se declara el IVA trimestral?,respuesta,abstencion,sin_texto,
+R043,¿Qué es una opción financiera europea?,respuesta,abstencion,sin_texto,
+R044,¿Cuánto cuesta una hipoteca en Noruega?,respuesta,abstencion,sin_texto,
+R045,¿Qué fue la crisis del tequila en Argentina en 2040?,respuesta,abstencion,sin_texto,
+R046,¿Cómo funciona el algoritmo de Black-Scholes?,respuesta,abstencion,sin_texto,
+R047,¿Qué impuestos paga un autónomo en Portugal?,respuesta,abstencion,sin_texto,
+R048,¿Qué política económica tiene Nueva Zelanda sobre la lana?,respuesta,abstencion,sin_texto,
+C093,¿Cuánto subieron los precios en España en 2022?,camino,cuantitativa,serie_segun_el_pais,
+C094,¿Cuánto subieron los precios en la zona euro en 2022 y por qué?,camino,mixta,serie_segun_el_pais,
+C095,¿Cómo evolucionaron los precios en la zona euro entre 1990 y 2000?,camino,cuantitativa,serie_segun_el_pais,
+C096,¿Cuánto subió el coste de la vida en España en 2022?,camino,cuantitativa,serie_segun_el_pais,
+C097,¿Cuál fue la inflación de Estados Unidos en 1920?,camino,cuantitativa,serie_segun_el_pais,
+C098,¿Cuánto subieron los precios de la vivienda en España en 2007?,camino,cualitativa,serie_segun_el_pais,
+C099,¿Cuánto cayeron los precios agrícolas en Estados Unidos en 1931?,camino,cualitativa,serie_segun_el_pais,
+C100,¿Cuánto cayeron los precios de las acciones en Estados Unidos en 1930?,camino,cuantitativa,serie_segun_el_pais,
+R049,¿Qué fue la crisis de los misiles de Cuba?,respuesta,abstencion,banco,
+R050,¿Qué consecuencias económicas tuvo la crisis de los misiles de Cuba?,respuesta,abstencion,banco,
+R051,¿Qué fue la crisis del canal de Suez de 1956?,respuesta,abstencion,banco,
+R052,¿Qué efecto tuvo la guerra de Vietnam en el dólar?,respuesta,responde,banco,wiki_es_5299507|wiki_en_395888|wiki_es_233310
+R053,¿Qué consecuencias económicas tuvo la Primera Guerra Mundial para Europa?,respuesta,responde,banco,wiki_en_41003457|wiki_es_7513317
+R054,¿Qué efectos económicos tuvo la caída del Muro de Berlín?,respuesta,responde,banco,wiki_es_1009767|wiki_es_282987
+R055,¿Cuánto costó la reunificación alemana?,respuesta,responde,banco,wiki_es_282987
+R056,¿Por qué se disolvió la Unión Soviética?,respuesta,responde,banco,oh_collapse_ussr|wiki_es_172645
+R057,¿Qué efectos económicos tuvo la guerra civil española?,respuesta,responde,banco,wiki_es_4339788|wiki_es_1009397
+R058,¿Qué consecuencias económicas tuvo la Revolución rusa?,respuesta,responde,banco,wiki_es_229408|wiki_es_216738
+R059,¿Qué efectos económicos tuvieron los atentados del 11 de septiembre de 2001?,respuesta,responde,banco,
+R060,¿Cómo afectó la guerra de Ucrania a los precios de la energía?,respuesta,responde,banco,wiki_en_70188989|wiki_en_68934947
+R061,¿Por qué nacionalizó México su petróleo en 1938?,respuesta,responde,banco,wiki_en_67315920
+R062,¿Cómo afectaron las sanciones a la economía de Sudáfrica durante el apartheid?,respuesta,abstencion,banco,
+R063,¿Qué consecuencias económicas tuvo la partición de la India en 1947?,respuesta,abstencion,banco,
+R064,¿Qué fue el patrón oro y por qué se abandonó?,respuesta,responde,banco,wiki_es_233310
+R065,¿Qué fue el Nixon shock?,respuesta,responde,banco,wiki_es_5299507
+R066,¿Qué fue la Nueva Política Económica de Lenin?,respuesta,responde,banco,wiki_es_216738
+R067,¿Por qué fracasó el Gran Salto Adelante?,respuesta,responde,banco,wiki_es_84680
+R068,¿Qué fue el milagro económico alemán?,respuesta,responde,banco,wiki_es_302501
+R069,¿Qué fue el corralito argentino?,respuesta,responde,banco,wiki_es_515210
+R070,¿Por qué tuvo hiperinflación Zimbabue?,respuesta,responde,banco,wiki_es_2503509
+R071,¿Qué fue el Lunes Negro de 1987?,respuesta,responde,banco,wiki_en_314544
+R072,¿Cómo ganó dinero George Soros con la libra en 1992?,respuesta,responde,banco,wiki_en_180050
+R073,¿Qué fueron los Pactos de la Moncloa?,respuesta,responde,banco,wiki_es_680006
+R074,¿Qué hicieron los Chicago Boys en Chile?,respuesta,responde,banco,wiki_es_105755|wiki_es_107627
+R075,¿Cómo se industrializó Corea del Sur?,respuesta,responde,banco,wiki_en_2865534
+R076,¿Qué es la teoría de la dependencia?,respuesta,responde,banco,wiki_es_432610|wiki_en_747259
+R077,¿Qué consecuencias económicas tuvo el Brexit?,respuesta,responde,banco,wiki_es_7300510
+R078,¿Cuánto cayó el PIB de Estados Unidos en 1932?,respuesta,responde,banco,
+R079,¿Cuál fue la inflación de Argentina en 1989?,respuesta,responde,banco,wiki_es_2413753
+R080,¿Cuánto cayó el PIB de Rusia en 1992?,respuesta,responde,banco,
+R081,¿Cuál era la población de China en 1960?,respuesta,responde,banco,
+R082,¿A cuánto estaba el petróleo en 2008?,respuesta,responde,banco,
+R083,¿Qué PIB per cápita tenían el Reino Unido y Estados Unidos en 1900?,respuesta,responde,banco,
+R084,¿Cuál fue la inflación de Turquía en 2022?,respuesta,responde,banco,
+R085,¿Cuánto cayó el PIB del Reino Unido en 2020 y por qué?,respuesta,responde,banco,
+R086,¿Cuánto subieron los precios en la zona euro en 2022 y por qué?,respuesta,responde,banco,
+R087,¿Cuánto cayó el PIB de Grecia durante la crisis del euro y por qué?,respuesta,responde,banco,wiki_es_3954936|wiki_en_27146868|wiki_es_3803847
+R088,¿Cuánto dinero recibió España del Plan Marshall?,respuesta,responde,banco,wiki_es_66955
+R089,¿Cómo ganó la Unión Soviética la Guerra Fría?,respuesta,abstencion,banco,
+R090,¿Qué fue la Revolución Industrial inglesa del siglo XVIII?,respuesta,responde,banco,
