@@ -7,7 +7,7 @@
 <!--
   Diapositiva de 1920 × 1080 que se ajusta a cualquier pantalla. No necesita conexión.
 
-  Se lee de arriba abajo: primero el indexado, que se hace antes de preguntar; después la pregunta se parte en dos caminos y los dos vuelven a juntarse en la respuesta.
+  A la izquierda, el indexado, que se hace una vez, antes de preguntar; a la derecha, la respuesta: la pregunta se parte en dos caminos y los dos vuelven a juntarse en la respuesta.
   Al abrirla se monta sola en unos 24 segundos y se queda completa.
     →, espacio, AvPág o clic   paso siguiente (1 los datos, 2 la pregunta, 3 buscar, 4 redactar y comprobar, 5 las cifras, completa)
     ←, RePág                   paso anterior
@@ -113,72 +113,166 @@
   @page { size: 1920px 1080px; margin: 0; }
   @media print { html, body { width: 1920px; height: 1080px; } #lamina { transform: none !important; } * { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
 </style>
-</head>
+<style>
+:root{--papel:#fafaf7;--tinta:#142739;--suave:#485c6a;--verde:#006750;--verde-claro:#e2f2eb;--azul:#204fa8;--azul-claro:#e8effd}
+h1{top:18px;width:1728px;display:flex;align-items:center;gap:30px;font:720 51px/1.2 var(--texto);letter-spacing:-1.9px}
+h1 em{font:400 44px/1.1 var(--titulo);letter-spacing:-1px;border-left:2px solid #becac9;padding:7px 0 0 30px}
+#indexado{border:none;border-top:2px solid #bdc9cb;border-radius:0;padding:0 10px}
+#indexado h2{font:700 26px/1.2 var(--texto)}
+#indexado div{border-right:2px solid #ccd5d5;padding-right:25px}
+#indexado svg{width:34px;transform:scale(.75)}
+#indexado .azul{border-left:2px solid #ccd5d5}
+#pregunta{border-radius:5px;justify-content:center;height:76px;top:190px}
+#pregunta p{font:520 31px/1.45 var(--texto);letter-spacing:-.45px}
+#pregunta span{text-decoration:none}
+#pregunta .va-a-textos{color:#97efd0}
+#pregunta .va-a-cifras{color:#accfff}
+#reglas{border:none;border-radius:4px;background:#e6ebed}
+#reglas p{font-size:23px}
+.camino{border-top:5px solid currentColor}
+.textos{color:var(--verde)}
+.cifras{color:var(--azul)}
+.camino h2{font:710 33px/1.15 var(--texto);letter-spacing:-.85px;top:17px}
+.camino p{top:22px;font-size:21px}
+.camino:after{content:"";position:absolute;top:69px;left:32px;right:32px;border-bottom:1px solid currentColor;opacity:.22}
+#esfera{top:425px;left:98px;width:435px;height:387px}
+.pieza svg{transform:scale(.9);transform-origin:center}
+.pieza h3{color:var(--verde);font-size:28px;letter-spacing:-.55px;top:207px}
+.pieza p{top:248px}
+#python h3{color:var(--azul)}
+#serie{top:436px}
+#serie p{font-size:22px}
+.columnas{height:184px}
+.columnas i{background:#a2bce9;border-radius:4px 4px 0 0}
+#operacion{font:680 32px/1.2 var(--texto);letter-spacing:-.6px}
+#respuesta{background:#fff;box-shadow:0 0 0 1px #dce3e4,0 5px 15px #13223808}
+#respuesta h2{left:0;top:0;width:230px;height:100%;display:grid;place-items:center;background:var(--tinta);color:white;font:650 32px var(--texto)}
+#respuesta .de-textos{left:262px;width:875px}
+#respuesta .frase{font-size:25px;top:17px}
+#respuesta .fuente{font-size:21px;top:97px}
+#respuesta .frase.de-series{top:32px;font-size:28px}
+#respuesta:after{content:"";position:absolute;left:1168px;top:20px;bottom:20px;width:2px;background:#dce4ec}
+#abstencion{left:96px;width:1728px;text-align:center;font-size:22px;top:1030px}
+#abstencion i{color:var(--suave)}
+#flechas path{stroke-width:3}
+</style><style>
+h1{left:48px;top:15px;width:1824px}
+.fase{top:94px;width:896px;height:76px;background:var(--tinta);color:white;display:flex;align-items:center;font:660 36px var(--texto);letter-spacing:-.7px}
+.fase span{font:500 29px var(--texto);border-right:1px solid #728494;padding:0 24px;margin-right:24px;color:#c5d8e6}
+.uno,#indexado{left:48px}.dos{left:976px}
+#indexado{top:186px;width:896px;height:816px;background:var(--verde-claro);display:block;padding:28px 32px;border-top:5px solid var(--verde);color:var(--verde)}
+#indexado div{border:none;padding:0}
+#indexado h3{font-size:30px}
+#indexado .lista{margin-top:32px}
+#indexado p{position:relative;font-size:22px;color:var(--suave);height:111px;padding-left:40px}
+#indexado p b{display:block;color:var(--tinta);font-size:27px;margin-bottom:6px;letter-spacing:-.5px}
+#indexado p:before{content:"";position:absolute;left:2px;top:9px;width:14px;height:14px;border:3px solid var(--verde);background:white;border-radius:50%}
+#indexado p:last-child:before{background:var(--verde)}
+#indexado p:not(:last-child):after{content:"";position:absolute;left:11px;width:2px;top:29px;height:91px;background:#78b6a4}
+#esfera{left:467px;top:244px;width:450px;height:400px}
+#indexado .nota{position:absolute;top:485px;left:406px;width:476px;text-align:center;font-size:23px;line-height:1.55}
+#indexado .csv{position:absolute;bottom:0;left:0;width:100%;height:166px;background:var(--azul-claro);color:var(--azul);border-top:5px solid var(--azul);display:flex;justify-content:space-between;align-items:center;padding:0 32px}
+.csv div{font-size:21px;color:var(--suave);line-height:1.5}
+.csv b{display:block;font-size:32px;color:var(--azul)}
+#pregunta{left:976px;top:186px;width:896px;height:100px;border-radius:0;background:white;box-shadow:inset 0 0 0 2px #dce4e5;justify-content:flex-start;padding:0 24px}
+#pregunta p{font:600 26px/1.45 var(--texto);letter-spacing:-.4px}
+#pregunta .va-a-textos{color:var(--verde)}#pregunta .va-a-cifras{color:var(--azul)}
+#reglas{left:1244px;top:308px;width:360px}
+#reglas p{font-size:22px}
+.camino{top:372px;height:372px}
+.camino.textos{left:976px;width:520px}
+.camino.cifras{left:1512px;width:360px}
+.camino h2{left:0;width:100%;text-align:center;font-size:27px;top:15px}
+.camino:after{top:57px;left:18px;right:18px}
+.pieza{top:443px;width:172px;text-align:center}
+.pieza svg{margin:auto;width:96px;height:110px;transform:none}
+.pieza h3,.pieza p{width:100%;top:126px;font-size:23px}
+.pieza p{top:163px;font-size:20px;line-height:1.45}
+#pasajes{left:978px}#modelo{left:1150px}#codigo{left:1322px}
+#recall{left:976px;top:687px;width:520px;text-align:center;color:var(--verde);font-weight:680;font-size:23px}
+#serie{left:1520px;top:446px;width:344px}
+#serie p{text-align:center;font-size:20px}
+.columnas i{width:85%}.columnas{height:146px;gap:3px}
+.columnas div{font-size:15px;letter-spacing:-.4px;min-width:0}
+#python{left:1512px;top:626px;width:360px}
+#python h3{top:0;font-size:22px}
+#python p{top:29px;font-size:19px}
+#operacion{left:1512px;top:691px;text-align:center;width:360px;font-size:23px}
+#respuesta{left:976px;top:777px;width:896px;height:225px}
+#respuesta h2{left:24px;top:13px;width:auto;height:auto;background:none;color:var(--tinta);font-size:25px}
+#respuesta:after{display:none}
+#respuesta .de-textos,#respuesta .de-series{left:24px;width:848px}
+#respuesta .frase{top:54px;font-size:22px}
+#respuesta .fuente{top:119px;font-size:18px}
+#respuesta .frase.de-series{top:158px;font-size:23px;border-top:1px solid #ccd7e0;padding-top:13px}
+#respuesta .fuente.de-series{top:176px;left:auto;right:24px;width:auto}
+#abstencion{top:1028px}
+</style></head>
 <body>
 <main id="lamina">
-  <h1>RAG con dos caminos: los textos se buscan, las cifras se consultan</h1>
+  <h1><span>Arquitectura RAG</span> <em>Cómo se combinan textos y cifras</em></h1>
 
-  <!-- 1. Los datos: el indexado y lo que deja preparado -->
+  <h2 class="fase uno"><span>01</span> Indexado</h2>
+  <h2 class="fase dos"><span>02</span> Respuesta a la pregunta</h2>
   <section id="indexado" data-paso="1">
-    <div><h2>Indexado</h2><p><span>antes de preguntar</span></p></div>
-    <p><b>243 documentos</b><br><span>Wikipedia, PDF, TXT, web</span></p>
-    <svg width="34" height="20"><use href="#punta"/></svg>
-    <p><b>3.773 padres</b><br><span>hasta 400 palabras</span></p>
-    <svg width="34" height="20"><use href="#punta"/></svg>
-    <p><b>45.814 hijas</b><br><span>de 30 palabras</span></p>
-    <svg width="34" height="20"><use href="#punta"/></svg>
-    <p><b>Embeddings</b><br><span>MiniLM, 384 dim.</span></p>
-    <svg width="34" height="20"><use href="#punta"/></svg>
-    <p><b>Chroma</b><br><span>vectores</span></p>
-    <p class="azul"><b>22 series en CSV</b><br><span>20.539 datos oficiales</span></p>
+    <h3>Preparación de los textos</h3>
+    <div class="lista">
+      <p><b>243 documentos</b>Wikipedia, PDF, TXT y web</p>
+      <p><b>3.773 fragmentos padre</b>Hasta 400 palabras cada uno</p>
+      <p><b>45.814 fragmentos hijos</b>30 palabras cada uno</p>
+      <p><b>Embeddings</b>MiniLM · 384 dimensiones</p>
+      <p><b>Dos índices</b>Chroma para los vectores y BM25 para las palabras</p>
+    </div>
+    <div class="nota">Al buscar en los fragmentos hijos,<br>el <b>Recall@4 pasa del 45 al 80 %.</b></div>
+    <div class="csv"><h3>Series económicas</h3><div><b>22 series</b>en formato CSV</div><div><b>20.539 datos</b>de fuentes oficiales</div></div>
   </section>
-  <svg width="0" height="0"><defs><path id="punta" d="M 2 10 H 31 M 22 2 L 31 10 L 22 18" fill="none" stroke="#1d5a46" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></defs></svg>
-  <div class="camino textos"><h2>Textos: recuperación híbrida</h2>
-    <p class="medida" data-paso="1">Buscar en hijas, Recall@4: de 45 a 80 %</p></div>
-  <div class="camino cifras"><h2>Cifras: consulta exacta</h2></div>
+  <p data-paso="2" style="left:492px;top:218px;width:400px;text-align:center;font-size:23px;color:var(--suave)">El índice, cuando llega la pregunta</p>
+  <div class="camino textos" data-paso="2"><h2>Recuperación híbrida</h2></div>
+  <div class="camino cifras" data-paso="2"><h2>Consulta exacta</h2></div>
   <canvas id="esfera" data-paso="1" role="img" aria-label="Esfera con una muestra de fragmentos. La pregunta es el polo y cada fragmento está a su ángulo real de ella; los cinco más cercanos, dentro del umbral."></canvas>
 
   <!-- 2. La pregunta -->
-  <section id="pregunta" data-paso="2"><p data-de="0" data-a=".5"><span class="va-a-textos">¿Cómo afectó a España el estallido de la burbuja inmobiliaria</span> <span class="va-a-cifras">y cuánto subió el paro entre 2007 y 2013?</span></p></section>
-  <section id="reglas" data-paso="2" data-de=".55" data-a=".65"><p>Enrutador por reglas, sin LLM</p></section>
+  <section id="pregunta" data-paso="2"><p data-de="0" data-a=".5"><span class="va-a-textos">¿Cómo afectó a España el estallido de la burbuja inmobiliaria</span><br><span class="va-a-cifras">y cuánto subió el paro entre 2007 y 2013?</span></p></section>
+  <section id="reglas" data-paso="2" data-de=".55" data-a=".65"><p>Enrutador por reglas · sin LLM</p></section>
 
   <!-- 3. Buscar -->
   <section id="pasajes" class="pieza" data-paso="3" data-de=".8" data-a=".95">
     <svg width="176" height="200" viewBox="0 0 176 200" id="paginas" role="img" aria-label="Seis padres apilados, con el fragmento encontrado marcado en el de arriba"></svg>
-    <h3>Top-K: 5 + 1</h3>
-    <p>5 densos (coseno)<br>1 léxico (BM25)<br><b class="medida">Recall: de 85 a 91 %</b></p>
+    <h3>Top-K · 5 + 1</h3>
+    <p>5 por coseno<br>1 por BM25</p>
   </section>
 
+  <p id="recall" data-paso="3" data-de=".8" data-a="1">El recall pasa del 85 al 91 %.</p>
   <!-- 4. Redactar y comprobar -->
   <section id="modelo" class="pieza" data-paso="4" data-de=".06" data-a=".14">
     <svg width="164" height="200" viewBox="0 0 164 200" id="escribe" aria-hidden="true"></svg>
     <h3>LLM</h3>
-    <p>redacta con citas<br><span>API de Claude</span></p>
+    <p>Cita las fuentes<br>API de Claude</p>
   </section>
   <section id="codigo" class="pieza" data-paso="4" data-de=".5" data-a=".58">
     <svg width="164" height="200" viewBox="0 0 164 200" id="revisa" aria-hidden="true"></svg>
     <h3>Verificación</h3>
-    <p>el código quita<br>el dato sin cita</p>
+    <p>Elimina datos<br>sin cita</p>
   </section>
   <section id="respuesta" data-paso="4" data-de=".84" data-a=".92">
-    <h2>Respuesta</h2>
+    <h2>Respuesta con fuentes</h2>
     <p class="frase de-textos sube" data-de=".88" data-a="1">«… la profundización de la crisis inmobiliaria española y la nacionalización de numerosas cajas de ahorros quebradas […]» <span class="cita">[6]</span></p>
     <p class="fuente de-textos sube" data-de=".88" data-a="1"><span class="cita">[6]</span> Burbuja inmobiliaria en España, Wikipedia</p>
-    <p class="frase de-series" data-paso="5" data-de=".86" data-a="1">El paro subió <b>17,86 puntos [7]</b></p>
+    <p class="frase de-series" data-paso="5" data-de=".86" data-a="1">El paro subió <b>17,86 puntos</b> [7]</p>
     <p class="fuente de-series" data-paso="5" data-de=".86" data-a="1"><b>[7]</b> Banco Mundial, serie SL.UEM.TOTL.ZS</p>
   </section>
 
   <!-- 5. Las cifras -->
   <section id="serie" data-paso="5">
-    <p class="azul">Paro en España, %</p>
+    <p class="azul">Tasa de paro en España (%)</p>
     <div class="columnas" id="columnas"></div>
   </section>
   <p id="operacion" class="azul" data-paso="5" data-de=".6" data-a=".72">26,09 − 8,23 = 17,86 puntos</p>
   <section id="python" class="pieza" data-paso="5" data-de=".42" data-a=".55">
     <h3>Cálculo sin LLM</h3>
-    <p>Python lee el dato y hace la resta</p>
+    <p>Python resta las dos tasas</p>
   </section>
-  <p id="abstencion" data-paso="5" data-de=".9" data-a="1"><b>Abstención en dos capas,</b> umbral y prompt: <i>«No dispongo de evidencia suficiente para responder.»</i></p>
+  <p id="abstencion" data-paso="5" data-de=".9" data-a="1"><b>Abstención por umbral y por prompt</b> &nbsp;·&nbsp; <i>«No dispongo de evidencia suficiente para responder.»</i></p>
 
   <svg id="flechas" width="1920" height="1080" viewBox="0 0 1920 1080" aria-hidden="true"></svg>
 </main>
@@ -236,7 +330,7 @@ function ponerPasaje(i) {
 
 // La serie, tal como la da el sistema para la pregunta
 $("columnas").innerHTML = datos.serie.map(([anio, valor], i) =>
-  `<div class="${i === 0 || i === datos.serie.length - 1 ? "clave" : ""}"><span>${valor.toFixed(2).replace(".", ",")}</span><i data-de="${0.05 + i * 0.04}" data-a="${0.25 + i * 0.04}" style="--alto:${valor * 5.2}px"></i><span>${anio}</span></div>`).join("");
+  `<div class="${i === 0 || i === datos.serie.length - 1 ? "clave" : ""}"><span>${valor.toFixed(2).replace(".", ",")}</span><i data-de="${0.05 + i * 0.04}" data-a="${0.25 + i * 0.04}" style="--alto:${valor * 3.55}px"></i><span>${anio}</span></div>`).join("");
 piezas.find((p) => p.pieza.id === "serie").tramos = [...$("columnas").querySelectorAll("i")];
 
 // El modelo escribe cuatro frases, una de ellas sin cita; el código la tacha
@@ -254,14 +348,14 @@ const escritas = hoja("escribe"), revisadas = hoja("revisa");
 
 /* ---------- Flechas, con un punto que las recorre */
 const FLECHAS = [   // paso, color, trazado, tramo del paso en que se dibuja
-  [2, "tinta", "M 1104 266 V 288", 0.5, 0.56],
-  [2, "verde", "M 904 313 H 676 Q 664 313 664 325 V 344", 0.68, 0.95],
-  [2, "azul", "M 1304 313 H 1532 Q 1544 313 1544 325 V 344", 0.68, 0.95],
-  [3, "verde", "M 500 556 H 560", 0.7, 0.82],
-  [4, "tinta", "M 760 556 H 804", 0, 0.08],
-  [4, "tinta", "M 988 556 H 1018", 0.44, 0.52],
-  [4, "verde", "M 1112 832 V 862", 0.78, 0.86],
-  [5, "azul", "M 1544 832 V 862", 0.74, 0.86],
+  [2, "tinta", "M 1424 286 V 302", 0.5, 0.56],
+  [2, "verde", "M 1244 329 H 1236 V 366", 0.68, 0.95],
+  [2, "azul", "M 1604 329 H 1692 V 366", 0.68, 0.95],
+  [3, "verde", "M 922 498 H 989", 0.7, 0.82],
+  [4, "verde", "M 1122 498 H 1172", 0, 0.08],
+  [4, "verde", "M 1296 498 H 1346", 0.44, 0.52],
+  [4, "verde", "M 1236 748 V 771", 0.78, 0.86],
+  [5, "azul", "M 1692 748 V 771", 0.74, 0.86],
 ].map(([n, tono, d, de, a]) => {
   const camino = svg($("flechas"), "path", { d, stroke: color[tono] });
   const largo = camino.getTotalLength(), fin = camino.getPointAtLength(largo), antes = camino.getPointAtLength(largo - 2);

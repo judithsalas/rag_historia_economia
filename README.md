@@ -65,7 +65,7 @@ El modelo de lenguaje interviene **una vez**: para redactar con los textos que s
 <summary><b>La búsqueda, por dentro</b></summary>
 <br>
 
-<img src="docs/img/arquitectura.png" alt="Diapositiva de la arquitectura: un enrutador por reglas separa los textos, que se buscan por significado y por palabras, de las cifras, que se consultan y se calculan en Python" width="900">
+<img src="docs/img/arquitectura.png" alt="Diapositiva de la arquitectura. A la izquierda, el indexado de los textos y las series. A la derecha, la respuesta: un enrutador por reglas separa los textos, que se buscan por significado y por palabras, de las cifras, que se consultan y se calculan en Python" width="900">
 
 - **Padres e hijas.** Se busca en fragmentos de 30 palabras (hijas), pero el modelo lee el trozo entero del que salen (el padre, de hasta 400). Con hijas, el texto correcto está entre los cuatro primeros el 80 % de las veces; vectorizando el padre, el 45 %.
 - **Embeddings** `paraphrase-multilingual-MiniLM-L12-v2`, de 384 dimensiones: una pregunta en español encuentra textos en inglés.

@@ -1932,4 +1932,4 @@ página dejaba elegir entre dos. Se quita el desplegable: redacta siempre el que
 acepta que la página pida otro. `gemma4:12b` se queda en la evaluación, como término de comparación.
 
 - **Releer el enunciado al final.** El desplegable era cómodo para probar, pero contradecía un requisito escrito.
-- **La diapositiva enseña las dos fases.** Contaba casi solo cómo se responde; ahora empieza por el indexado.
+- **La diapositiva enseña las dos fases.** Contaba casi solo cómo se responde; ahora dedica media lámina al indexado y media a la respuesta.
