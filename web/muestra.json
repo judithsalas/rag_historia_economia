@@ -1,0 +1,1905 @@
+{
+ "modelo": {
+  "id": "api-claude-mayor",
+  "nombre": "la API de Claude"
+ },
+ "respuestas": {
+  "¿Qué factores contribuyeron a la Gran Depresión y qué políticas se adoptaron para combatirla?": [
+   {
+    "etapa": "lectura",
+    "tipo": "cualitativa"
+   },
+   {
+    "etapa": "buscando"
+   },
+   {
+    "etapa": "evidencias",
+    "validas": 5,
+    "por_palabras": 1,
+    "mejor": 0.797,
+    "minimo": 0.55
+   },
+   {
+    "etapa": "redactando",
+    "modelo": "api-claude-mayor",
+    "evidencias": 6
+   },
+   {
+    "etapa": "comprobada",
+    "responde": true,
+    "quitadas": 0
+   },
+   {
+    "etapa": "cifras",
+    "con_dato": true
+   },
+   {
+    "etapa": "respuesta",
+    "respuesta": "Según la Oficina del Historiador del Departamento de Estado de EE. UU., los orígenes de la Gran Depresión fueron complicados y muy debatidos, y el factor inicial fue la Primera Guerra Mundial, que sacudió el sistema financiero mundial [5]. Esta misma fuente sostiene que el esfuerzo por restablecer el patrón oro volvió rígidos los mercados financieros, y que el crac bursátil de 1929, la caída económica en Alemania y las dificultades financieras de Francia y Gran Bretaña coincidieron para causar una crisis global [5]. El crac comenzó el Jueves Negro (24 de octubre de 1929) y se agravó el Lunes Negro y el Martes Negro (28 y 29 de octubre de 1929) [2]. Aun así, los economistas e historiadores no están de acuerdo en qué papel desempeñó el crac en los hechos posteriores [2]. La crisis se extendió al resto del mundo porque Estados Unidos redujo sus préstamos al extranjero y su demanda de importaciones, lo que recortó el flujo de dólares hacia Europa y otros países [3]. Muchos atribuyen parte de la crisis global al arancel Smoot-Hawley de 1930, aunque su peso real sigue siendo objeto de debate [4].\n\nPara hacer frente a la crisis, Estados Unidos abandonó el patrón oro tras la fuga de capitales que siguió a la quiebra del Credit Anstalt, y hacia finales de 1932 casi todos los países lo habían hecho [3]. Gran Bretaña dejó flotar la libra, lo que le permitió recuperarse de forma razonable [3]. Alemania, en cambio, logró una moratoria en el pago de las reparaciones pero subió los tipos de interés, lo que hundió aún más la actividad y aumentó el paro [3]. Además, descartó devaluar el marco por miedo a la inflación [3]. Los países periféricos siguieron dos caminos. Haití, Honduras y Panamá mantuvieron la ortodoxia monetaria [6]. Argentina, Brasil y Uruguay, en cambio, aplicaron políticas activas: cambiaron el tipo de cambio, controlaron las importaciones, aumentaron la intervención del Estado e impulsaron la industrialización por sustitución de importaciones [6].\n\nAlgunas medidas, sin embargo, alargaron el problema. Las políticas proteccionistas encabezadas por Estados Unidos y Gran Bretaña desencadenaron una guerra comercial que mantuvo hundido el comercio mundial [6]. Entre esas medidas estuvo el control de cambios, que aisló a los países pero favoreció el desarrollo de sus industrias internas [6]. En Norteamérica, el crac llevó también a reformas financieras y nuevas regulaciones que se convirtieron en un punto de referencia [2].\n\nCifras (leídas de las series y calculadas por el programa, no por el modelo):\nGran Depresión, Estados Unidos:\n- PIB real de Estados Unidos (serie histórica) (miles de millones de US$ encadenados de 2017). Caída de 1929 a 1933, el peor de los 5 años siguientes: -26,34 %; volvió al nivel de 1929 en 1936, 7 años después [7]. Cálculo: 100 · (X_1933 / X_1929 − 1)\n- Tasa de paro de Estados Unidos, 1929-1942 (mensual) (% de la población activa). Subida de 1929 (1,38, media de los 9 meses con dato) a 1933 (23,39), el máximo de los 5 años siguientes: +22,01 puntos [8]. Cálculo: U_1933 − U_1929\n- Índice de precios al consumo de Estados Unidos (mensual) (índice, 1982-1984 = 100). Variación entre 1929 y 1933: -24,62 % [9]. Cálculo: 100 · (X_1933 / X_1929 − 1)\n\nNotas y limitaciones:\nLa pregunta no nombra ningún país o región: se da Estados Unidos.\nEstos cálculos miden lo que pasó después de cada fecha, no qué parte se debe a la crisis. El año de partida es el de PIB más alto (o paro más bajo) entre el del inicio de la crisis y el anterior.\n[7] Desde 1929; fuente original: Bureau of Economic Analysis (cuenta A191RX). Va en miles de millones de dólares encadenados de 2017 y la serie del Banco Mundial en dólares constantes de 2015: los niveles de una y otra no se comparan.\n[8] De abril de 1929 a junio de 1942. Estimación de la National Industrial Conference Board, publicada en la Macrohistory Database del NBER (serie m08292a). No continúa en UNRATE: son otra fuente y otro método. Da valores cercanos a 0 en 1929 (0.04 en agosto) y su máximo, 25.59, en mayo de 1933.\n[9] Desde enero de 1913; fuente original: Bureau of Labor Statistics. Es el nivel del índice, no la inflación: la variación de los precios entre dos fechas se calcula con sus dos valores. FRED no da valor para octubre de 2025.\n\nReferencias:\n[2] Crac del 29 — Introducción — https://es.wikipedia.org/wiki/Crac_del_29 (Wikipedia en español, revisión 176233243, extraído el 2026-12-15)\n[3] Gran Depresión — La difusión de la crisis — https://es.wikipedia.org/wiki/Gran_Depresi%C3%B3n (Wikipedia en español, revisión 176024185, extraído el 2026-12-14)\n[4] Gran Depresión — El proteccionismo y la Gran Depresión — https://es.wikipedia.org/wiki/Gran_Depresi%C3%B3n (Wikipedia en español, revisión 176024185, extraído el 2026-12-14)\n[5] The Great Depression and U.S. Foreign Policy — Introduction — https://history.state.gov/milestones/1921-1936/great-depression (Office of the Historian, U.S. Department of State, extraído el 2026-12-15)\n[6] Gran Depresión — La difusión de la crisis — https://es.wikipedia.org/wiki/Gran_Depresi%C3%B3n (Wikipedia en español, revisión 176024185, extraído el 2026-12-14)\n[7] Federal Reserve Bank of St. Louis, FRED — serie GDPCA: PIB real de Estados Unidos (serie histórica) — https://fred.stlouisfed.org/series/GDPCA (extraído el 2026-12-16)\n[8] Federal Reserve Bank of St. Louis, FRED — serie M0892AUSM156SNBR: Tasa de paro de Estados Unidos, 1929-1942 (mensual) — https://fred.stlouisfed.org/series/M0892AUSM156SNBR (extraído el 2026-12-16)\n[9] Federal Reserve Bank of St. Louis, FRED — serie CPIAUCNS: Índice de precios al consumo de Estados Unidos (mensual) — https://fred.stlouisfed.org/series/CPIAUCNS (extraído el 2026-12-16)",
+    "abstencion": false,
+    "tipo": "cualitativa",
+    "modelo": "api-claude-mayor",
+    "segundos": 6.6,
+    "motivo": "",
+    "evidencias": [
+     {
+      "n": 1,
+      "similitud": 0.797,
+      "por_palabras": false,
+      "valida": true,
+      "citada": false,
+      "titulo": "Gran Depresión",
+      "lugar": "Introducción",
+      "procedencia": "Wikipedia en español, revisión 176024185, extraído el 2026-12-14",
+      "url": "https://es.wikipedia.org/wiki/Gran_Depresi%C3%B3n",
+      "antes": "La Gran Depresión, también conocida como la Crisis de 1929, fue una gran crisis financiera mundial originada en los Estados Unidos que se prolongó durante la década de 1930, en los años previos a la Segunda Guerra Mundial. Su duración depende de los países que se analicen, pero en la mayoría comenzó alrededor de 1929 y se extendió hasta finales de los años treinta. Fue la depresión más larga en el tiempo, ",
+      "fragmento": "de mayor profundidad y la que afectó a un mayor número de países en el siglo XX. En el siglo XXI ha sido utilizada como paradigma de hasta qué punto",
+      "despues": " se puede producir un grave deterioro de la economía a escala mundial.\nLa llamada Gran Depresión se originó en Estados Unidos, a partir de la caída de la bolsa de valores de Nueva York el martes 29 de octubre de 1929 (conocido como el crac del 29 o Martes Negro, aunque cinco días antes, el 24 de octubre, ya se había producido el Jueves Negro), y rápidamente se extendió a casi todos los países del mundo.\nLa depresión tuvo efectos devastadores en casi todos los países, ricos y pobres, donde la inseguridad y la miseria se transmitieron como una epidemia, de modo que cayeron la renta nacional, los ingresos fiscales, los beneficios empresariales y los precios. El comercio internacional descendió entre un 50 % y un 66 %. El desempleo en los Estados Unidos aumentó al 25 %, y en algunos países alcanzó el 33 %. Como en Alemania que tuvo un 30 %. Ciudades de todo el mundo se vieron gravemente afectadas, especialmente las que dependían de su industria pesada, y de la industria de la construcción, que se detuvo prácticamente en muchas áreas. La agricultura y las zonas rurales sufrieron la caída de los precios de las cosechas, que alcanzó aproximadamente un 60 %. Ante la caída de la demanda, las zonas dependientes de las industrias del sector primario, con pocas fuentes alternativas de empleo, fueron las más perjudicadas.",
+      "licencia": "CC BY-SA 4.0"
+     },
+     {
+      "n": 2,
+      "similitud": 0.785,
+      "por_palabras": false,
+      "valida": true,
+      "citada": true,
+      "titulo": "Crac del 29",
+      "lugar": "Introducción",
+      "procedencia": "Wikipedia en español, revisión 176233243, extraído el 2026-12-15",
+      "url": "https://es.wikipedia.org/wiki/Crac_del_29",
+      "antes": "El crac del 29 fue la más catastrófica caída del mercado de valores en la historia de la bolsa de Nueva York en Estados ",
+      "fragmento": "Unidos. Su impacto, su alcance global y la larga duración de sus secuelas provocaron la llamada Gran Depresión. Se suelen usar las siguientes tres frases para describir este derrumbe de",
+      "despues": " las acciones: Jueves Negro, Lunes Negro y Martes Negro. Todas ellas son apropiadas, dado que el crac no fue un hecho de un solo día. La caída inicial ocurrió el Jueves Negro (24 de octubre de 1929), pero fue el catastrófico deterioro del Lunes Negro y el Martes Negro (28 y 29 de octubre de 1929) el que precipitó la expansión del pánico y el comienzo de consecuencias sin precedentes y a largo plazo para los Estados Unidos.\nEste hecho duró casi una década, desde 1929 hasta, aproximadamente, finales de los años 30.Las caídas continuaron durante un mes. Los economistas e historiadores no están de acuerdo en qué rol desempeñó el crac en los eventos económicos, sociales y políticos posteriores. En Norteamérica, el crac coincidió con el comienzo de la Gran Depresión, un periodo de declive económico en las naciones industrializadas, y llevó al establecimiento de reformas financieras y nuevas regulaciones que se convirtieron en un punto de referencia. En el momento del crac, la ciudad de Nueva York había crecido hasta convertirse en la mayor metrópolis de Estados Unidos y en su distrito de Wall Street eran muchos los que creyeron que el mercado podía sostener niveles altos de precio. Poco antes, Irving Fisher había proclamado: \"Los precios de las acciones han alcanzado lo que parece ser una meseta alta permanente\". La euforia y las ganancias financieras de la gran tendencia de mercado fueron hechas pedazos el Jueves Negro, cuando el valor de las acciones en la Bolsa de Nueva York se desplomó. Los precios de las acciones cayeron ese día y continuaron cayendo a una tasa sin precedentes durante un mes entero. 100 000 trabajadores estadounidenses perdieron su empleo en un periodo de tres días.",
+      "licencia": "CC BY-SA 4.0"
+     },
+     {
+      "n": 3,
+      "similitud": 0.773,
+      "por_palabras": false,
+      "valida": true,
+      "citada": true,
+      "titulo": "Gran Depresión",
+      "lugar": "La difusión de la crisis",
+      "procedencia": "Wikipedia en español, revisión 176024185, extraído el 2026-12-14",
+      "url": "https://es.wikipedia.org/wiki/Gran_Depresi%C3%B3n",
+      "antes": "La depresión estadounidense de la actividad económica fue acompañada por una reducción adicional del préstamo hacia el extranjero y una fuerte contracción de la demanda de importaciones. Esto produjo una gran reducción del flujo de dólares hacia Europa y el resto del mundo. Dada la importancia de Estados Unidos en la economía mundial, el impacto de su crisis sobre el resto del mundo fue fuerte; por eso se dice que Estados Unidos exportó su crisis. Prácticamente todos los países padecieron declives tanto en la producción industrial como en el PIB, y la URSS fue la principal excepción al estar aislada del capitalismo moderno. El siguiente cuadro muestra la caída de la renta y la producción industrial entre el comienzo de ",
+      "fragmento": "la crisis en 1929 y 1932, año que marcó el momento de mayor profundidad en el descenso de los indicadores económicos.\nA principios de 1931, si bien persistía la deflación",
+      "despues": " y la desocupación era alta, los países más afectados eran los exportadores de materias primas, y varios de ellos debieron abandonar el patrón oro. Sin embargo, con la quiebra del Credit Anstalt, el principal banco de Austria, se produjo una fuga de capitales en Alemania, Gran Bretaña y en los Estados Unidos, quien decidió terminar con el patrón oro. Hacia finales de 1932, casi todos los países del mundo lo habían hecho.\nAlemania logró una moratoria en el pago de las reparaciones de la deuda pero igual decidió aumentar las tasas de interés. Esto provocó una profundización en la caída de la actividad económica y un incremento de la desocupación. La devaluación del marco fue descartada por temor a la inflación. La alta desocupación creó un clima de conflictividad social y política que allanó el camino a la llegada de Hitler al poder. Gran Bretaña, por su parte, abandonó el sistema monetario tradicional dejando flotar la libra, esto produjo su depreciación. Esto fue la demostración del liderazgo británico y permitió que la economía británica se recuperara de forma razonable librada de las condiciones impuestas por una moneda sobrevaluada y altas tasas de interés.",
+      "licencia": "CC BY-SA 4.0"
+     },
+     {
+      "n": 4,
+      "similitud": 0.769,
+      "por_palabras": false,
+      "valida": true,
+      "citada": true,
+      "titulo": "Gran Depresión",
+      "lugar": "El proteccionismo y la Gran Depresión",
+      "procedencia": "Wikipedia en español, revisión 176024185, extraído el 2026-12-14",
+      "url": "https://es.wikipedia.org/wiki/Gran_Depresi%C3%B3n",
+      "antes": "La Ley de Aranceles de 1930, más conocida como la Ley Hawley-Smoot, se considera una de las leyes arancelarias más controvertidas jamás aprobadas por el Congreso de los Estados Unidos. La ley elevó el arancel promedio sobre las importaciones gravadas de aproximadamente un 40% a un 47%, aunque la deflación de precios durante la Gran Depresión hizo que la tasa efectiva aumentara hasta casi un 60% en 1932. El arancel Smoot–Hawley fue ",
+      "fragmento": "implementado mientras la economía mundial entraba en una grave recesión. La Gran Depresión de 1929–1933 representó un colapso económico tanto para Estados Unidos—donde el PIB real cayó alrededor de un",
+      "despues": " 25% y el desempleo superó el 20%—como para gran parte del mundo. A medida que el comercio internacional se contrajo, aumentaron las barreras comerciales, el desempleo creció y la producción industrial disminuyó a nivel mundial. Por ello, muchos atribuyen parte de la crisis económica global al arancel Smoot–Hawley. El grado en que esta legislación contribuyó a la gravedad de la Gran Depresión sigue siendo objeto de debate.\nEconomista Douglas Irwin evalúa el impacto de la Ley Smoot-Hawley: en los dos años siguientes a la imposición del arancel en junio de 1930, el volumen de importaciones de Estados Unidos cayó más del 40%. Irwin muestra que parte de esta caída en el comercio se debe al propio arancel, y no a otros factores como la disminución de los ingresos o las represalias extranjeras. Evaluaciones indican que el arancel Smoot-Hawley redujo las importaciones entre un 4% y un 8% (ceteris paribus). Además, una simulación contrafactual sugiere que casi una cuarta parte de la caída observada del 40% en las importaciones puede atribuirse al aumento del arancel efectivo (es decir, Smoot-Hawley más deflación).",
+      "licencia": "CC BY-SA 4.0"
+     },
+     {
+      "n": 5,
+      "similitud": 0.752,
+      "por_palabras": false,
+      "valida": true,
+      "citada": true,
+      "titulo": "The Great Depression and U.S. Foreign Policy",
+      "lugar": "Introduction",
+      "procedencia": "Office of the Historian, U.S. Department of State, extraído el 2026-12-15",
+      "url": "https://history.state.gov/milestones/1921-1936/great-depression",
+      "antes": "",
+      "fragmento": "The Great Depression of the 1930s was a global event that derived in part from events in the United States and U.S. financial policies. As it lingered through the decade,",
+      "despues": " it influenced U.S. foreign policies in such a way that the United States Government became even more isolationist.\nThe origins of the Great Depression were complicated and have been much debated among scholars. The initial factor was the First World War, which upset international balances of power and caused a dramatic shock to the global financial system. The gold standard, which had long served as the basis for national currencies and their exchange rates, had to be temporarily suspended in order to recover from the costs of the Great War, but the United States, European nations, and Japan put forth great effort to reestablish it by the end of the decade. However, this introduced inflexibility into domestic and international financial markets, which meant that they were less able to deal with additional shocks when they came in the late 1920s and early 1930s. The U.S. stock market crash of 1929, an economic downturn in Germany, and financial difficulties in France and Great Britain all coincided to cause a global financial crisis. Dedication to the gold standard in each of these nations and Japan, which only managed to return to it in 1930, only made the problem worse and hastened the slide into what is now known as the Great Depression.",
+      "licencia": "Dominio público (obra del Gobierno de EE. UU.)"
+     },
+     {
+      "n": 6,
+      "similitud": 0.61,
+      "por_palabras": true,
+      "valida": true,
+      "citada": true,
+      "titulo": "Gran Depresión",
+      "lugar": "La difusión de la crisis",
+      "procedencia": "Wikipedia en español, revisión 176024185, extraído el 2026-12-14",
+      "url": "https://es.wikipedia.org/wiki/Gran_Depresi%C3%B3n",
+      "antes": "En poco tiempo se produjo la desorganización y la destrucción parcial de la maquinaria que movía la economía internacional. Los países buscaron una salida individual a la crisis al desaparecer la cooperación financiera. Esto produjo un deterioro de los términos de intercambio y significó el descenso de los precios de las materias primas respecto a los productos manufacturados. En un contexto de escasez de crédito, el resultado para los países periféricos fue ",
+      "fragmento": "la pérdida de reservas y la depreciación del tipo de cambio. Los países periféricos adoptaron dos tipos de políticas: las pasivas y las activas. La pasividad fue el mantenimiento de",
+      "despues": " la ortodoxia monetaria y cambiaría con respecto a los países centrales, y fue realizado por países pequeños con alta dependencia del mercado como Haití, Honduras y Panamá. Las políticas activas fueron modificar el tipo de cambio, controlar las importaciones, intervencionismo estatal e industrialización por sustitución de importación. Estos fueron el caso de Argentina, Brasil y Uruguay.\nEl hundimiento del comercio internacional\nUnos de los factores de propagación de la crisis fue el hundimiento brutal del comercio internacional; que llegó a perder dos terceras partes del valor alcanzado en 1929. Este descalabro del comercio trasladó los efectos de la crisis hasta aquellos países que tenían sus economías abiertas al exterior.\nEl hundimiento del comercio internacional se prolongó durante mucho tiempo. En 1938 el valor del comercio mundial se situaba todavía por debajo de la mitad del nivel del año 1929. La razón del mantenimiento de la caída fue la adopción generalizada de políticas comerciales proteccionistas encabezadas por Estados Unidos y Gran Bretaña que desencadenaron una guerra comercial que junto con la bajada de la demanda por la propia depresión redujo el comercio mundial. Durante la década se tomaron diversas medidas:\nControl de cambios: diferentes formas de restricciones oficiales sobre las transacciones privadas de divisas extranjeras. Los gobiernos exigieron de los exportadores las divisas recibidas por sus ventas entregándoselas a los importadores como pago de sus compras, en ambas operaciones el precio era fijado por el gobierno. Esto produjo aislamiento y favoreció el desarrollo de las industrias internas al limitar la entrada de mercaderías.",
+      "licencia": "CC BY-SA 4.0"
+     }
+    ],
+    "minimo": 0.55,
+    "tablas": [],
+    "enviado": {
+     "tokens_prompt": 5371,
+     "tokens_salida": 1323
+    }
+   }
+  ],
+  "¿Cómo cambió el sistema monetario internacional tras Bretton Woods?": [
+   {
+    "etapa": "lectura",
+    "tipo": "cualitativa"
+   },
+   {
+    "etapa": "buscando"
+   },
+   {
+    "etapa": "evidencias",
+    "validas": 5,
+    "por_palabras": 1,
+    "mejor": 0.849,
+    "minimo": 0.55
+   },
+   {
+    "etapa": "redactando",
+    "modelo": "api-claude-mayor",
+    "evidencias": 6
+   },
+   {
+    "etapa": "comprobada",
+    "responde": true,
+    "quitadas": 0
+   },
+   {
+    "etapa": "respuesta",
+    "respuesta": "La Conferencia de Bretton Woods, celebrada del 1 al 22 de julio de 1944 con delegados de 44 naciones aliadas, buscaba regular el sistema monetario y el orden financiero tras la Segunda Guerra Mundial [6]. De sus acuerdos nacieron el Banco Internacional de Reconstrucción y Fomento y el Fondo Monetario Internacional [6]. El nuevo sistema fijaba los valores de las demás monedas respecto al dólar, y el dólar se expresaba en oro al precio de 35 dólares por onza fijado por el Congreso [4]. Además, los flujos de finanzas especulativas internacionales se limitaron canalizándolos a través de los bancos centrales [3]. Según una de las fuentes, se trataba de un regreso a algo parecido al patrón oro de antes de la guerra, pero con el dólar como nueva moneda de reserva mundial [2].\n\nEse orden se debilitó con varios cambios estructurales. Las monedas de Europa occidental volvieron a ser convertibles a finales de 1958 y el yen en 1964, lo que aumentó mucho las transacciones financieras internacionales [1]. El mercado de eurodólares pasó de cero antes de 1957 a 80 mil millones de dólares en 1972 [1]. Al mismo tiempo, Estados Unidos perdió su hegemonía: a mediados de los años sesenta la C.E.E. y Japón ya eran potencias económicas internacionales [1]. En los años sesenta, el exceso de dólares, debido a la ayuda exterior, el gasto militar y la inversión en el extranjero, hizo que Estados Unidos no tuviera oro suficiente para cubrirlos a 35 dólares por onza, y el dólar quedó sobrevalorado [4]. Las medidas de Kennedy y Johnson para sostener el sistema fracasaron, y los operadores vendían dólares, lo que provocó ataques periódicos contra la moneda [4].\n\nEl 15 de agosto de 1971, Richard M. Nixon anunció su Nueva Política Económica, conocida como el «Nixon shock», que marcó el comienzo del fin del sistema de tipos de cambio fijos [4]. Las evidencias no explican qué sistema monetario sustituyó a Bretton Woods después de 1971.\n\nReferencias:\n[1] Bretton Woods system — Change and decline — https://en.wikipedia.org/wiki/Bretton_Woods_system (Wikipedia en inglés, revisión 1379208281, extraído el 2026-12-15)\n[2] Bretton Woods system — Origins — https://en.wikipedia.org/wiki/Bretton_Woods_system (Wikipedia en inglés, revisión 1379208281, extraído el 2026-12-15)\n[3] Bretton Woods system — Origins — https://en.wikipedia.org/wiki/Bretton_Woods_system (Wikipedia en inglés, revisión 1379208281, extraído el 2026-12-15)\n[4] Nixon and the End of the Bretton Woods System, 1971–1973 — sin título de sección — https://history.state.gov/milestones/1969-1976/nixon-shock (Office of the Historian, U.S. Department of State, extraído el 2026-12-15)\n[6] Conferencia de Bretton Woods — Introducción — https://es.wikipedia.org/wiki/Conferencia_de_Bretton_Woods (Wikipedia en español, revisión 171776632, extraído el 2026-12-15)",
+    "abstencion": false,
+    "tipo": "cualitativa",
+    "modelo": "api-claude-mayor",
+    "segundos": 3.5,
+    "motivo": "",
+    "evidencias": [
+     {
+      "n": 1,
+      "similitud": 0.849,
+      "por_palabras": false,
+      "valida": true,
+      "citada": true,
+      "titulo": "Bretton Woods system",
+      "lugar": "Change and decline",
+      "procedencia": "Wikipedia en inglés, revisión 1379208281, extraído el 2026-12-15",
+      "url": "https://en.wikipedia.org/wiki/Bretton_Woods_system",
+      "antes": "",
+      "fragmento": "Return to convertibility\nIn the 1960s and 1970s, important structural changes eventually led to the breakdown of international monetary management. One change was the development of a high level of",
+      "despues": " monetary interdependence. The stage was set for monetary interdependence by the return to convertibility of the Western European currencies at the end of 1958 and of the Japanese yen in 1964. Convertibility facilitated the vast expansion of international financial transactions, which deepened monetary interdependence.\nThe Eurodollar market grew from zero before 1957 to $80 billion in 1972. Euromarkets increased international credit, liquidity, and volatility. Capital flows began to dwarf domestic and international efforts to regulate capital movements.\nGrowth of international currency markets\nAnother aspect of the internationalization of banking has been the emergence of international banking consortia. Since 1964 various banks had formed international syndicates, and by 1971 over three-quarters of the world's largest banks had become shareholders in such syndicates. Multinational banks can and do make large international transfers of capital not only for investment purposes but also for hedging and speculating against exchange rate fluctuations.\nThese new forms of monetary interdependence made large capital flows possible. During the Bretton Woods era, countries were reluctant to alter exchange rates formally even in cases of structural disequilibria. Because such changes had a direct impact on certain domestic economic groups, they came to be seen as political risks for leaders. As a result, official exchange rates often became unrealistic in market terms, providing a virtually risk-free temptation for speculators. They could move from a weak to a strong currency hoping to reap profits when a revaluation occurred. If, however, monetary authorities managed to avoid revaluation, they could return to other currencies with no loss. The combination of risk-free speculation with the availability of large sums was highly destabilizing.\nU.S. monetary influence\nA second structural change that undermined monetary management was the decline of U.S. hegemony. The U.S. was no longer the dominant economic power it had been for more than two decades. By the mid-1960s, the E.E.C. and Japan had become international economic powers in their own right. With total reserves exceeding those of the U.S., higher levels of growth and trade, and per capita income approaching that of the U.S., Europe and Japan were narrowing the gap between themselves and the United States.",
+      "licencia": "CC BY-SA 4.0"
+     },
+     {
+      "n": 2,
+      "similitud": 0.828,
+      "por_palabras": false,
+      "valida": true,
+      "citada": true,
+      "titulo": "Bretton Woods system",
+      "lugar": "Origins",
+      "procedencia": "Wikipedia en inglés, revisión 1379208281, extraído el 2026-12-15",
+      "url": "https://en.wikipedia.org/wiki/Bretton_Woods_system",
+      "antes": "the absence of a high degree of economic collaboration among the leading nations will … inevitably result in economic warfare that will be but the prelude and instigator of military warfare on an even vaster scale.\nTo ensure economic stability and political peace, states agreed to cooperate to closely regulate the production of their currencies to maintain fixed exchange rates between countries with the aim of more easily facilitating international trade. This was the foundation of the U.S. vision of postwar world free trade, which also involved lowering tariffs and, among other things, maintaining a balance of trade via fixed exchange rates that would be favorable to the capitalist system.\nThus, the more developed market economies agreed with the U.S. vision of post-war international economic management, which intended to create and maintain an effective international monetary system and foster the reduction of barriers to ",
+      "fragmento": "trade and capital flows. In a sense, the new international monetary system was a return to a system similar to the pre-war gold standard, only using U.S. dollars as the",
+      "despues": " world's new reserve currency until international trade reallocated the world's gold supply.\nThus, the new system would be devoid (initially) of governments meddling with their currency supply as they had during the years of economic turmoil preceding WWII. Instead, governments would closely police the production of their currencies and ensure that they would not artificially manipulate their price levels. If anything, Bretton Woods was a return to a time devoid of increased governmental intervention in economies and currency systems.\nAtlantic Charter\nThe Atlantic Charter, drafted during U.S. President Franklin D. Roosevelt's August 1941 meeting with British Prime Minister Winston Churchill on a ship in the North Atlantic, was the most notable precursor to the Bretton Woods Conference. Like Woodrow Wilson before him, whose \"Fourteen Points\" had outlined U.S. aims in the aftermath of the First World War, Roosevelt set forth a range of ambitious goals for the postwar world even before the U.S. had entered the Second World War.\nThe Atlantic Charter affirmed the right of all states to equal access to trade and raw materials. Moreover, the charter called for freedom of the seas (a principal U.S. foreign policy aim since France and Britain had first threatened U.S. shipping in the 1790s), the disarmament of aggressors, and the \"establishment of a wider and more permanent system of general security\".",
+      "licencia": "CC BY-SA 4.0"
+     },
+     {
+      "n": 3,
+      "similitud": 0.827,
+      "por_palabras": false,
+      "valida": true,
+      "citada": true,
+      "titulo": "Bretton Woods system",
+      "lugar": "Origins",
+      "procedencia": "Wikipedia en inglés, revisión 1379208281, extraído el 2026-12-15",
+      "url": "https://en.wikipedia.org/wiki/Bretton_Woods_system",
+      "antes": "... [T]he proximate cause of the world depression was a structurally flawed and poorly managed international gold standard. ... For a variety of reasons, ",
+      "fragmento": "including a desire of the Federal Reserve to curb the U.S. stock market boom, monetary policy in several major countries turned contractionary in the late 1920s—a contraction that was transmitted",
+      "despues": " worldwide by the gold standard. What was initially a mild deflationary process began to snowball when the banking and currency crises of 1931 instigated an international \"scramble for gold\". Sterilization of gold inflows by surplus countries [the U.S. and France], substitution of gold for foreign exchange reserves, and runs on commercial banks all led to increases in the gold backing of money, and consequently to sharp unintended declines in national money supplies. Monetary contractions in turn were strongly associated with falling prices, output and employment. Effective international cooperation could in principle have permitted a worldwide monetary expansion despite gold standard constraints, but disputes over World War I reparations and war debts, and the insularity and inexperience of the Federal Reserve, among other factors, prevented this outcome. As a result, individual countries were able to escape the deflationary vortex only by unilaterally abandoning the gold standard and re-establishing domestic monetary stability, a process that dragged on in a halting and uncoordinated manner until France and the other Gold Bloc countries finally left gold in 1936. —Great Depression, B. Bernanke\nIn 1944 at Bretton Woods, as a result of the collective conventional wisdom of the time, representatives from all the leading allied states collectively favored a regulated system of fixed exchange rates, indirectly disciplined by a US dollar tied to gold—a system that relied on a regulated market economy with tight controls on the values of currencies. Flows of speculative international finance were curtailed by shunting them through and limiting them via central banks. This meant that international flows of investment went into foreign direct investment (FDI)—i.e., construction of factories overseas, rather than international currency manipulation or bond markets. Although the national experts disagreed to some degree on the specific implementation of this system, all agreed on the need for tight controls.",
+      "licencia": "CC BY-SA 4.0"
+     },
+     {
+      "n": 4,
+      "similitud": 0.788,
+      "por_palabras": false,
+      "valida": true,
+      "citada": true,
+      "titulo": "Nixon and the End of the Bretton Woods System, 1971–1973",
+      "lugar": "sin título de sección",
+      "procedencia": "Office of the Historian, U.S. Department of State, extraído el 2026-12-15",
+      "url": "https://history.state.gov/milestones/1969-1976/nixon-shock",
+      "antes": "On August 15, 1971, President Richard M. Nixon announced his New Economic Policy, a program “to create a new prosperity without war.” Known colloquially as the “Nixon shock,” the initiative marked the beginning of the end for the Bretton Woods system of fixed exchange rates established at the end of World War II.\nUnder the Bretton Woods system, the external values of foreign currencies were fixed in relation to the U.S. dollar, whose value was in turn expressed in gold at the congressionally-set price of $35 per ounce. By the 1960s, a surplus of U.S. dollars caused by foreign aid, military spending, and foreign investment threatened this system, as the United States did not have enough gold to cover the volume of dollars in worldwide circulation at the rate of $35 per ounce; as a result, the dollar was overvalued. Presidents John F. Kennedy and Lyndon B. Johnson adopted a series of measures to support the dollar and sustain Bretton Woods: foreign investment disincentives; restrictions on foreign lending; ",
+      "fragmento": "efforts to stem the official outflow of dollars; international monetary reform; and cooperation with other countries. Nothing worked. Meanwhile, traders in foreign exchange markets, believing that the dollar’s overvaluation would",
+      "despues": " one day compel the U.S. government to devalue it, proved increasingly inclined to sell dollars. This resulted in periodic runs on the dollar.",
+      "licencia": "Dominio público (obra del Gobierno de EE. UU.)"
+     },
+     {
+      "n": 5,
+      "similitud": 0.784,
+      "por_palabras": false,
+      "valida": true,
+      "citada": false,
+      "titulo": "Edad de oro del capitalismo",
+      "lugar": "La dinámica del crecimiento occidental",
+      "procedencia": "Wikipedia en español, revisión 174459228, extraído el 2026-12-15",
+      "url": "https://es.wikipedia.org/wiki/Edad_de_oro_del_capitalismo",
+      "antes": "El logro más significativo con respecto al proceso de cooperación económica fue la creación del Mercado Común Europeo. La idea de integración estaba en mente cuando finalizaba la Segunda Guerra Mundial, y así fue que en 1944 los gobiernos de Bélgica, Países Bajos y Luxemburgo acordaron la creación, a partir de 1948, de un mercado común denominado Benelux. La integración económica era fuertemente alentada por Estados Unidos ya que crearía una barrera fuerte y prospera contra la propagación del comunismo. Otro ejemplo de cooperación fue el establecimiento de la Comunidad Europea del Carbón y del Acero (CECA) que logró mejorar las relaciones entre Francia y Alemania. Este cuadro fue el antecedente de la conformación de una unión aduanera conocida como Comunidad Económica Europea, la cual permitió el libre movimiento de mano de obra, de capitales y servicios en región; la expansión de cada uno de los países integrantes y el crecimiento del nivel de vida de la población. La constitución de la CEE dio las condiciones necesarias para que los países que quedaban fuera de ella establecieran su propio bloque, la Asociación Europea de Libre Comercio (EFTA, por sus siglas en inglés). Los acontecimientos posteriores condujeron a un acercamiento de Gran Bretaña y los países del EFTA a la Comunidad Europea, los cuales ingresaron en ella en 1972. Las transacciones entre los países participantes se cuadriplicaron en diez años y se incrementaron las inversiones extranjeras, especialmente las estadounidenses.\nPor otro ",
+      "fragmento": "lado, la creación del Fondo Monetario Internacional, tras las negociaciones realizadas en Bretton Woods, implicó el establecimiento de pautas para la puesta en vigencia de un sistema monetario basado en",
+      "despues": " paridades fijas y en el respaldo de monedas fuertes. Su funcionamiento dependía de la situación dominante de los Estados Unidos, el país acreedor del mundo occidental. Al dólar se le dio un valor fijo en oro pero asumió un papel contradictorio: en el interior de Estados Unidos no era convertible y los gobiernos podían contraer o ampliar la oferta monetaria. En el exterior en cambio, el dólar era convertible en oro y funcionaba como respaldo de las demás divisas. Este sistema comenzó a tener problemas a medida que tanto la economía europea como la japonesa despegaron, mejorando su competitividad internacional, lo que afectó a la moneda norteamericana.",
+      "licencia": "CC BY-SA 4.0"
+     },
+     {
+      "n": 6,
+      "similitud": 0.626,
+      "por_palabras": true,
+      "valida": true,
+      "citada": true,
+      "titulo": "Conferencia de Bretton Woods",
+      "lugar": "Introducción",
+      "procedencia": "Wikipedia en español, revisión 171776632, extraído el 2026-12-15",
+      "url": "https://es.wikipedia.org/wiki/Conferencia_de_Bretton_Woods",
+      "antes": "La Conferencia de Bretton Woods, conocida formalmente como la Conferencia Monetaria y Financiera de las Naciones Unidas, fue la reunión de delegados de las ",
+      "fragmento": "44 naciones aliadas en el Hotel Mount Washington, situado en Bretton Woods, localidad de Carroll, estado de Nuevo Hampshire, Estados Unidos, para regular el sistema monetario y orden financiero tras",
+      "despues": " la finalización de la Segunda Guerra Mundial.\nLa conferencia se llevó a cabo del 1 al 22 de julio de 1944. De los acuerdos alcanzados nacieron el Banco Internacional de Reconstrucción y Fomento (BIRF, que es parte del actual Grupo del Banco Mundial) y el Fondo Monetario Internacional (FMI), dos instituciones económicas todavía existentes en la actualidad.",
+      "licencia": "CC BY-SA 4.0"
+     }
+    ],
+    "minimo": 0.55,
+    "tablas": [],
+    "enviado": {
+     "tokens_prompt": 5007,
+     "tokens_salida": 987
+    }
+   }
+  ],
+  "¿Qué diferencias existen entre las crisis de 1929 y 2008?": [
+   {
+    "etapa": "lectura",
+    "tipo": "cualitativa"
+   },
+   {
+    "etapa": "buscando"
+   },
+   {
+    "etapa": "evidencias",
+    "validas": 5,
+    "por_palabras": 1,
+    "mejor": 0.73,
+    "minimo": 0.55
+   },
+   {
+    "etapa": "redactando",
+    "modelo": "api-claude-mayor",
+    "evidencias": 6
+   },
+   {
+    "etapa": "comprobada",
+    "responde": true,
+    "quitadas": 0
+   },
+   {
+    "etapa": "cifras",
+    "con_dato": true
+   },
+   {
+    "etapa": "respuesta",
+    "respuesta": "La crisis de 1929 nació en la bolsa. La precedieron especulaciones surgidas a principios de la década de 1920, que llevaron a cientos de miles de estadounidenses a invertir fuertemente en el mercado de valores, muchos con dinero prestado [4]. Para agosto de 1929 los agentes de bolsa prestaban rutinariamente a pequeños inversores más de 2/3 del valor de las acciones, y se habían prestado más de $8.5 mil millones [4]. El 24 de octubre de 1929 el mercado cayó y empezó el pánico [4]. Entre los factores de la crisis se señalan el subconsumo, la falta de dinamismo del comercio internacional y la especulación bursátil [4]. La crisis de 2007-2008, en cambio, se desató por el colapso de la burbuja inmobiliaria de Estados Unidos en 2006, que provocó hacia octubre de 2007 la crisis de las hipotecas subprime [2][3]. Según la opinión predominante, su causa fue la asunción de riesgos excesivos por parte de las instituciones financieras estadounidenses, con préstamos abusivos a compradores de viviendas de bajos ingresos [3]. Entre sus precondiciones figura la derogación parcial en 1999, por la Gramm–Leach–Bliley Act, de la Ley Glass-Steagall, adoptada en 1933 para evitar que se repitiera una situación como la de 1929 [3].\n\nLas dos crisis también se propagaron de forma distinta. En 1929, la contracción del préstamo estadounidense al extranjero y de su demanda de importaciones redujo el flujo de dólares hacia el resto del mundo, por lo que se dice que Estados Unidos \"exportó su crisis\" [1]. La URSS fue la principal excepción, al estar aislada del capitalismo moderno [1]. Tras la quiebra del Credit Anstalt hubo fugas de capitales, y hacia finales de 1932 casi todos los países habían abandonado el patrón oro [1]. En Alemania, la alta desocupación creó un clima de conflictividad que allanó el camino a la llegada de Hitler al poder [1]. En 2007, en cambio, se desplomó el valor de los títulos respaldados por hipotecas y de una amplia red de derivados financieros vinculados a ellos [3]. La crisis alcanzó su clímax el 15 de septiembre de 2008 con la quiebra de Lehman Brothers y la posterior crisis bancaria internacional [3]. Sus consecuencias fueron una profunda crisis de liquidez, una crisis alimentaria global y varios derrumbes bursátiles [2].\n\nEn cuanto a su gravedad, la de 2007-2008 fue la crisis financiera más grave desde la Gran Depresión, y su lenta recuperación tardó diez años en empezar a notarse, justo antes de la pandemia de 2020 [2][3]. Como interpretación, para muchos autores la desigual distribución de la renta fue lo que condujo a ambas crisis [5].\n\nCifras (leídas de las series y calculadas por el programa, no por el modelo):\nGran Depresión, Estados Unidos:\n- PIB real de Estados Unidos (serie histórica) (miles de millones de US$ encadenados de 2017). Caída de 1929 a 1933, el peor de los 5 años siguientes: -26,34 %; volvió al nivel de 1929 en 1936, 7 años después [7]. Cálculo: 100 · (X_1933 / X_1929 − 1)\n- Tasa de paro de Estados Unidos, 1929-1942 (mensual) (% de la población activa). Subida de 1929 (1,38, media de los 9 meses con dato) a 1933 (23,39), el máximo de los 5 años siguientes: +22,01 puntos [8]. Cálculo: U_1933 − U_1929\n- Índice de precios al consumo de Estados Unidos (mensual) (índice, 1982-1984 = 100). Variación entre 1929 y 1933: -24,62 % [9]. Cálculo: 100 · (X_1933 / X_1929 − 1)\n\nCrisis financiera de 2008, Estados Unidos:\n- PIB real de Estados Unidos (serie histórica) (miles de millones de US$ encadenados de 2017). Caída de 2008 a 2009, el peor de los 5 años siguientes: -2,58 %; volvió al nivel de 2008 en 2010, 2 años después [7]. Cálculo: 100 · (X_2009 / X_2008 − 1)\n- Tasa de paro (% de la población activa). Subida de 2007 (4,62) a 2010 (9,63), el máximo de los 5 años siguientes: +5,01 puntos [10]. Cálculo: U_2010 − U_2007\n- Índice de precios al consumo de Estados Unidos (mensual) (índice, 1982-1984 = 100). Variación entre 2008 y 2009: -0,36 % [9]. Cálculo: 100 · (X_2009 / X_2008 − 1)\n\nNotas y limitaciones:\nLa pregunta no nombra ningún país o región: se da Estados Unidos.\nEstos cálculos miden lo que pasó después de cada fecha, no qué parte se debe a la crisis. El año de partida es el de PIB más alto (o paro más bajo) entre el del inicio de la crisis y el anterior.\n[7] Desde 1929; fuente original: Bureau of Economic Analysis (cuenta A191RX). Va en miles de millones de dólares encadenados de 2017 y la serie del Banco Mundial en dólares constantes de 2015: los niveles de una y otra no se comparan.\n[8] De abril de 1929 a junio de 1942. Estimación de la National Industrial Conference Board, publicada en la Macrohistory Database del NBER (serie m08292a). No continúa en UNRATE: son otra fuente y otro método. Da valores cercanos a 0 en 1929 (0.04 en agosto) y su máximo, 25.59, en mayo de 1933.\n[9] Desde enero de 1913; fuente original: Bureau of Labor Statistics. Es el nivel del índice, no la inflación: la variación de los precios entre dos fechas se calcula con sus dos valores. FRED no da valor para octubre de 2025.\n[10] Solo desde 1991. Estimación de la OIT: puede diferir de las encuestas nacionales (en España, la EPA).\n\nReferencias:\n[1] Gran Depresión — La difusión de la crisis — https://es.wikipedia.org/wiki/Gran_Depresi%C3%B3n (Wikipedia en español, revisión 176024185, extraído el 2026-12-14)\n[2] Crisis financiera de 2007-2008 — Evolución — https://es.wikipedia.org/wiki/Crisis_financiera_de_2007-2008 (Wikipedia en español, revisión 175566666, extraído el 2026-12-14)\n[3] Crisis financiera de 2007-2008 — Introducción — https://es.wikipedia.org/wiki/Crisis_financiera_de_2007-2008 (Wikipedia en español, revisión 175566666, extraído el 2026-12-14)\n[4] Crac del 29 — Causas de la crisis — https://es.wikipedia.org/wiki/Crac_del_29 (Wikipedia en español, revisión 176233243, extraído el 2026-12-15)\n[5] Desigualdad de ingreso — Consecuencias de la desigualdad económica — https://es.wikipedia.org/wiki/Desigualdad_de_ingreso (Wikipedia en español, revisión 176720963, extraído el 2026-12-17)\n[7] Federal Reserve Bank of St. Louis, FRED — serie GDPCA: PIB real de Estados Unidos (serie histórica) — https://fred.stlouisfed.org/series/GDPCA (extraído el 2026-12-16)\n[8] Federal Reserve Bank of St. Louis, FRED — serie M0892AUSM156SNBR: Tasa de paro de Estados Unidos, 1929-1942 (mensual) — https://fred.stlouisfed.org/series/M0892AUSM156SNBR (extraído el 2026-12-16)\n[9] Federal Reserve Bank of St. Louis, FRED — serie CPIAUCNS: Índice de precios al consumo de Estados Unidos (mensual) — https://fred.stlouisfed.org/series/CPIAUCNS (extraído el 2026-12-16)\n[10] World Bank, World Development Indicators — serie SL.UEM.TOTL.ZS: Tasa de paro — https://data.worldbank.org/indicator/SL.UEM.TOTL.ZS (extraído el 2026-12-16)",
+    "abstencion": false,
+    "tipo": "cualitativa",
+    "modelo": "api-claude-mayor",
+    "segundos": 5.0,
+    "motivo": "",
+    "evidencias": [
+     {
+      "n": 1,
+      "similitud": 0.73,
+      "por_palabras": false,
+      "valida": true,
+      "citada": true,
+      "titulo": "Gran Depresión",
+      "lugar": "La difusión de la crisis",
+      "procedencia": "Wikipedia en español, revisión 176024185, extraído el 2026-12-14",
+      "url": "https://es.wikipedia.org/wiki/Gran_Depresi%C3%B3n",
+      "antes": "La depresión estadounidense de la actividad económica fue acompañada por una reducción adicional del préstamo hacia el extranjero y una fuerte contracción de la demanda de importaciones. Esto produjo una gran reducción del flujo de dólares hacia Europa y el resto del mundo. Dada la importancia de Estados Unidos en la economía mundial, el impacto de su crisis sobre el resto del mundo fue fuerte; por eso se dice que Estados Unidos exportó su crisis. Prácticamente todos los países padecieron declives tanto en la producción industrial como en el PIB, y la URSS fue la principal excepción al estar aislada del capitalismo moderno. El siguiente cuadro muestra la caída de la renta y la producción industrial entre el comienzo de ",
+      "fragmento": "la crisis en 1929 y 1932, año que marcó el momento de mayor profundidad en el descenso de los indicadores económicos.\nA principios de 1931, si bien persistía la deflación",
+      "despues": " y la desocupación era alta, los países más afectados eran los exportadores de materias primas, y varios de ellos debieron abandonar el patrón oro. Sin embargo, con la quiebra del Credit Anstalt, el principal banco de Austria, se produjo una fuga de capitales en Alemania, Gran Bretaña y en los Estados Unidos, quien decidió terminar con el patrón oro. Hacia finales de 1932, casi todos los países del mundo lo habían hecho.\nAlemania logró una moratoria en el pago de las reparaciones de la deuda pero igual decidió aumentar las tasas de interés. Esto provocó una profundización en la caída de la actividad económica y un incremento de la desocupación. La devaluación del marco fue descartada por temor a la inflación. La alta desocupación creó un clima de conflictividad social y política que allanó el camino a la llegada de Hitler al poder. Gran Bretaña, por su parte, abandonó el sistema monetario tradicional dejando flotar la libra, esto produjo su depreciación. Esto fue la demostración del liderazgo británico y permitió que la economía británica se recuperara de forma razonable librada de las condiciones impuestas por una moneda sobrevaluada y altas tasas de interés.",
+      "licencia": "CC BY-SA 4.0"
+     },
+     {
+      "n": 2,
+      "similitud": 0.725,
+      "por_palabras": false,
+      "valida": true,
+      "citada": true,
+      "titulo": "Crisis financiera de 2007-2008",
+      "lugar": "Evolución",
+      "procedencia": "Wikipedia en español, revisión 175566666, extraído el 2026-12-14",
+      "url": "https://es.wikipedia.org/wiki/Crisis_financiera_de_2007-2008",
+      "antes": "La crisis financiera de 2007-2008 se desató de manera directa debido al colapso de la burbuja inmobiliaria en los Estados Unidos en el año 2006, que provocó aproximadamente en octubre de 2007 la llamada crisis de las hipotecas subprime. Las repercusiones de la crisis hipotecaria comenzaron a manifestarse de manera extremadamente grave desde inicios de 2008, contagiándose primero al sistema financiero estadounidense, y después al internacional, teniendo como consecuencia una profunda crisis de liquidez, y causando, indirectamente, otros fenómenos económicos, como una crisis alimentaria global, diferentes derrumbes bursátiles (como la crisis bursátil de enero de 2008 ",
+      "fragmento": "y la crisis bursátil mundial de octubre de 2008) y, en conjunto, una crisis económica a escala internacional.\nHay que tener en cuenta que la lenta recuperación de la crisis",
+      "despues": " financiera tardó diez años en empezar a notarse, justo cuando llegó el año 2020 en el que la pandemia por el COVID-19 causó una segunda crisis también de efectos globales.",
+      "licencia": "CC BY-SA 4.0"
+     },
+     {
+      "n": 3,
+      "similitud": 0.707,
+      "por_palabras": false,
+      "valida": true,
+      "citada": true,
+      "titulo": "Crisis financiera de 2007-2008",
+      "lugar": "Introducción",
+      "procedencia": "Wikipedia en español, revisión 175566666, extraído el 2026-12-14",
+      "url": "https://es.wikipedia.org/wiki/Crisis_financiera_de_2007-2008",
+      "antes": "La crisis financiera de 2007-2008 fue la crisis financiera más grave desde la Gran Depresión (1929). La opinión predominante es que fue causada por la asunción de riesgos excesivos por parte de las instituciones financieras estadounidenses relacionados con los préstamos abusivos dirigidos a compradores de viviendas de bajos ingresos, que provocó el estallido de la burbuja inmobiliaria de los Estados Unidos.\nPor lo tanto, es comprensible que esta crisis se desató de manera directa debido al colapso de la burbuja inmobiliaria en los Estados Unidos en el año 2006, que provocó aproximadamente en octubre de 2007 la llamada crisis de las hipotecas subprime.\nEn 2007, los valores respaldados por hipotecas vinculados a bienes raíces estadounidenses, así como una amplia red de derivados financieros vinculados a esos títulos, colapsaron en valor, razón por la cual las instituciones financieras de todo el mundo sufrieron graves daños, alcanzando un clímax, el 15 de septiembre de 2008, con la quiebra de Lehman Brothers y la posterior crisis bancaria internacional.\nLas repercusiones de la crisis hipotecaria comenzaron a manifestarse de manera extremadamente grave desde inicios de 2008, contagiándose primero al sistema financiero estadounidense, y después al internacional, teniendo como consecuencia una profunda crisis de liquidez, y causando, indirectamente, otros fenómenos económicos, como una crisis alimentaria global (como la crisis bursátil de ",
+      "fragmento": "enero de 2008, crisis bursátil mundial de octubre de 2008, crisis económica a escala internacional y la gran recesión).\nLos precondicionamientos para la crisis financiera fueron complejos y multicausales. Casi",
+      "despues": " dos décadas antes, el Congreso de los Estados Unidos había aprobado una legislación que fomentaba la financiación de viviendas asequibles. Sin embargo, en 1999, partes de la Ley Glass-Steagall, que había sido adoptada en 1933, para evitar que se volviera a producir una situación como la crisis de 1929, fueron derogadas por el Gramm–Leach–Bliley Act, lo que permitió a las instituciones financieras combinar sus operaciones comerciales (adversas al riesgo) y de negociación por cuenta propia (asunción de riesgos). Podría decirse que el mayor contribuyente a las condiciones necesarias para el colapso financiero fue el rápido desarrollo de productos financieros depredadores dirigidos a compradores de viviendas de bajos ingresos y poca información que en su mayoría pertenecían a minorías raciales. Este desarrollo del mercado no fue atendido por los reguladores y, por lo tanto, tomó por sorpresa al Gobierno federal de los Estados Unidos.",
+      "licencia": "CC BY-SA 4.0"
+     },
+     {
+      "n": 4,
+      "similitud": 0.701,
+      "por_palabras": false,
+      "valida": true,
+      "citada": true,
+      "titulo": "Crac del 29",
+      "lugar": "Causas de la crisis",
+      "procedencia": "Wikipedia en español, revisión 176233243, extraído el 2026-12-15",
+      "url": "https://es.wikipedia.org/wiki/Crac_del_29",
+      "antes": "El crac\ndel 29 fue antecedido por especulaciones que habían surgido a principios de la década de 1920 y había llevado a cientos de miles de estadounidenses a invertir fuertemente en el mercado de valores, incluso un número significativo prestaron dinero para comprar más acciones. Para agosto de 1929, los Agentes de Bolsa prestaban rutinariamente a pequeños inversores más de 2/3 del valor de las acciones que estos compraban. Más de $8.5 mil millones se habían prestado, una cantidad mayor al monto total que estaba circulando en ese momento en los Estados Unidos. Los precios ascendentes de las acciones estimularon a más personas a invertir: esperaban que los precios de las acciones crecerían incluso más. Entonces, la especulación provocó alzas mayores y creó una burbuja económica. El promedio PER (Price to Earnings Ratio) de las acciones compuestas S&P fue de 32.6 en septiembre de 1929, claramente por encima de las normas históricas. Muchos economistas ven este evento como el más dramático en la historia económica moderna.\nEl 24 de octubre de 1929 (con el Dow Jones que había pasado su pico del 3 de septiembre de 381.17), el mercado finalmente cayó y empezó el pánico que llevó a la venta masiva de acciones. En un solo día se negociaron 12.894.650, al tratarse desesperadamente de mitigar la situación. Esta venta masiva fue considerada como un factor central que contribuyó a la Gran Depresión; sin embargo, los economistas e historiadores con frecuencia difieren en sus interpretaciones de la significancia del crash a este respecto.\nEntonces, los factores que ocasionaron la crisis se pueden resumir en los siguientes:\nCrisis de subconsumo: Al lado de la superproducción también encontramos un subconsumo, la demanda de productos desciende motivado por la desigual distribución de la renta.\nComercio internacional: Falta de dinamismo en esta época debido a la caída de la demanda exterior y al proteccionismo.\nEspeculación bursátil: A pesar de los problemas, los valores en bolsa no dejan de subir. La bolsa sube pero no por los beneficios reales de las empresas sino por la expectativa de beneficio. Las inversiones en bolsa se hacen a partir de préstamos concedidos por los bancos por lo que el dinero no va a los inversores ",
+      "fragmento": "productivos, sino a la especulación. El desastre “bursátil” provocó una grave crisis económica y financiera en EE. UU. Las principales manifestaciones de la crisis en EE. UU. entre el 1929-1932.",
+      "despues": "",
+      "licencia": "CC BY-SA 4.0"
+     },
+     {
+      "n": 5,
+      "similitud": 0.694,
+      "por_palabras": false,
+      "valida": true,
+      "citada": true,
+      "titulo": "Desigualdad de ingreso",
+      "lugar": "Consecuencias de la desigualdad económica",
+      "procedencia": "Wikipedia en español, revisión 176720963, extraído el 2026-12-17",
+      "url": "https://es.wikipedia.org/wiki/Desigualdad_de_ingreso",
+      "antes": "En la publicación de Wilkinson y Pickett de 2009, basado la comparación de más de 150 artículos científicos revela que los países con mayores desigualdades económicas tienen mayores problemas de salud mental y drogas, menores niveles salud física y menor esperanza de vida, peores rendimientos académicos, y mayores índices de embarazos juveniles no deseados. En esos casos también se comprobó que no es el nivel de renta sino la desigualdad económica el factor explicativo principal. Por lo que los autores de dicho estudio concluyen que entre los países más desarrollados, los más igualitarios obtienen un mejor comportamiento en una serie amplia de índices de bienestar social. En su libro de 2018, The Inner Level (El nivel interior, La igualdad interna), continúa con los mismos planteamientos, destacando que en las sociedades menos igualitarias la ciudadanía goza de peor salud que en aquellas que distribuyen mejor su riqueza.\nEn economía la discusión de fondo sigue siendo si tanto en épocas de crecimiento como de crisis es mejor repartir la tarta (propuesta keynesiana: más igualdad=más crecimiento) que esperar a que sea más grande para repartirla (propuesta clásica de los defensores del libre mercado: menos costes=más crecimiento). Para muchos autores la teoría económica demuestra que es la desigualdad social (desigual distribución de la renta) la que conduce a las crisis. ",
+      "fragmento": "Así ocurrió en el Crack del 29 y la posterior Gran Depresión y así ha vuelto a ocurrir en la actual crisis económica de 2008-2010 iniciada con la crisis financiera",
+      "despues": " de 2008.",
+      "licencia": "CC BY-SA 4.0"
+     },
+     {
+      "n": 6,
+      "similitud": 0.576,
+      "por_palabras": true,
+      "valida": true,
+      "citada": false,
+      "titulo": "Economía de la Unión Soviética",
+      "lugar": "Nueva Política Económica (NEP)",
+      "procedencia": "Wikipedia en español, revisión 175912398, extraído el 2026-12-17",
+      "url": "https://es.wikipedia.org/wiki/Econom%C3%ADa_de_la_Uni%C3%B3n_Sovi%C3%A9tica",
+      "antes": "Crisis de la tijera\nFinalmente se produce una crisis entre la industria y la agricultura. A finales de 1923 comienza una crisis que Lenin ",
+      "fragmento": "denominó de la tijera. La razón se encuentra en las abultadas diferencias entre los precios de los productos agrícolas y los productos industriales. En octubre de 1923, cuando la crisis",
+      "despues": " se empieza a hacer visible, los productos industriales son un 180% más caros que en 1914, mientras que los precios de los productos agrícolas entre un 49 y un 58%. Al contrario que en las anteriores crisis, que se habían producido por la escasez de productos, en el momento en que esta crisis acontece los almacenes están completos y las cosechas han sido excelentes, produciéndose un fuerte excedente, por lo que la razón de esta crisis no es la escasez sino la imposibilidad de realizar intercambios entre productos agrícolas e industriales por la disparidad de precios. El alto precio de los productos industriales tampoco permite a los campesinos comprar manufacturas. Las huelgas de obreros empiezan a afectar severamente al sector industrial, sobre todo a la industria pesada, por lo que es preciso un restablecimiento de los precios, que en ese momento eran totalmente libres debido a que estaban sometidos al comercio privado y a una disminución del número de intermediarios. A principios de 1924 la crisis se atenúa. A mediados de ese año otra excelente cosecha permite una importante exportación, que eleva los precios agrícolas justo en el momento en el que la intervención del Estado ha conseguido reducir los precios industriales y la contracción del crédito debido al control de precios. A pesar de todo, 1923 ha sido el peor año desde la revolución; la producción industrial es solo el doble de la de 1920 y uno de los sectores más importantes como es el de la industria pesada, alcanza tan solo el 34% del índice de 1914.\nCon el paso de los años, la agricultura sigue progresando y su producción en 1927 se sitúa en 720 millones de quintales, cifra todavía ligeramente inferior a la registrada en 1914 —760 millones —. El mayor problema en este campo radica en que mientras la producción apenas se sitúa en el nivel de 13 años atrás, la población ha aumentado en 10 millones de individuos y se incrementa en 3 millones cada año. No es hasta 1929 cuando la producción superará a la anterior a la guerra.",
+      "licencia": "CC BY-SA 4.0"
+     }
+    ],
+    "minimo": 0.55,
+    "tablas": [],
+    "enviado": {
+     "tokens_prompt": 5600,
+     "tokens_salida": 1520
+    }
+   }
+  ],
+  "¿Cómo evolucionó el desempleo en España entre 2008 y 2015?": [
+   {
+    "etapa": "lectura",
+    "tipo": "cuantitativa"
+   },
+   {
+    "etapa": "cifras",
+    "con_dato": true
+   },
+   {
+    "etapa": "respuesta",
+    "respuesta": "Cifras (leídas de las series y calculadas por el programa, no por el modelo):\nTasa de paro (% de la población activa) [1]. Por año, valores con dos decimales:\n  Año   España\n  2008   11,25\n  2009   17,86\n  2010   19,86\n  2011   21,39\n  2012   24,79\n  2013   26,09\n  2014   24,44\n  2015   22,06\n- Tasa de paro (% de la población activa), España. Máximo del periodo: 26,09 en 2013; mínimo: 11,25 en 2008 [1]\n- Tasa de paro (% de la población activa), España. Diferencia entre 2008 y 2015: 10,80 puntos [1]. Cálculo: X_2015 − X_2008\n\nNotas y limitaciones:\n[1] Solo desde 1991. Estimación de la OIT: puede diferir de las encuestas nacionales (en España, la EPA).\n\nReferencias:\n[1] World Bank, World Development Indicators — serie SL.UEM.TOTL.ZS: Tasa de paro — https://data.worldbank.org/indicator/SL.UEM.TOTL.ZS (extraído el 2026-12-16)",
+    "abstencion": false,
+    "tipo": "cuantitativa",
+    "modelo": null,
+    "segundos": 0.0,
+    "motivo": "",
+    "evidencias": [],
+    "minimo": 0.55,
+    "tablas": [
+     {
+      "titulo": "Tasa de paro (% de la población activa) [1]. Por año, valores con dos decimales:",
+      "columnas": [
+       "Año",
+       "España"
+      ],
+      "filas": [
+       [
+        "2008",
+        "11,25"
+       ],
+       [
+        "2009",
+        "17,86"
+       ],
+       [
+        "2010",
+        "19,86"
+       ],
+       [
+        "2011",
+        "21,39"
+       ],
+       [
+        "2012",
+        "24,79"
+       ],
+       [
+        "2013",
+        "26,09"
+       ],
+       [
+        "2014",
+        "24,44"
+       ],
+       [
+        "2015",
+        "22,06"
+       ]
+      ]
+     }
+    ],
+    "enviado": null
+   }
+  ],
+  "¿Qué relación existió entre las crisis del petróleo y la inflación de los años setenta?": [
+   {
+    "etapa": "lectura",
+    "tipo": "mixta"
+   },
+   {
+    "etapa": "buscando"
+   },
+   {
+    "etapa": "evidencias",
+    "validas": 5,
+    "por_palabras": 1,
+    "mejor": 0.8,
+    "minimo": 0.55
+   },
+   {
+    "etapa": "redactando",
+    "modelo": "api-claude-mayor",
+    "evidencias": 6
+   },
+   {
+    "etapa": "comprobada",
+    "responde": true,
+    "quitadas": 0
+   },
+   {
+    "etapa": "cifras",
+    "con_dato": true
+   },
+   {
+    "etapa": "respuesta",
+    "respuesta": "La crisis del petróleo de 1973 tuvo su origen en la guerra de Yom Kipur: el 16 de octubre de 1973 la OPEP detuvo la producción de crudo y estableció un embargo para los envíos petrolíferos hacia Occidente, especialmente hacia Estados Unidos y los Países Bajos [3]. A esto se sumó la decisión unilateral de la OPEP de triplicar sus precios de venta del crudo [4]. El efecto fue que se duplicó el precio real del crudo a la entrada de la refinería y se produjeron cortes de suministro [3]. En esa década hubo una segunda crisis en el precio del petróleo, motivada por el estallido de la revolución iraní en 1979, y ambas desembocaron en un acusado incremento de los precios del petróleo [4].\n\nEl mecanismo que unió el petróleo con la inflación fue el aumento de los costes. La subida del precio del petróleo produjo un enorme aumento en los costos de producción, lo que obligó a las empresas a elevar los precios de los bienes en esa misma proporción [1]. Esa subida general de precios provocó menor consumo, una reducción de la producción y mayor desempleo, de modo que por primera vez convivían la inflación y el desempleo [1]. A ese fenómeno se le llamó «estanflación», y la crisis de 1973 consolidó su aparición [1]. Según algunos economistas, la estanflación era promovida por perturbaciones en la oferta agregada, como la crisis del petróleo de 1973 [6]. Además, el control del gobierno estadounidense, pensado para mantener el precio a niveles aceptables, acabó aumentando el impacto económico por los cortes de suministro, y se inició una prolongada recesión con un notable aumento de la inflación que duró hasta principios de los años 80 [3].\n\nLas consecuencias alcanzaron también a la teoría y a la política económica. La estanflación desafió la idea de que la inflación y el desempleo estaban inversamente relacionados, tal como representaba la curva de Phillips [5]. Llevó además a revaluar las políticas keynesianas y contribuyó al auge del monetarismo y de la economía de la oferta [5]. A largo plazo, el embargo impulsó en Occidente una mayor conciencia energética y una política monetaria más restrictiva para combatir la inflación [3]. Así, en 1979 Paul Volcker, presidente del Fed, decidió reducir la tasa de inflación (10%) en detrimento del crecimiento, lo que resultó en la mayor crisis económica sufrida por EE. UU. desde la gran depresión, aunque la inflación se redujo como estaba previsto [6].\n\nCifras (leídas de las series y calculadas por el programa, no por el modelo):\nInflación (IPC) (% anual) [7]. Por año, valores con dos decimales:\n  Año   Estados Unidos\n  1970            5,84\n  1971            4,29\n  1972            3,27\n  1973            6,18\n  1974           11,05\n  1975            9,14\n  1976            5,74\n  1977            6,50\n  1978            7,63\n  1979           11,25\n- Inflación (IPC) (% anual), Estados Unidos. Máximo del periodo: 11,25 en 1979; mínimo: 3,27 en 1972 [7]\n- Inflación (IPC) (% anual), Estados Unidos. Variación acumulada entre 1970 y 1979: 86,93 % [7]. Cálculo: 100 · (∏ (1 + g_t / 100) − 1), con las tasas de 1971 a 1979\n\nPrecio del petróleo WTI (US$ por barril) [8]. Por año, valores con dos decimales; cada año es la media de sus meses:\n  Año   Mundo\n  1970   3,35\n  1971   3,56\n  1972   3,56\n  1973   3,87\n  1974  10,37\n  1975  11,16\n  1976  12,65\n  1977  14,30\n  1978  14,85\n  1979  22,40\n- Precio del petróleo WTI (US$ por barril), Mundo. Máximo del periodo: 22,40 en 1979; mínimo: 3,35 en 1970 [8]\n- Precio del petróleo WTI (US$ por barril), Mundo. Variación entre 1970 y 1979: 568,61 % [8]. Cálculo: 100 · (X_1979 / X_1970 − 1)\n\nNotas y limitaciones:\nLa pregunta no nombra ningún país o región: se dan por defecto Mundo y Estados Unidos. Ámbitos con series: España; Estados Unidos; Alemania; Reino Unido; Francia; Italia; Japón; Canadá; China; India; Rusia; Brasil; Europa y Asia central; Asia oriental y el Pacífico; Asia meridional; América Latina y el Caribe; Oriente Medio, Norte de África, Afganistán y Pakistán; África al sur del Sahara; América del Norte; Unión Europea; Zona euro; Mundo.\nLa pregunta dice «los años setenta»: se ha leído como el periodo de 1970 a 1979.\n[7] Media anual, no la tasa interanual de diciembre. Mundo y Brasil desde 1981, China desde 1987 y Rusia desde 1993. Regiones: Asia meridional desde 1965, América Latina y el Caribe desde 1967, Oriente Medio y Norte de África desde 1970, África al sur del Sahara desde 1975, Asia oriental y el Pacífico desde 1987 y Europa y Asia central desde 1992.\n[8] Desde 1946, en dólares corrientes (sin descontar la inflación). Une las series OILPRICE (hasta julio de 2013) y MCOILWTICO.\n\nReferencias:\n[1] Estanflación — Historia — https://es.wikipedia.org/wiki/Estanflaci%C3%B3n (Wikipedia en español, revisión 175405347, extraído el 2026-12-15)\n[3] Crisis del petróleo de 1973 — Embargo árabe de crudo — https://es.wikipedia.org/wiki/Crisis_del_petr%C3%B3leo_de_1973 (Wikipedia en español, revisión 175405345, extraído el 2026-12-14)\n[4] Organización de Países Exportadores de Petróleo — Historia — https://es.wikipedia.org/wiki/Organizaci%C3%B3n_de_Pa%C3%ADses_Exportadores_de_Petr%C3%B3leo (Wikipedia en español, revisión 175166064, extraído el 2026-12-15)\n[5] Estanflación — Introducción — https://es.wikipedia.org/wiki/Estanflaci%C3%B3n (Wikipedia en español, revisión 175405347, extraído el 2026-12-15)\n[6] Curva de Phillips — Introducción — https://es.wikipedia.org/wiki/Curva_de_Phillips (Wikipedia en español, revisión 176423821, extraído el 2026-12-15)\n[7] World Bank, World Development Indicators — serie FP.CPI.TOTL.ZG: Inflación (IPC) — https://data.worldbank.org/indicator/FP.CPI.TOTL.ZG (extraído el 2026-12-16)\n[8] Federal Reserve Bank of St. Louis, FRED — serie WTISPLC: Precio del petróleo WTI — https://fred.stlouisfed.org/series/WTISPLC (extraído el 2026-12-16)",
+    "abstencion": false,
+    "tipo": "mixta",
+    "modelo": "api-claude-mayor",
+    "segundos": 3.1,
+    "motivo": "",
+    "evidencias": [
+     {
+      "n": 1,
+      "similitud": 0.8,
+      "por_palabras": false,
+      "valida": true,
+      "citada": true,
+      "titulo": "Estanflación",
+      "lugar": "Historia",
+      "procedencia": "Wikipedia en español, revisión 175405347, extraído el 2026-12-15",
+      "url": "https://es.wikipedia.org/wiki/Estanflaci%C3%B3n",
+      "antes": "",
+      "fragmento": "Crisis del petróleo\nLa crisis del petróleo de 1973 consolidó la creación de un nuevo fenómeno hasta entonces poco conocido: la «estanflación». El extraordinario aumento del precio de este recurso",
+      "despues": " produjo entre otros efectos un enorme aumento en los costos de producción, lo que obligó a las empresas a elevar los precios de los bienes en esa misma proporción. El aumento en el nivel general de precios no se equilibró con la demanda como en casos anteriores, lo que derivó en menor consumo y por ende en una reducción de la producción, lo que además generó mayor desempleo. Por primera vez convivían la inflación y el desempleo.\nEl Estado, que durante décadas había crecido fomentando la inversión pública y la asistencia social, no contaba ya con herramientas efectivas para combatir este nuevo fenómeno. Wood, Camilo. «What Do The Government And Monetarists Think About Money?». US.  La inflación se había convertido en un  problema que, según los economistas liberales, solo podía resolverse estabilizando la oferta monetaria. Esto que requería según los planteos liberales inevitablemente un ajuste fiscal, ya fuese a través de mayor deuda, mayor recaudación o menor gasto público. El principal problema de estos «planes de estabilización» era que requerían una reestructuración total de la economía, no solo reformas aisladas. Para empeorar la situación, la inflación no solía reducirse inmediatamente sino con niveles altos durante algún tiempo más, agudizando así el cuadro recesivo. En algunos países, estas reformas parciales de la economía derivaron en casos extremos de «hiperinflación».\nParalelamente, los economistas liberales comenzaron a cuestionar las políticas keynesianas, argumentando no solo cuestiones económicas, sino también factores sociopolíticos. Sostenían que la falta de incentivos para las personas emprendedoras. Todo esto llevó al surgimiento de una nueva corriente socioeconómica: el neoliberalismo, que alcanzaría su apogeo durante las décadas de 1980 y 1990 basándose en las ideas de la Escuela de Chicago y del Consenso de Washington. Gerardo, Lissardy. «Qué es el neoliberalismo, quién lo impulsó y por qué algunos niegan que existe». UK.",
+      "licencia": "CC BY-SA 4.0"
+     },
+     {
+      "n": 2,
+      "similitud": 0.796,
+      "por_palabras": false,
+      "valida": true,
+      "citada": false,
+      "titulo": "Crisis del petróleo de 1973",
+      "lugar": "Impacto económico inmediato del embargo",
+      "procedencia": "Wikipedia en español, revisión 175405345, extraído el 2026-12-14",
+      "url": "https://es.wikipedia.org/wiki/Crisis_del_petr%C3%B3leo_de_1973",
+      "antes": "A pesar de ser también un objetivo del embargo, Japón superó especialmente bien las secuelas de la crisis energética mundial de los años 70 en comparación con otros países desarrollados e importadores de petróleo. Los fabricantes de automóviles japoneses lideraron la revolución en este sector. Los grandes automóviles de los años 50 y 60 se sustituyeron por vehículos mucho más compactos y eficientes desde un punto de vista energético. Por otra parte, en Japón había ciudades con una densidad muy alta de población y por tanto con unos transportes públicos muy desarrollados.\nUnos meses más tarde amainó la crisis. El embargo se levantó en marzo de 1974 después de las negociaciones de la Cumbre Petrolífera de Washington, pero los efectos ",
+      "fragmento": "de la crisis energética se notaron durante toda la década de los 70. El precio de la energía continuó aumentando el año siguiente, en consonancia con el debilitamiento del dólar",
+      "despues": " en los mercados mundiales.",
+      "licencia": "CC BY-SA 4.0"
+     },
+     {
+      "n": 3,
+      "similitud": 0.795,
+      "por_palabras": false,
+      "valida": true,
+      "citada": true,
+      "titulo": "Crisis del petróleo de 1973",
+      "lugar": "Embargo árabe de crudo",
+      "procedencia": "Wikipedia en español, revisión 175405345, extraído el 2026-12-14",
+      "url": "https://es.wikipedia.org/wiki/Crisis_del_petr%C3%B3leo_de_1973",
+      "antes": "Entre el final de la Segunda Guerra Mundial y bien entrados los años 70, Japón, Estados Unidos y Europa consumían petróleo masivamente.\nDebido a la fuerte dependencia que existía del petróleo procedente de Oriente Medio, los países occidentales se vieron sumidos en una grave crisis económica mientras el precio del petróleo aumentaba. El 16 de octubre de 1973, como parte de la estrategia política derivada de la guerra de Yom Kipur, la OPEP detuvo la producción de crudo y estableció un embargo para los envíos petrolíferos hacia Occidente, especialmente hacia Estados Unidos y los Países Bajos. También se acordó un boicot a Israel. Puesto que en condiciones normales las fluctuaciones en la demanda del petróleo son pequeñas (cuando sube el precio solo se compra un poco menos), los precios tenían que subir drásticamente para conseguir que se redujera notablemente la demanda, y así poder establecer un nuevo nivel de consumo impuesto por la oferta. Gracias al embargo se consiguió este objetivo. El control del gobierno estadounidense, pensado para mantener el precio a unos niveles aceptables, acabó aumentando el impacto económico debido a los cortes de suministro. Como consecuencia, se inició una prolongada recesión y aumentó notablemente la inflación. Esta situación duraría hasta principios de los años 80.\nLos efectos del embargo son claros: se duplicó el precio real del crudo a la entrada de la refinería y se produjeron cortes de suministro. Todo esto aceleró una etapa económica negativa en el mundo occidental que ya había empezado, y llevó a una recesión global durante el año siguiente. A largo plazo, el embargo produjo un ",
+      "fragmento": "cambio en algunas políticas estructurales de Occidente, avanzando hacia una mayor conciencia energética y una política monetaria más restrictiva para combatir mejor la inflación.\n1973\n23 de agosto: Se reúnen",
+      "despues": " en Riad y negocian en secreto un acuerdo por el que los árabes utilizarán el «arma del petróleo» como parte del inminente conflicto militar.\n15 de septiembre: La OPEP declara un frente de negociación, consistente en los seis países del Golfo Pérsico, para presionar al alza de los precios y finalizar su apoyo a Israel, establecido en los acuerdos de Teherán de 1971.\n6 de octubre: Egipto y Siria atacan a Israel el día del Yom Kippur, comenzando así la cuarta guerra árabe-israelí, más conocida como guerra de Yom Kipur.",
+      "licencia": "CC BY-SA 4.0"
+     },
+     {
+      "n": 4,
+      "similitud": 0.79,
+      "por_palabras": false,
+      "valida": true,
+      "citada": true,
+      "titulo": "Organización de Países Exportadores de Petróleo",
+      "lugar": "Historia",
+      "procedencia": "Wikipedia en español, revisión 175166064, extraído el 2026-12-15",
+      "url": "https://es.wikipedia.org/wiki/Organizaci%C3%B3n_de_Pa%C3%ADses_Exportadores_de_Petr%C3%B3leo",
+      "antes": "1960-1970\nEstos fueron los años de formación de la OPEP, en los que la organización -que inició su existencia con cinco países productores de petróleo en vías de desarrollo- trataba de reafirmar los derechos de los países miembros en un mercado de petróleo internacional dominado por las «Siete Hermanas». Las actividades generalmente fueron discretas, ya que la OPEP estaba estableciendo sus objetivos, creando la Secretaría -que se trasladó de Ginebra a Viena en 1964-, adoptando resoluciones y negociando con las empresas. El número de miembros se incrementó a diez en la década de los 70. La OPEP tuvo como objetivos iniciales:\nRegular el mercado del petróleo, de forma que sirviera a los intereses de los productores y no de los países consumidores.\nObtención de precios rentables para los productores, dado que para algunos es la única fuente de riqueza.\nPoseen el 72 % de las reservas mundiales y el 42 % de la producción. Su posición se verá favorecida por el continuo incremento del consumo mundial, que casi se triplica de 1960 a 1973. La base energética mundial descansa progresivamente sobre ese hidrocarburo.\n1970-1980\nLa OPEP adquirió relevancia internacional durante esta década, a medida que los países miembros tomaban el control del sector petrolero y adquirían voz y voto a la hora de fijar los precios del crudo del petróleo en el mercado mundial. En esta década hubo dos crisis en el precio del petróleo, motivadas por el embargo del petróleo árabe en 1973 -y la decisión unilateral de la OPEP de triplicar sus precios de venta del crudo- y por el estallido de ",
+      "fragmento": "la revolución iraní en 1979. Las dos crisis se agudizaron por los desequilibrios básicos del mercado. Ambos desembocaron en un acusado incremento de los precios del petróleo.\nEn 1970 se",
+      "despues": " muestran los primeros síntomas de la crisis. Libia (Muamar el Gadafi) presiona a las empresas concesionarias para que reduzcan la producción con el fin de elevar los precios. La rotura del oleoducto Tapline debilita los mercados de crudos. La OPEP se reúne en Caracas a finales de este año. Se decide participar activamente en la fijación de precios. El barril estaba a 1.20 $.",
+      "licencia": "CC BY-SA 4.0"
+     },
+     {
+      "n": 5,
+      "similitud": 0.785,
+      "por_palabras": false,
+      "valida": true,
+      "citada": true,
+      "titulo": "Estanflación",
+      "lugar": "Introducción",
+      "procedencia": "Wikipedia en español, revisión 175405347, extraído el 2026-12-15",
+      "url": "https://es.wikipedia.org/wiki/Estanflaci%C3%B3n",
+      "antes": "La estanflación (del inglés: stagflation) es una situación económica caracterizada por la aparición simultánea de una inflación elevada, un estancamiento del crecimiento económico y un elevado desempleo. Este fenómeno desafía las teorías económicas tradicionales, que anteriormente sugerían que la inflación y el desempleo estaban inversamente relacionados, tal y como representaba la curva de Phillips. El término estanflación, acrónimo de «estancamiento» e «inflación», fue popularizado por el político británico Iain Macleod en la década de 1960, durante un periodo de dificultades económicas en el Reino Unido. Obtuvo un reconocimiento más amplio en la década de 1970 a ",
+      "fragmento": "raíz de una serie de crisis económicas mundiales, en particular la crisis del petróleo de 1973, que perturbó considerablemente las cadenas de suministro y contribuyó a la subida de los",
+      "despues": " precios y a la ralentización del crecimiento.\nLa estanflación plantea un dilema político, ya que las medidas típicas para frenar la inflación —como el endurecimiento de la política monetaria— pueden exacerbar aún más el desempleo, mientras que las políticas destinadas a reducir el paro pueden alimentar la inflación. Se suele hablar de dos explicaciones principales de la estanflación: los choques de oferta, como un fuerte aumento de los precios del petróleo, y las políticas gubernamentales equivocadas que obstaculizan simultáneamente la producción industrial y expanden la oferta monetaria con demasiada rapidez. La estanflación de la década de 1970 condujo a una revaluación de las políticas económicas keynesianas y contribuyó al auge de teorías económicas alternativas, como el monetarismo y la economía de la oferta.",
+      "licencia": "CC BY-SA 4.0"
+     },
+     {
+      "n": 6,
+      "similitud": 0.736,
+      "por_palabras": true,
+      "valida": true,
+      "citada": true,
+      "titulo": "Curva de Phillips",
+      "lugar": "Introducción",
+      "procedencia": "Wikipedia en español, revisión 176423821, extraído el 2026-12-15",
+      "url": "https://es.wikipedia.org/wiki/Curva_de_Phillips",
+      "antes": "Su aplicación en el mundo real se llevó a cabo por Estados Unidos en 1979 tras las perturbaciones negativas en la oferta debidas a la política seguida por la OPEP. Paul Volcker, presidente del Fed en la época citada, decidió aminorar la tasa de inflación sufrida (10%) en detrimento del crecimiento de la economía del país lo que resultó en la mayor crisis económica sufrida por EE. UU. desde la gran depresión (si bien, la inflación se redujo como estaba previsto).\nComo análisis final cabe mencionar que dicha disyuntiva entre inflación y desempleo explicada por la curva de Phillips sucede de forma natural en la economía. En el caso de que los gobiernos intenten explotarla mediante su política económica la relación desaparece. Dicha evidencia fue contrastada involuntariamente por la economía estadounidense al incrementarse su gasto público con motivo de la guerra de Vietnam. La hasta entonces \"curva\" de Phillips pasó a ser un conglomerado de datos aleatorios (periodo de 1969-1973) donde no se aprecia ninguna tendencia o relación entre las variables de inflación y desempleo.\nLa curva de Phillips fue, durante los años sesenta, el eje central en el pensamiento macroeconómico, siendo esta teoría utilizada en muchos países para mantener el desempleo en cifras bajas mientras se toleraba una inflación moderada o alta. Sin embargo, durante ",
+      "fragmento": "la siguiente década, en los años setenta, se observó que ciertos países tenían simultáneamente inflación y desempleo elevados, fenómeno denominado como estanflación. Según algunos economistas, este efecto era promovido por",
+      "despues": " perturbaciones en la oferta agregada, como ocurrió en la crisis del petróleo de 1973. Los análisis teóricos, impulsados fundamentalmente por Milton Friedman, primero, y posteriormente por Robert Lucas, llevaron a poner en cuestión la relación mostrada por la curva de Phillips como una relación estable.",
+      "licencia": "CC BY-SA 4.0"
+     }
+    ],
+    "minimo": 0.55,
+    "tablas": [
+     {
+      "titulo": "Inflación (IPC) (% anual) [7]. Por año, valores con dos decimales:",
+      "columnas": [
+       "Año",
+       "Estados Unidos"
+      ],
+      "filas": [
+       [
+        "1970",
+        "5,84"
+       ],
+       [
+        "1971",
+        "4,29"
+       ],
+       [
+        "1972",
+        "3,27"
+       ],
+       [
+        "1973",
+        "6,18"
+       ],
+       [
+        "1974",
+        "11,05"
+       ],
+       [
+        "1975",
+        "9,14"
+       ],
+       [
+        "1976",
+        "5,74"
+       ],
+       [
+        "1977",
+        "6,50"
+       ],
+       [
+        "1978",
+        "7,63"
+       ],
+       [
+        "1979",
+        "11,25"
+       ]
+      ]
+     },
+     {
+      "titulo": "Precio del petróleo WTI (US$ por barril) [8]. Por año, valores con dos decimales; cada año es la media de sus meses:",
+      "columnas": [
+       "Año",
+       "Mundo"
+      ],
+      "filas": [
+       [
+        "1970",
+        "3,35"
+       ],
+       [
+        "1971",
+        "3,56"
+       ],
+       [
+        "1972",
+        "3,56"
+       ],
+       [
+        "1973",
+        "3,87"
+       ],
+       [
+        "1974",
+        "10,37"
+       ],
+       [
+        "1975",
+        "11,16"
+       ],
+       [
+        "1976",
+        "12,65"
+       ],
+       [
+        "1977",
+        "14,30"
+       ],
+       [
+        "1978",
+        "14,85"
+       ],
+       [
+        "1979",
+        "22,40"
+       ]
+      ]
+     }
+    ],
+    "enviado": {
+     "tokens_prompt": 5313,
+     "tokens_salida": 924
+    }
+   }
+  ],
+  "¿Cómo evolucionó el PIB real de España durante la pandemia y la recuperación posterior?": [
+   {
+    "etapa": "lectura",
+    "tipo": "cuantitativa"
+   },
+   {
+    "etapa": "cifras",
+    "con_dato": true
+   },
+   {
+    "etapa": "respuesta",
+    "respuesta": "Cifras (leídas de las series y calculadas por el programa, no por el modelo):\nPIB real (US$ constantes de 2015) [1]. Por año, valores con dos decimales:\n  Año                 España\n  2019  1.333.521.400.432,69\n  2020  1.187.633.217.292,02\n  2021  1.267.004.457.826,92\n  2022  1.347.716.659.731,45\n  2023  1.380.882.052.539,27\n- PIB real (US$ constantes de 2015), España. Máximo del periodo: 1.380.882.052.539,27 en 2023; mínimo: 1.187.633.217.292,02 en 2020 [1]\n- PIB real (US$ constantes de 2015), España. Variación entre 2019 y 2023: 3,55 % [1]. Cálculo: 100 · (X_2023 / X_2019 − 1)\n\nNotas y limitaciones:\nLa pregunta dice «pandemia»: se ha leído como el periodo de 2019 a 2023 (el año anterior a la pandemia de COVID-19 y hasta 2023, cuando la OMS dio por terminada la emergencia internacional).\n[1] Para calcular variaciones entre años distintos usar este nivel, no sumar tasas.\n\nReferencias:\n[1] World Bank, World Development Indicators — serie NY.GDP.MKTP.KD: PIB real — https://data.worldbank.org/indicator/NY.GDP.MKTP.KD (extraído el 2026-12-16)",
+    "abstencion": false,
+    "tipo": "cuantitativa",
+    "modelo": null,
+    "segundos": 0.0,
+    "motivo": "",
+    "evidencias": [],
+    "minimo": 0.55,
+    "tablas": [
+     {
+      "titulo": "PIB real (US$ constantes de 2015) [1]. Por año, valores con dos decimales:",
+      "columnas": [
+       "Año",
+       "España"
+      ],
+      "filas": [
+       [
+        "2019",
+        "1.333.521.400.432,69"
+       ],
+       [
+        "2020",
+        "1.187.633.217.292,02"
+       ],
+       [
+        "2021",
+        "1.267.004.457.826,92"
+       ],
+       [
+        "2022",
+        "1.347.716.659.731,45"
+       ],
+       [
+        "2023",
+        "1.380.882.052.539,27"
+       ]
+      ]
+     }
+    ],
+    "enviado": null
+   }
+  ],
+  "¿Cómo evolucionó el crecimiento del PIB real mundial entre 2019 y 2023 y cómo se comparó con el de Europa y Asia?": [
+   {
+    "etapa": "lectura",
+    "tipo": "cuantitativa"
+   },
+   {
+    "etapa": "cifras",
+    "con_dato": true
+   },
+   {
+    "etapa": "respuesta",
+    "respuesta": "Cifras (leídas de las series y calculadas por el programa, no por el modelo):\nCrecimiento del PIB real (% anual) [1]. Por año, valores con dos decimales:\n  Año   Europa y Asia central  Asia oriental y el Pacífico  Asia meridional  Unión Europea  Mundo\n  2019                   1,83                         4,04             4,09           1,88   2,68\n  2020                  -5,38                        -0,09            -4,99          -5,58  -2,89\n  2021                   6,82                         6,48             9,25           6,38   6,49\n  2022                   3,43                         3,05             7,10           3,56   3,44\n  2023                   1,05                         4,07             6,78           0,44   2,86\n- Crecimiento del PIB real (% anual), Europa y Asia central. Máximo del periodo: 6,82 en 2021; mínimo: -5,38 en 2020 [1]\n- Crecimiento del PIB real (% anual), Europa y Asia central. Variación acumulada entre 2019 y 2023: 5,64 % [1]. Cálculo: 100 · (∏ (1 + g_t / 100) − 1), con las tasas de 2020 a 2023\n- Crecimiento del PIB real (% anual), Asia oriental y el Pacífico. Máximo del periodo: 6,48 en 2021; mínimo: -0,09 en 2020 [1]\n- Crecimiento del PIB real (% anual), Asia oriental y el Pacífico. Variación acumulada entre 2019 y 2023: 14,09 % [1]. Cálculo: 100 · (∏ (1 + g_t / 100) − 1), con las tasas de 2020 a 2023\n- Crecimiento del PIB real (% anual), Asia meridional. Máximo del periodo: 9,25 en 2021; mínimo: -4,99 en 2020 [1]\n- Crecimiento del PIB real (% anual), Asia meridional. Variación acumulada entre 2019 y 2023: 18,71 % [1]. Cálculo: 100 · (∏ (1 + g_t / 100) − 1), con las tasas de 2020 a 2023\n- Crecimiento del PIB real (% anual), Unión Europea. Máximo del periodo: 6,38 en 2021; mínimo: -5,58 en 2020 [1]\n- Crecimiento del PIB real (% anual), Unión Europea. Variación acumulada entre 2019 y 2023: 4,48 % [1]. Cálculo: 100 · (∏ (1 + g_t / 100) − 1), con las tasas de 2020 a 2023\n- Crecimiento del PIB real (% anual), Mundo. Máximo del periodo: 6,49 en 2021; mínimo: -2,89 en 2020 [1]\n- Crecimiento del PIB real (% anual), Mundo. Variación acumulada entre 2019 y 2023: 10,03 % [1]. Cálculo: 100 · (∏ (1 + g_t / 100) − 1), con las tasas de 2020 a 2023\n\nNotas y limitaciones:\nLa pregunta dice «Europa», que la fuente no publica como agregado: se dan los más cercanos, Europa y Asia central y Unión Europea.\nLa pregunta dice «Asia», que la fuente no publica como agregado: se dan los más cercanos, Asia oriental y el Pacífico y Asia meridional.\n[1] Desde 1961; Rusia desde 1990.\n[1] Europa y Asia central, Asia oriental y el Pacífico, Asia meridional, Unión Europea y Mundo: agregados que calcula la fuente; cada dato es la media ponderada de sus economías con dato.\nEuropa y Asia central (ECS): 58 economías, entre ellas Alemania, España, Francia, Reino Unido, Italia y Rusia. Lista completa, en códigos ISO 3166: ALB, AND, ARM, AUT, AZE, BEL, BGR, BIH, BLR, CHE, CHI, CYP, CZE, DEU, DNK, ESP, EST, FIN, FRA, FRO, GBR, GEO, GIB, GRC, GRL, HRV, HUN, IMN, IRL, ISL, ITA, KAZ, KGZ, LIE, LTU, LUX, LVA, MCO, MDA, MKD, MNE, NLD, NOR, POL, PRT, ROU, RUS, SMR, SRB, SVK, SVN, SWE, TJK, TKM, TUR, UKR, UZB, XKX.\nAsia oriental y el Pacífico (EAS): 37 economías, entre ellas China y Japón. Lista completa, en códigos ISO 3166: ASM, AUS, BRN, CHN, FJI, FSM, GUM, HKG, IDN, JPN, KHM, KIR, KOR, LAO, MAC, MHL, MMR, MNG, MNP, MYS, NCL, NRU, NZL, PHL, PLW, PNG, PRK, PYF, SGP, SLB, THA, TLS, TON, TUV, VNM, VUT, WSM.\nAsia meridional (SAS): 6 economías, entre ellas India. Lista completa, en códigos ISO 3166: BGD, BTN, IND, LKA, MDV, NPL.\nUnión Europea (EUU): 27 economías, entre ellas Alemania, España, Francia e Italia. Lista completa, en códigos ISO 3166: AUT, BEL, BGR, CYP, CZE, DEU, DNK, ESP, EST, FIN, FRA, GRC, HRV, HUN, IRL, ITA, LTU, LUX, LVA, MLT, NLD, POL, PRT, ROU, SVK, SVN, SWE.\nMundo (WLD): las 7 regiones del Banco Mundial (Europa y Asia central; Asia oriental y el Pacífico; Asia meridional; América Latina y el Caribe; Oriente Medio, Norte de África, Afganistán y Pakistán; África al sur del Sahara y América del Norte), 217 economías.\n\nReferencias:\n[1] World Bank, World Development Indicators — serie NY.GDP.MKTP.KD.ZG: Crecimiento del PIB real — https://data.worldbank.org/indicator/NY.GDP.MKTP.KD.ZG (extraído el 2026-12-16)",
+    "abstencion": false,
+    "tipo": "cuantitativa",
+    "modelo": null,
+    "segundos": 0.0,
+    "motivo": "",
+    "evidencias": [],
+    "minimo": 0.55,
+    "tablas": [
+     {
+      "titulo": "Crecimiento del PIB real (% anual) [1]. Por año, valores con dos decimales:",
+      "columnas": [
+       "Año",
+       "Europa y Asia central",
+       "Asia oriental y el Pacífico",
+       "Asia meridional",
+       "Unión Europea",
+       "Mundo"
+      ],
+      "filas": [
+       [
+        "2019",
+        "1,83",
+        "4,04",
+        "4,09",
+        "1,88",
+        "2,68"
+       ],
+       [
+        "2020",
+        "-5,38",
+        "-0,09",
+        "-4,99",
+        "-5,58",
+        "-2,89"
+       ],
+       [
+        "2021",
+        "6,82",
+        "6,48",
+        "9,25",
+        "6,38",
+        "6,49"
+       ],
+       [
+        "2022",
+        "3,43",
+        "3,05",
+        "7,10",
+        "3,56",
+        "3,44"
+       ],
+       [
+        "2023",
+        "1,05",
+        "4,07",
+        "6,78",
+        "0,44",
+        "2,86"
+       ]
+      ]
+     }
+    ],
+    "enviado": null
+   }
+  ],
+  "¿Cómo evolucionó el PIB real por habitante de España frente al de la zona euro entre 2000 y 2023?": [
+   {
+    "etapa": "lectura",
+    "tipo": "cuantitativa"
+   },
+   {
+    "etapa": "cifras",
+    "con_dato": true
+   },
+   {
+    "etapa": "respuesta",
+    "respuesta": "Cifras (leídas de las series y calculadas por el programa, no por el modelo):\nPIB per cápita real (US$ constantes de 2015 por habitante) [1]. Por año, valores con dos decimales:\n  Año      España  Zona euro\n  2000  24.106,88  30.189,30\n  2001  24.878,38  30.766,57\n  2002  25.205,32  30.929,82\n  2003  25.481,17  31.005,45\n  2004  25.825,31  31.559,02\n  2005  26.294,45  31.964,10\n  2006  26.899,09  32.882,20\n  2007  27.338,80  33.707,16\n  2008  27.112,53  33.692,60\n  2009  25.860,81  32.081,02\n  2010  25.766,25  32.682,98\n  2011  25.510,56  33.329,67\n  2012  24.763,57  32.959,60\n  2013  24.498,56  32.867,05\n  2014  24.947,85  33.296,87\n  2015  25.982,44  33.928,61\n  2016  26.719,24  34.456,78\n  2017  27.426,28  35.301,65\n  2018  27.956,72  35.860,42\n  2019  28.301,44  36.362,16\n  2020  25.077,02  34.123,60\n  2021  26.705,36  36.304,01\n  2022  28.203,11  37.533,55\n  2023  28.558,63  37.542,89\n- PIB per cápita real (US$ constantes de 2015 por habitante), España. Máximo del periodo: 28.558,63 en 2023; mínimo: 24.106,88 en 2000 [1]\n- PIB per cápita real (US$ constantes de 2015 por habitante), España. Variación entre 2000 y 2023: 18,47 % [1]. Cálculo: 100 · (X_2023 / X_2000 − 1)\n- PIB per cápita real (US$ constantes de 2015 por habitante), Zona euro. Máximo del periodo: 37.542,89 en 2023; mínimo: 30.189,30 en 2000 [1]\n- PIB per cápita real (US$ constantes de 2015 por habitante), Zona euro. Variación entre 2000 y 2023: 24,36 % [1]. Cálculo: 100 · (X_2023 / X_2000 − 1)\n\nPIB per cápita real (serie histórica) (dólares internacionales de 2011 por habitante) [2]. Por año, valores con dos decimales:\n  Año      España\n  2000  26.994,86\n  2001  28.153,55\n  2002  28.753,32\n  2003  29.371,86\n  2004  30.088,09\n  2005  30.885,60\n  2006  31.907,42\n  2007  32.735,43\n  2008  32.844,33\n  2009  31.669,69\n  2010  31.786,40\n  2011  31.600,00\n  2012  30.645,22\n  2013  30.327,45\n  2014  30.842,18\n  2015  32.057,10\n  2016  33.002,67\n  2017  33.924,14\n  2018  34.553,63\n  2019  34.957,47\n  2020  30.834,51\n  2021  32.553,05\n  2022  34.123,39\n- PIB per cápita real (serie histórica) (dólares internacionales de 2011 por habitante), España. Máximo del periodo: 34.957,47 en 2019; mínimo: 26.994,86 en 2000 [2]\n\nNotas y limitaciones:\n[1] Desde 1960; Rusia desde 1989. No comparable directamente con pib_pc_maddison (distinta unidad).\n[1] Zona euro: agregado que calcula la fuente; cada dato es la media ponderada de sus economías con dato.\n[2] Versión 2023, hasta 2022. Única serie del catálogo que cubre 1929 y la Gran Depresión. China no tiene dato en 1901-1910, 1912, 1914-1928 ni 1939-1949. Rusia es la Federación Rusa (código RUS); la antigua URSS va aparte en la fuente (código SUN) y no se incluye.\nZona euro (EMU): 21 economías, entre ellas Alemania, España, Francia e Italia. Lista completa, en códigos ISO 3166: AUT, BEL, BGR, CYP, DEU, ESP, EST, FIN, FRA, GRC, HRV, IRL, ITA, LTU, LUX, LVA, MLT, NLD, PRT, SVK, SVN.\n\nReferencias:\n[1] World Bank, World Development Indicators — serie NY.GDP.PCAP.KD: PIB per cápita real — https://data.worldbank.org/indicator/NY.GDP.PCAP.KD (extraído el 2026-12-16)\n[2] Bolt, J. y van Zanden, J. L. (2024). Maddison style estimates of the evolution of the world economy: A new 2023 update. Journal of Economic Surveys. DOI 10.1111/joes.12618 — serie gdppc: PIB per cápita real (serie histórica) — https://www.rug.nl/ggdc/historicaldevelopment/maddison/releases/maddison-project-database-2023 (extraído el 2026-12-16)",
+    "abstencion": false,
+    "tipo": "cuantitativa",
+    "modelo": null,
+    "segundos": 0.0,
+    "motivo": "",
+    "evidencias": [],
+    "minimo": 0.55,
+    "tablas": [
+     {
+      "titulo": "PIB per cápita real (US$ constantes de 2015 por habitante) [1]. Por año, valores con dos decimales:",
+      "columnas": [
+       "Año",
+       "España",
+       "Zona euro"
+      ],
+      "filas": [
+       [
+        "2000",
+        "24.106,88",
+        "30.189,30"
+       ],
+       [
+        "2001",
+        "24.878,38",
+        "30.766,57"
+       ],
+       [
+        "2002",
+        "25.205,32",
+        "30.929,82"
+       ],
+       [
+        "2003",
+        "25.481,17",
+        "31.005,45"
+       ],
+       [
+        "2004",
+        "25.825,31",
+        "31.559,02"
+       ],
+       [
+        "2005",
+        "26.294,45",
+        "31.964,10"
+       ],
+       [
+        "2006",
+        "26.899,09",
+        "32.882,20"
+       ],
+       [
+        "2007",
+        "27.338,80",
+        "33.707,16"
+       ],
+       [
+        "2008",
+        "27.112,53",
+        "33.692,60"
+       ],
+       [
+        "2009",
+        "25.860,81",
+        "32.081,02"
+       ],
+       [
+        "2010",
+        "25.766,25",
+        "32.682,98"
+       ],
+       [
+        "2011",
+        "25.510,56",
+        "33.329,67"
+       ],
+       [
+        "2012",
+        "24.763,57",
+        "32.959,60"
+       ],
+       [
+        "2013",
+        "24.498,56",
+        "32.867,05"
+       ],
+       [
+        "2014",
+        "24.947,85",
+        "33.296,87"
+       ],
+       [
+        "2015",
+        "25.982,44",
+        "33.928,61"
+       ],
+       [
+        "2016",
+        "26.719,24",
+        "34.456,78"
+       ],
+       [
+        "2017",
+        "27.426,28",
+        "35.301,65"
+       ],
+       [
+        "2018",
+        "27.956,72",
+        "35.860,42"
+       ],
+       [
+        "2019",
+        "28.301,44",
+        "36.362,16"
+       ],
+       [
+        "2020",
+        "25.077,02",
+        "34.123,60"
+       ],
+       [
+        "2021",
+        "26.705,36",
+        "36.304,01"
+       ],
+       [
+        "2022",
+        "28.203,11",
+        "37.533,55"
+       ],
+       [
+        "2023",
+        "28.558,63",
+        "37.542,89"
+       ]
+      ]
+     },
+     {
+      "titulo": "PIB per cápita real (serie histórica) (dólares internacionales de 2011 por habitante) [2]. Por año, valores con dos decimales:",
+      "columnas": [
+       "Año",
+       "España"
+      ],
+      "filas": [
+       [
+        "2000",
+        "26.994,86"
+       ],
+       [
+        "2001",
+        "28.153,55"
+       ],
+       [
+        "2002",
+        "28.753,32"
+       ],
+       [
+        "2003",
+        "29.371,86"
+       ],
+       [
+        "2004",
+        "30.088,09"
+       ],
+       [
+        "2005",
+        "30.885,60"
+       ],
+       [
+        "2006",
+        "31.907,42"
+       ],
+       [
+        "2007",
+        "32.735,43"
+       ],
+       [
+        "2008",
+        "32.844,33"
+       ],
+       [
+        "2009",
+        "31.669,69"
+       ],
+       [
+        "2010",
+        "31.786,40"
+       ],
+       [
+        "2011",
+        "31.600,00"
+       ],
+       [
+        "2012",
+        "30.645,22"
+       ],
+       [
+        "2013",
+        "30.327,45"
+       ],
+       [
+        "2014",
+        "30.842,18"
+       ],
+       [
+        "2015",
+        "32.057,10"
+       ],
+       [
+        "2016",
+        "33.002,67"
+       ],
+       [
+        "2017",
+        "33.924,14"
+       ],
+       [
+        "2018",
+        "34.553,63"
+       ],
+       [
+        "2019",
+        "34.957,47"
+       ],
+       [
+        "2020",
+        "30.834,51"
+       ],
+       [
+        "2021",
+        "32.553,05"
+       ],
+       [
+        "2022",
+        "34.123,39"
+       ]
+      ]
+     }
+    ],
+    "enviado": null
+   }
+  ],
+  "¿En qué consiste el dilema de Triffin?": [
+   {
+    "etapa": "lectura",
+    "tipo": "cualitativa"
+   },
+   {
+    "etapa": "buscando"
+   },
+   {
+    "etapa": "evidencias",
+    "validas": 4,
+    "por_palabras": 1,
+    "mejor": 0.771,
+    "minimo": 0.55
+   },
+   {
+    "etapa": "redactando",
+    "modelo": "api-claude-mayor",
+    "evidencias": 5
+   },
+   {
+    "etapa": "comprobada",
+    "responde": true,
+    "quitadas": 0
+   },
+   {
+    "etapa": "respuesta",
+    "respuesta": "El dilema de Triffin, a veces llamado paradoja de Triffin, es el conflicto de intereses económicos que surge entre los objetivos internos a corto plazo y los objetivos internacionales a largo plazo en los países cuya moneda sirve como moneda de reserva mundial [1]. Lo identificó en la década de 1960 el economista belga-estadounidense Robert Triffin [1]. Su idea central es que el país emisor de la moneda de reserva, que otras naciones guardan como reservas de divisas para sostener el comercio internacional, debe abastecer al mundo de esa moneda para satisfacer la demanda [1]. Esa función se cumple nominalmente a través del comercio, lo que obliga a dicho país a mantener un déficit comercial inevitable [1].\n\nDicho de forma sencilla, es una trampa con dos salidas malas. En 1960 Triffin observó que los déficits constantes de la balanza de pagos de Estados Unidos mantenían líquido el sistema y alimentaban el crecimiento económico [4]. Si Estados Unidos dejaba de incurrir en déficits, el sistema perdería liquidez, no podría seguir el ritmo del crecimiento mundial y acabaría detenido [4]. Pero esos mismos déficits, con el tiempo, erosionarían la confianza en el dólar como moneda de reserva [4]. Por eso Estados Unidos necesitaba a la vez un déficit por cuenta corriente para dar liquidez al sistema y un superávit para mantener la confianza en el dólar, y no es posible tener ambas cosas al mismo tiempo [3].\n\nEl dilema suele citarse para explicar los problemas del dólar como moneda de reserva en el sistema de Bretton Woods, establecido en 1944 [1]. John Maynard Keynes había anticipado esta dificultad y defendió una moneda de reserva mundial llamada «Bancor» [1]. Según el gobernador del Banco Popular de China, Zhou Xiaochuan, el dilema de Triffin fue la causa de fondo del desorden económico de la crisis financiera de 2008 [2].\n\nReferencias:\n[1] Triffin dilemma — Introducción — https://en.wikipedia.org/wiki/Triffin_dilemma (Wikipedia en inglés, revisión 1391454703, extraído el 2026-12-15)\n[2] Triffin dilemma — Implication in 2008 financial crisis — https://en.wikipedia.org/wiki/Triffin_dilemma (Wikipedia en inglés, revisión 1391454703, extraído el 2026-12-15)\n[3] Triffin dilemma — History — https://en.wikipedia.org/wiki/Triffin_dilemma (Wikipedia en inglés, revisión 1391454703, extraído el 2026-12-15)\n[4] Bretton Woods system — Application and readjustment — https://en.wikipedia.org/wiki/Bretton_Woods_system (Wikipedia en inglés, revisión 1379208281, extraído el 2026-12-15)",
+    "abstencion": false,
+    "tipo": "cualitativa",
+    "modelo": "api-claude-mayor",
+    "segundos": 2.6,
+    "motivo": "",
+    "evidencias": [
+     {
+      "n": 1,
+      "similitud": 0.771,
+      "por_palabras": false,
+      "valida": true,
+      "citada": true,
+      "titulo": "Triffin dilemma",
+      "lugar": "Introducción",
+      "procedencia": "Wikipedia en inglés, revisión 1391454703, extraído el 2026-12-15",
+      "url": "https://en.wikipedia.org/wiki/Triffin_dilemma",
+      "antes": "",
+      "fragmento": "In international finance, the Triffin dilemma (sometimes the Triffin paradox) is the conflict of economic interests that arises between short-term domestic and long-term international objectives for countries whose currencies serve",
+      "despues": " as global reserve currencies. This dilemma was identified in the 1960s by Belgian-American economist Robert Triffin.  He noted that a country whose currency is the global reserve currency, held by other nations as foreign exchange (FX) reserves to support international trade, must somehow supply the world with its currency in order to fulfill world demand for these FX reserves.  This supply function is nominally accomplished by international trade, with the country holding reserve currency status being required to run an inevitable trade deficit.\nAfter going off the gold standard in 1971 and setting up the petrodollar system later in the 1970s, the United States accepted the burden of such an ongoing trade deficit in 1985 with its permanent transformation from a creditor to a debtor nation.  The U.S. goods trade deficit is currently on the order of one trillion dollars per year.  Such a continuing drain to the United States in its balance of trade leads to ongoing tension between its national trade policies and its global monetary policy to maintain the U.S. dollar as the current global reserve currency.  Alternatives to international trade that address this tension include direct transfer of dollars via foreign aid and swap lines.\nThe Triffin dilemma is usually cited to articulate the problems with the role of the U.S. dollar as the reserve currency under the worldwide Bretton Woods system established in 1944. John Maynard Keynes had anticipated this difficulty and had advocated the use of a global reserve currency called 'Bancor'. Historically, the IMF's SDRs have been the closest thing to the proposed Bancor but they have not been adopted widely enough to replace the dollar as the global reserve currency.\nDuring the 2008 financial crisis, the governor of the People's Bank of China named the reserve currency status of the US dollar as a contributing factor to global savings and investment imbalances that led to the crisis. As such, the Triffin Dilemma is related to the global saving glut hypothesis because the dollar's reserve currency role exacerbates the U.S. current account deficit due to heightened demand for dollars.",
+      "licencia": "CC BY-SA 4.0"
+     },
+     {
+      "n": 2,
+      "similitud": 0.658,
+      "por_palabras": false,
+      "valida": true,
+      "citada": true,
+      "titulo": "Triffin dilemma",
+      "lugar": "Implication in 2008 financial crisis",
+      "procedencia": "Wikipedia en inglés, revisión 1391454703, extraído el 2026-12-15",
+      "url": "https://en.wikipedia.org/wiki/Triffin_dilemma",
+      "antes": "",
+      "fragmento": "During the 2008 financial crisis, the governor of the People's Bank of China explicitly named the Triffin Dilemma as the root cause of the economic disorder, in a speech titled",
+      "despues": " Reform the International Monetary System. Zhou Xiaochuan's speech on 29 March 2009 proposed strengthening existing global currency controls, through the IMF.\nThis would involve a gradual move away from the U.S. dollar as a reserve currency and towards the use of IMF special drawing rights (SDRs) as a global reserve currency.\nZhou argued that part of the reason for the original Bretton Woods system breaking down was the refusal to adopt Keynes' bancor which would have been a special international reserve currency to be used instead of the dollar.\nAmerican economist Brad DeLong claims that on almost every point where Keynes was overruled by the Americans during the Bretton Woods negotiations, he was later proved correct by events.\nZhou's proposal attracted much international attention; in a November 2009 article published in Foreign Affairs magazine, economist C. Fred Bergsten argued that Zhou's suggestion or a similar change to the International Monetary System would be in the best interests of both the United States and the rest of the world. While Zhou's proposal has not yet been adopted, leaders meeting in April at the 2009 G20 London summit agreed to allow 250 billion SDRs to be created by the IMF, to be distributed to all IMF members according to each country's voting rights.\nOn April 13, 2010, the Strategy, Policy and Review Department of the IMF published a comprehensive report examining these aforementioned problems as well as other world reserve currency considerations, recommending that the world adopt a global reserve currency (bancor) and that a global central bank be established to administer such a currency. In this report, the current issues with having a national global reserve currency are addressed. The merits, difficulties and effectiveness of establishing a multi-currency reserve system are weighed against that of the SDRs, or \"basket currency\" strategy, and those of establishing this new \"global reserve currency\". A new multilateral framework and \"multi-polar system\" for managing capital flows and national debts is also called for, but the IMF cautions that it prefers a gradual shift to this new framework, rather than a sudden change.",
+      "licencia": "CC BY-SA 4.0"
+     },
+     {
+      "n": 3,
+      "similitud": 0.649,
+      "por_palabras": false,
+      "valida": true,
+      "citada": true,
+      "titulo": "Triffin dilemma",
+      "lugar": "History",
+      "procedencia": "Wikipedia en inglés, revisión 1391454703, extraído el 2026-12-15",
+      "url": "https://en.wikipedia.org/wiki/Triffin_dilemma",
+      "antes": "The balance-of-payments dilemma\nIn order to maintain the Bretton Woods system, the US had to run a balance of payments current account deficit to provide liquidity for the conversion of gold into U.S. dollars. With more US dollars in the system than were backed with gold under the Bretton Woods agreement, the US dollar was overvalued relative to gold. The gold reserves of the United States were decreasing as foreign governments converted US dollars to gold and took it offshore. Foreign speculators did not directly contribute to the gold flow out of the US, as under the Bretton Woods Agreement, only governments could exchange US currency for physical gold. Additionally, while the Bretton Woods Agreement was in place, direct speculation by US citizens did not contribute to the price imbalance and arbitrage opportunity due to wide disparity of gold prices between the US and other markets, since US citizens were banned from owning any gold other than jewelry following Executive Order 6102, enacted in 1933 by President Franklin D. Roosevelt to allow the US Government to confiscate all gold coinage, gold certificates, and gold bullion held by any citizen.\nAfter confiscating the gold of its citizens in 1933, the US government fixed the price of gold at US$35/oz. As with all price controls, this caused supply and demand imbalances and an arbitrage opportunity which rapidly depleted the United States gold reserves. This led to less gold in the country and caused the US Dollar to become even more overvalued relative to the US gold reserves, leading to a self-propagating cycle. Furthermore, the US had to run a balance of payments current account surplus to maintain confidence in the US dollar.\nAs ",
+      "fragmento": "a result, the United States was faced with a dilemma because it is not possible to run a balance of payments current account deficit and surplus at the same time.",
+      "despues": "",
+      "licencia": "CC BY-SA 4.0"
+     },
+     {
+      "n": 4,
+      "similitud": 0.632,
+      "por_palabras": false,
+      "valida": true,
+      "citada": true,
+      "titulo": "Bretton Woods system",
+      "lugar": "Application and readjustment",
+      "procedencia": "Wikipedia en inglés, revisión 1379208281, extraído el 2026-12-15",
+      "url": "https://en.wikipedia.org/wiki/Bretton_Woods_system",
+      "antes": "The design of the Bretton Woods System was such that countries could only enforce convertibility to gold for the anchor currency—the United States dollar. Conversion of dollars to gold was allowed but was not required. Governments could forgo converting dollars to gold, and instead hold dollars. Rather than full convertibility, the system provided a fixed price for sales between central banks. However, there was still an open gold market. For the Bretton Woods system to remain workable, it would either have to alter the peg of the dollar to gold, or it would have to maintain the free market price for gold near the $35 per ounce official price. The greater the gap between free market gold prices and central bank gold prices, the greater the temptation to deal with internal economic issues by buying gold at the Bretton Woods price and selling it on the open market.\nIn 1960 Robert Triffin, a Belgian-American economist, noticed that holding dollars was more valuable than gold because constant U.S. balance ",
+      "fragmento": "of payments deficits helped to keep the system liquid and fuel economic growth. What would later come to be known as Triffin's Dilemma was predicted when Triffin noted that if",
+      "despues": " the U.S. failed to keep running deficits the system would lose its liquidity, not be able to keep up with the world's economic growth, and, thus, bring the system to a halt. But incurring such payment deficits also meant that, over time, the deficits would erode confidence in the dollar as the reserve currency created instability.\nThe first effort was the creation of the London Gold Pool on 1 November 1961 between eight governments. The theory behind the pool was that spikes in the free market price of gold, set by the morning gold fix in London, could be controlled by having a pool of gold to sell on the open market, that would then be recovered when the price of gold dropped. Gold's price spiked in response to events such as the Cuban Missile Crisis, and other less significant events, to as high as $40/ounce. The Kennedy administration drafted a radical change of the tax system to spur more production capacity and thus encourage exports. This culminated with the 1964 tax cut program, designed to maintain the $35 peg.",
+      "licencia": "CC BY-SA 4.0"
+     },
+     {
+      "n": 5,
+      "similitud": 0.274,
+      "por_palabras": true,
+      "valida": true,
+      "citada": false,
+      "titulo": "Estanflación",
+      "lugar": "El dilema de la estanflación",
+      "procedencia": "Wikipedia en español, revisión 175405347, extraído el 2026-12-15",
+      "url": "https://es.wikipedia.org/wiki/Estanflaci%C3%B3n",
+      "antes": "",
+      "fragmento": "La estanflación se convierte en un dilema para la política monetaria que debe elegir entre las medidas normalmente usadas para incrementar el crecimiento económico y aumentar por tanto una inflación",
+      "despues": " desbocada o políticas para luchar contra la inflación que reducen la actividad en una economía en situación de paro. Normalmente los bancos centrales deben elegir entre reactivar la economía o drenarla mediante el ajuste del tipo de interés del dinero, siendo este su principal cometido. Reducir el tipo de interés provoca un crecimiento económico pero esto dispara la inflación, aumentar el tipo de interés permite luchar con la inflación pero reduce el crecimiento económico. En la estanflación se dice que ambos problemas coexisten.\nParte de la dificultad a la que los bancos centrales se enfrentan en la estanflación es que la misma ocurre selectivamente en distintas clases de activos. Por ejemplo, a finales de 2007, los valores de las casas en Estados Unidos empezaron a caer (deflación) mientras los precios del consumo comenzaron a crecer (inflación). Los esfuerzos de la Reserva Federal (dígase el Banco Central de EE. UU.) para evitar la caída de los precios de las viviendas fueron dirigidos a reducir el tipo de interés para hacer las hipotecas más asequibles. Esto provocó que los consumidores tuvieran más dinero disponible al reducirse los precios de los créditos.",
+      "licencia": "CC BY-SA 4.0"
+     },
+     {
+      "n": 6,
+      "similitud": 0.402,
+      "por_palabras": false,
+      "valida": false,
+      "citada": false,
+      "titulo": "Deslocalización",
+      "lugar": "¿Cómo luchar contra las deslocalizaciones?",
+      "procedencia": "Wikipedia en español, revisión 175709312, extraído el 2026-12-15",
+      "url": "https://es.wikipedia.org/wiki/Deslocalizaci%C3%B3n",
+      "licencia": "CC BY-SA 4.0"
+     }
+    ],
+    "minimo": 0.55,
+    "tablas": [],
+    "enviado": {
+     "tokens_prompt": 4269,
+     "tokens_salida": 731
+    }
+   }
+  ],
+  "¿Qué fue la década perdida de Japón y cómo evolucionó el crecimiento de su PIB entre 1990 y 1998?": [
+   {
+    "etapa": "lectura",
+    "tipo": "mixta"
+   },
+   {
+    "etapa": "buscando"
+   },
+   {
+    "etapa": "evidencias",
+    "validas": 5,
+    "por_palabras": 1,
+    "mejor": 0.856,
+    "minimo": 0.55
+   },
+   {
+    "etapa": "redactando",
+    "modelo": "api-claude-mayor",
+    "evidencias": 6
+   },
+   {
+    "etapa": "comprobada",
+    "responde": true,
+    "quitadas": 0
+   },
+   {
+    "etapa": "cifras",
+    "con_dato": true
+   },
+   {
+    "etapa": "respuesta",
+    "respuesta": "La «década perdida» es el nombre del estancamiento económico que vivió Japón desde finales de 1991, consecuencia del estallido de la burbuja financiera e inmobiliaria que se había formado desde mediados de la década de 1980 [2]. Al principio el término abarcaba el periodo de 1991 a 2001, pero algunos analistas lo han ampliado a los «20 años perdidos» y los «30 años perdidos» [2]. Ese estallido puso fin al milagro económico japonés, varias décadas de crecimiento extraordinario que habían convertido a Japón en la segunda mayor economía del mundo a principios de la década de 1990 [2]. Según algunos analistas, el propio modelo económico japonés causó la crisis [3]. Se señala en particular la escasa transparencia financiera de los «keiretsus», grupos empresariales con un banco en la cúspide y participaciones cruzadas, rasgo que «al parecer» fue determinante [3].\n\nEn los años noventa la recuperación fue frágil. En abril de 1997 el gobierno subió el impuesto sobre el consumo del 3% al 5% [4]. El 2 de julio de 1997 cayó la paridad del baht tailandés y estalló una crisis financiera en el Este y Sudeste asiático [4]. A raíz de ello, el consumo flaqueó y los ingresos públicos cayeron en 4.5 billones de yenes [4]. El PIB nominal se contrajo durante la mayor parte de los cinco años siguientes a la subida del impuesto [4]. Los salarios medios anuales, que habían crecido entre 1992 y 1997, empezaron a bajar después de esa subida [4].\n\nLas consecuencias fueron duraderas. Desde su pico de 1997, los salarios reales se habían reducido alrededor del 13% para 2013 [5]. En 2009, los trabajadores temporales, peor pagados y con menos seguridad laboral, ya eran un tercio de la fuerza laboral [5]. En 1989, 32 de las 50 mayores empresas del mundo por capitalización eran japonesas, y en 2018 solo quedaba una, Toyota [5]. En 2013, el PIB nominal estaba al mismo nivel que en 1991 [4].\n\nCifras (leídas de las series y calculadas por el programa, no por el modelo):\nCrecimiento del PIB real (% anual) [7]. Por año, valores con dos decimales:\n  Año   Japón\n  1990   4,89\n  1991   3,42\n  1992   0,85\n  1993  -0,52\n  1994   0,99\n  1995   2,34\n  1996   3,08\n  1997   1,36\n  1998  -1,77\n- Crecimiento del PIB real (% anual), Japón. Máximo del periodo: 4,89 en 1990; mínimo: -1,77 en 1998 [7]\n- Crecimiento del PIB real (% anual), Japón. Variación acumulada entre 1990 y 1998: 10,06 % [7]. Cálculo: 100 · (∏ (1 + g_t / 100) − 1), con las tasas de 1991 a 1998\n\nNotas y limitaciones:\n[7] Desde 1961; Rusia desde 1990.\n\nReferencias:\n[2] Década perdida (Japón) — Introducción — https://es.wikipedia.org/wiki/D%C3%A9cada_perdida_(Jap%C3%B3n) (Wikipedia en español, revisión 176136734, extraído el 2026-12-15)\n[3] Burbuja financiera e inmobiliaria en Japón — Factores que intervinieron en el nacimiento de la burbuja — https://es.wikipedia.org/wiki/Burbuja_financiera_e_inmobiliaria_en_Jap%C3%B3n (Wikipedia en español, revisión 174896248, extraído el 2026-12-15)\n[4] Abenomics — Background — https://en.wikipedia.org/wiki/Abenomics (Wikipedia en inglés, revisión 1387446024, extraído el 2026-12-15)\n[5] Década perdida (Japón) — Efectos — https://es.wikipedia.org/wiki/D%C3%A9cada_perdida_(Jap%C3%B3n) (Wikipedia en español, revisión 176136734, extraído el 2026-12-15)\n[7] World Bank, World Development Indicators — serie NY.GDP.MKTP.KD.ZG: Crecimiento del PIB real — https://data.worldbank.org/indicator/NY.GDP.MKTP.KD.ZG (extraído el 2026-12-16)",
+    "abstencion": false,
+    "tipo": "mixta",
+    "modelo": "api-claude-mayor",
+    "segundos": 4.0,
+    "motivo": "",
+    "evidencias": [
+     {
+      "n": 1,
+      "similitud": 0.856,
+      "por_palabras": false,
+      "valida": true,
+      "citada": false,
+      "titulo": "Década perdida (Japón)",
+      "lugar": "Antecedentes",
+      "procedencia": "Wikipedia en español, revisión 176136734, extraído el 2026-12-15",
+      "url": "https://es.wikipedia.org/wiki/D%C3%A9cada_perdida_(Jap%C3%B3n)",
+      "antes": "El Estado se implicó decisivamente en la economía, condicionando la toma de decisiones empresariales, manteniendo devaluado el yen para favorecer el crecimiento de las exportaciones y ejerciendo una férrea regulación del sector financiero, que sumado a la gran tasa de ahorro del país –en torno a un 40% del PIB en la década de 1970, el doble que la media occidental– aseguró grandes flujos de crédito a empresas estratégicas y bajos tipos de interés. El país incluso logró sortear la crisis del petróleo de 1973 con notable éxito, pues el gobierno impulsó un cambió de modelo con la fusión de empresas de sectores en declive, fomentó una mayor apertura exterior y acentuó la acumulación de capital humano e inversiones en tecnología. Japón mantuvo altas tasas de crecimiento en los años posteriores, en contraste con los pobres resultados de las demás economías desarrolladas, gracias a un cambio de modelo centrado en la eficiencia, la alta productividad laboral y unas economías de escala en el sector tecnológico que definieron la visión que Occidente tuvo de Japón en las décadas posteriores.\nJapón logró durante sus cuatro décadas de milagro económico las mayores tasas de crecimiento ",
+      "fragmento": "registradas por cualquier país del mundo en ese periodo. El PIB per cápita real de Japón creció a una tasa del 8,1% anual en el periodo 1950-1973, más del doble",
+      "despues": " del crecimiento registrado por Europa occidental en ese periodo –que fue de un 4%, a su vez el mayor crecimiento experimentado por un continente en la historia del mundo– y casi el triple del registrado por Asia y el mundo –un 2,9% en ambos casos–. El país logró de esta manera, junto a Europa, reducir el abismo económico y tecnológico que lo separaba de EE.UU y ser la primera nación no occidental en convertirse en un país desarrollado. En su última década de prosperidad previa al colapso, el crecimiento anual medio fue del 3,8% para el periodo 1982-1992. La renta per cápita real de Japón creció a un ritmo del 2% anual en el periodo 1973-2008, superior a los registros occidentales y a la media mundial (1,8%), a pesar de que por lo menos una década de este periodo estuvo marcado por la recesión y el estancamiento.",
+      "licencia": "CC BY-SA 4.0"
+     },
+     {
+      "n": 2,
+      "similitud": 0.835,
+      "por_palabras": false,
+      "valida": true,
+      "citada": true,
+      "titulo": "Década perdida (Japón)",
+      "lugar": "Introducción",
+      "procedencia": "Wikipedia en español, revisión 176136734, extraído el 2026-12-15",
+      "url": "https://es.wikipedia.org/wiki/D%C3%A9cada_perdida_(Jap%C3%B3n)",
+      "antes": "La «década perdida» (en japonés: 失われた十年, Ushinawareta Jūnen) es el término empleado para referirse al estancamiento económico que vivió Japón desde finales de 1991 como consecuencia del estallido de la burbuja financiera e inmobiliaria gestada desde mediados de la década de 1980. En un principio la «década perdida» se refería al periodo comprendido entre 1991 y 2001, sin embargo, algunos analistas han tratado de incluir la década de 2001 a 2011 e incluso la década de 2011 a 2021 bajo los títulos de «20 años perdidos» y «30 años perdidos» (失われた30年).\nCon el estallido de la burbuja de activos en 1991, se dio por concluido el conocido como milagro económico japonés, un periodo de extraordinario crecimiento económico a lo largo ",
+      "fragmento": "de varias décadas que acabó por situar a Japón como la segunda mayor economía del mundo a principios de la década de 1990 y que según algunas proyecciones de la",
+      "despues": " época, incluso podría llegar a desbancar a Estados Unidos como primera economía nacional. Entre 1991 y 2003, la economía japonesa creció a un ritmo medio del 1,14 % anual y el crecimiento real promedio entre 2000 y 2010 fue de alrededor del 1 %, muy por debajo, en ambos casos, de lo vivido en el resto de naciones industrializadas. La Gran Recesión de 2008, el maremoto de Tōhoku de 2011 y la pandemia mundial de COVID-19 tuvieron un profundo impacto negativo en la economía japonesa, que agudizaron los problemas que padecía desde 1991.",
+      "licencia": "CC BY-SA 4.0"
+     },
+     {
+      "n": 3,
+      "similitud": 0.8,
+      "por_palabras": false,
+      "valida": true,
+      "citada": true,
+      "titulo": "Burbuja financiera e inmobiliaria en Japón",
+      "lugar": "Factores que intervinieron en el nacimiento de la burbuja",
+      "procedencia": "Wikipedia en español, revisión 174896248, extraído el 2026-12-15",
+      "url": "https://es.wikipedia.org/wiki/Burbuja_financiera_e_inmobiliaria_en_Jap%C3%B3n",
+      "antes": "En diversos estudios se ha tratado de aclarar las razones que llevaron a una sólida economía como la japonesa a una crisis de tales dimensiones.\nCuando la burbuja estalló, muchos pensaban que Japón había adelantado a los Estados Unidos, y se había convertido en la primera superpotencia económica. ",
+      "fragmento": "Tras la Segunda Guerra Mundial Japón experimentó un crecimiento extraordinario. En el periodo 1955-1972 la economía nipona creció una media del 10% anual. De 1975 a 1990 el crecimiento fue",
+      "despues": " más moderado, pero aun así alto: un 4%. A partir de 1990, el crecimiento se estancó en un 1%.\nEl modelo económico japonés explicaba, a ojos de los extranjeros, la prosperidad del país asiático. Paradójicamente, este modelo fue, según algunos analistas, el causante de la crisis. La economía japonesa estaba fuertemente influida por los valores culturales del confucianismo, el taoísmo y el budismo. El paternalismo capitalista, la edad como paradigma de la autoridad, la tradición de consenso en la toma de decisiones que afectan a la economía del país, el proteccionismo económico vinculado a un fuerte nacionalismo, la hiperregulación del mercado laboral y la identificación del trabajador con la empresa (que en las grandes corporaciones garantizaba el empleo de por vida) habían garantizado un funcionamiento eficiente del sistema productivo.\nPor otro lado, la estructura empresarial japonesa no se parecía a la occidental. En Japón regía lo que se llamaba «el gobierno de las empresas» y el «sistema de un banco principal» (main bank system). Este último concepto hace referencia al entramado de los «keiretsus» (grupos empresariales) que de ordinario presentaban una estructura en cuya cúspide se encontraba una entidad financiera bajo la cual se extendían una serie de empresas con participaciones cruzadas. Los «keiretsus» tenían como principal defecto su escasa transparencia financiera (lo que, al parecer, sería determinante para la crisis posterior). En cuanto a «el gobierno de las empresas», se trataba de una fuerte interrelación entre las esferas política, académica y empresarial, según la cual el funcionamiento de la sociedad japonesa, en todos sus ámbitos, era garantizado por la élite empresarial con la aquiescencia del gobierno.",
+      "licencia": "CC BY-SA 4.0"
+     },
+     {
+      "n": 4,
+      "similitud": 0.76,
+      "por_palabras": false,
+      "valida": true,
+      "citada": true,
+      "titulo": "Abenomics",
+      "lugar": "Background",
+      "procedencia": "Wikipedia en inglés, revisión 1387446024, extraído el 2026-12-15",
+      "url": "https://en.wikipedia.org/wiki/Abenomics",
+      "antes": "Japanese economic conditions prior to Abenomics\nIn 1996, GDP increased by 3%, recovering from a major asset-price bubble burst in the early 1990s. The Japanese government raised the consumption tax from 3% to 5% in April 1997, pledging further increases in 1998.\nA financial crisis in East and South East Asia followed the collapse of the Thai Baht peg on July 2, 1997, with widespread consequences in the region. Government revenues decreased ",
+      "fragmento": "by 4.5 trillion yen as consumption faltered. Nominal GDP contracted for most of the five years following the tax hike. Japan's average annual wages grew between 1992 and 1997 but",
+      "despues": " declined after the 1997 tax hike. Since 1997, wages have decreased faster than nominal GDP.\nIn 2012, the Diet of Japan under previous Prime Minister Yoshihiko Noda increased the consumption tax to 8% in 2014 and 10% in 2015 to balance the national budget; this tax hike was expected to further discourage consumption.\nWorld economic conditions prior to Abenomics\nDuring the Great Recession, Japan suffered a 0.7% decline in real GDP in 2008, and a severe 5.2% decline in 2009. In contrast, world real GDP growth was 3.1% in 2008, with a 0.7% decline in 2009. Exports from Japan shrank from 746.5 billion in USD to 545.3 billion from 2008 to 2009, a 27% reduction. By 2013, nominal GDP in Japan was at the same level as 1991, while the Nikkei 225 stock market index was at a third of its peak.\nIdeological basis of Abenomics\nAbe's economic policy is also related to the rise of China as an economic and political power. Abe's supporters drew explicit parallels between Abenomics and the Meiji era program of fukoku kyōhei (enrich the country, strengthen the military). Strengthening the Japanese economy intended to counterweight to China in the Asia-Pacific region, and reduce Japan's reliance on the United States for defense.\nNote: NGDP is valued at 2006 market prices",
+      "licencia": "CC BY-SA 4.0"
+     },
+     {
+      "n": 5,
+      "similitud": 0.751,
+      "por_palabras": false,
+      "valida": true,
+      "citada": true,
+      "titulo": "Década perdida (Japón)",
+      "lugar": "Efectos",
+      "procedencia": "Wikipedia en español, revisión 176136734, extraído el 2026-12-15",
+      "url": "https://es.wikipedia.org/wiki/D%C3%A9cada_perdida_(Jap%C3%B3n)",
+      "antes": "A pesar de una cierta recuperación en la década de 2000, el consumo conspicuo alcanzado en la década de 1980 no volvió a los ",
+      "fragmento": "niveles previos a la crisis. Los tiempos difíciles de la década de 1990 provocaron que la sociedad rechazase la ostentación y otras demostraciones de riqueza, mientras que las empresas que",
+      "despues": " habían dominado sus respectivas industrias en las tres décadas anteriores, como Toyota, Sony, Panasonic, Sharp y Toshiba tuvieron que hacer frente a una fuerte competencia de empresas extranjeras, en particular las procedentes de China y Corea del Sur.  En 1989, 32 de las 50 empresas más grandes del mundo por capitalización eran japonesas, en 2018 solo quedaba una (Toyota). Muchas empresas reemplazaron a su fuerza laboral por trabajadores temporales, con menos salarios y seguridad laboral. En 2009, estos empleados «no tradicionales» suponían ya un tercio de la fuerza laboral. Los salarios se estancaron o incluso retrocedieron: desde su pico en 1997, los salarios reales se habían reducido alrededor del 13% para 2013. Las encuestas del Ministerio de Sanidad, Trabajo y Bienestar situaron el nivel de ingresos de las familias de 2010 en los mismos niveles que en 1987. Según Teikoku Databank, la agencia de calificación crediticia más grande de Japón, las ventas totales de todas las empresas en Japón disminuyeron un 3,9% entre 2000 y 2010.",
+      "licencia": "CC BY-SA 4.0"
+     },
+     {
+      "n": 6,
+      "similitud": 0.589,
+      "por_palabras": true,
+      "valida": true,
+      "citada": false,
+      "titulo": "Economía de la Unión Soviética",
+      "lugar": "Economía postsoviética, década de 1990",
+      "procedencia": "Wikipedia en español, revisión 175912398, extraído el 2026-12-17",
+      "url": "https://es.wikipedia.org/wiki/Econom%C3%ADa_de_la_Uni%C3%B3n_Sovi%C3%A9tica",
+      "antes": "Entre 1995 y 1997 la crisis y la caída económica se estabilizaron, pero solo fue un espejismo. En 1998 se produjo una crisis financiera, ampliada por la crisis financiera asiática, que hizo a la economía tocar fondo. Esta crisis estuvo marcada por la fuerte devaluación del rublo que derrumbó el comercio externo, una inflación por encima del 80% y unos bonos de deuda que llegaron a dar rentabilidades por encima del 40%. ",
+      "fragmento": "Así, en 1998 el PIB ruso se había reducido a la mitad del de 1990 y los salarios en un 70% a la vez que los precios se habían multiplicado.",
+      "despues": " La tensión económica a punto estuvo de hacer volver a la presidencia a un comunista, cuando en las elecciones de 1996 el candidato del Partido Comunista Guennadi Ziugánov quedó en la primera vuelta a un estrecho 3% del ganador, Boris Yeltsin. La situación de Rusia en 1998 fue descrita por el nobel de literatura Aleksandr Solzhenitsyn, quien había sido uno de los mayores críticos del sistema soviético, de la siguiente manera:\nDesde 1998 la economía empezó a recuperarse y a crecer con fuerza, en parte gracias al alza de los precios de las materias primas, pero no sería hasta 2006 —16 años después— cuando el PIB y los salarios volverían a los niveles previos a la caída soviética.\nLas rápidas transformaciones económicas provocaron el surgimiento de una nueva casta dirigente protagonizada por nuevos oligarcas enriquecidos por las privatizaciones y numerosos altos burócratas del antiguo sistema soviético que mediante sus influencias y la corrupción amasaron grandes fortunas.",
+      "licencia": "CC BY-SA 4.0"
+     }
+    ],
+    "minimo": 0.55,
+    "tablas": [
+     {
+      "titulo": "Crecimiento del PIB real (% anual) [7]. Por año, valores con dos decimales:",
+      "columnas": [
+       "Año",
+       "Japón"
+      ],
+      "filas": [
+       [
+        "1990",
+        "4,89"
+       ],
+       [
+        "1991",
+        "3,42"
+       ],
+       [
+        "1992",
+        "0,85"
+       ],
+       [
+        "1993",
+        "-0,52"
+       ],
+       [
+        "1994",
+        "0,99"
+       ],
+       [
+        "1995",
+        "2,34"
+       ],
+       [
+        "1996",
+        "3,08"
+       ],
+       [
+        "1997",
+        "1,36"
+       ],
+       [
+        "1998",
+        "-1,77"
+       ]
+      ]
+     }
+    ],
+    "enviado": {
+     "tokens_prompt": 5331,
+     "tokens_salida": 1056
+    }
+   }
+  ],
+  "Explica en qué consistió el Plan Marshall y cómo ayudó a la reconstrucción de Europa tras la Segunda Guerra Mundial.": [
+   {
+    "etapa": "lectura",
+    "tipo": "cualitativa"
+   },
+   {
+    "etapa": "buscando"
+   },
+   {
+    "etapa": "evidencias",
+    "validas": 5,
+    "por_palabras": 1,
+    "mejor": 0.782,
+    "minimo": 0.55
+   },
+   {
+    "etapa": "redactando",
+    "modelo": "api-claude-mayor",
+    "evidencias": 6
+   },
+   {
+    "etapa": "comprobada",
+    "responde": true,
+    "quitadas": 0
+   },
+   {
+    "etapa": "respuesta",
+    "respuesta": "El Plan Marshall, cuyo nombre oficial era European Recovery Program (ERP), fue una iniciativa de Estados Unidos para ayudar a Europa Occidental, devastada por la Segunda Guerra Mundial [6]. Tomó su nombre del secretario de Estado George Marshall, que en un discurso en la Universidad de Harvard el 5 de junio de 1947 pidió un programa amplio para reconstruir Europa [2][6]. Ante el temor a la expansión comunista y el rápido deterioro de las economías europeas en el invierno de 1946–1947, el Congreso aprobó la Economic Cooperation Act en marzo de 1948, con una financiación que acabaría superando los 12 mil millones de dólares [2]. Otra fuente cifra la ayuda en unos 13.000 millones de dólares de la época, durante cuatro años a partir del 3 de abril de 1948 [6].\n\nSus objetivos eran reconstruir las zonas destruidas, eliminar barreras al comercio, modernizar la industria europea y devolver la prosperidad al continente, todo ello para frenar el comunismo [6]. La ayuda se repartió más o menos según la población, con más dinero para las grandes potencias industriales, cuya reactivación se consideraba esencial [5][6]. El mayor receptor fue el Reino Unido, con el 26 % del total, seguido de Francia con el 18 % y Alemania Occidental con el 13 %, y en total se beneficiaron 18 países europeos [6]. La Unión Soviética se negó a participar por temor a perder su independencia económica, y con ello bloqueó la participación de países del Este como Alemania Oriental o Polonia [6].\n\nEn cuanto a sus efectos, el Departamento de Estado afirma que el plan impulsó una nueva industrialización europea y atrajo mucha inversión, además de estimular la economía estadounidense al abrir mercados para sus productos [2]. El plan exigió reducir las barreras entre Estados y regular menos los negocios, y fomentó la productividad y nuevos modelos empresariales [6]. Aun así, los historiadores económicos debaten su impacto exacto [2]. Algunos sostienen que sus beneficios vinieron sobre todo de las políticas de libre comercio, como las que promovió la OECE [3], y otros subrayan el papel de la ayuda de Naciones Unidas a millones de refugiados entre 1944 y 1947 [3]. Por último, se le criticó que favoreciera la entrada de empresas estadounidenses y el riesgo de que Europa dependiera de EE. UU. [6]\n\nReferencias:\n[2] Marshall Plan, 1948 — sin título de sección — https://history.state.gov/milestones/1945-1952/marshall-plan (Office of the Historian, U.S. Department of State, extraído el 2026-12-15)\n[3] Plan Marshall — Principio — https://es.wikipedia.org/wiki/Plan_Marshall (Wikipedia en español, revisión 176242158, extraído el 2026-12-14)\n[5] Plan Marshall — Reparto — https://es.wikipedia.org/wiki/Plan_Marshall (Wikipedia en español, revisión 176242158, extraído el 2026-12-14)\n[6] Plan Marshall — Introducción — https://es.wikipedia.org/wiki/Plan_Marshall (Wikipedia en español, revisión 176242158, extraído el 2026-12-14)",
+    "abstencion": false,
+    "tipo": "cualitativa",
+    "modelo": "api-claude-mayor",
+    "segundos": 3.2,
+    "motivo": "",
+    "evidencias": [
+     {
+      "n": 1,
+      "similitud": 0.782,
+      "por_palabras": false,
+      "valida": true,
+      "citada": false,
+      "titulo": "Aftermath of World War II",
+      "lugar": "Immediate effects of World War II",
+      "procedencia": "Wikipedia en inglés, revisión 1391081842, extraído el 2026-12-15",
+      "url": "https://en.wikipedia.org/wiki/Aftermath_of_World_War_II",
+      "antes": "Germany paid reparations to the United Kingdom, France, and the Soviet Union, mainly in the form of dismantled factories, forced labour, and coal. The German standard of living was to be reduced to its 1932 level. Beginning immediately after the German surrender and continuing for the next two years, the U.S. and Britain pursued an \"intellectual reparations\" programme to harvest all technological and scientific know-how as well as all patents in Germany. The value of these amounted to around $10 billion (US$130 billion in 2025 dollars). In accordance with the Paris Peace Treaties, 1947, reparations were also assessed from the countries of Italy, Romania, Hungary, Bulgaria, and Finland.\nUS policy in post-war Germany from April 1945 until July 1947 had been that no help should be given to the Germans in rebuilding their nation, save for the minimum required to mitigate starvation. The Allies' immediate post-war \"industrial disarmament\" plan for Germany had been to destroy Germany's capability to wage war by complete or partial de-industrialization. The first industrial plan for Germany signed in 1946, required the destruction of 1,500 manufacturing plants to lower German heavy industry output to roughly 50% of its 1938 level. The dismantling of the West German industry ended in 1951. By 1950, equipment had been removed from 706 manufacturing plants, and steel production capacity had been reduced by 6.7 million tons.\nAfter lobbying by the U.S. Joint Chiefs of Staff and Generals Lucius D. Clay and ",
+      "fragmento": "George C. Marshall, the Truman administration accepted that economic recovery in Europe could not go forward without the reconstruction of the German industrial base on which it had previously been",
+      "despues": " dependent. In July 1947, President Truman rescinded on \"national security grounds\" the directive that had ordered the U.S. occupation forces to \"take no steps looking toward the economic rehabilitation of Germany.\" A new directive recognized that \"[a]n orderly, prosperous Europe requires the economic contributions of a stable and productive Germany.\" From mid-1946 onwards Germany received U.S. government aid through the GARIOA programme. From 1948 onward West Germany also became a minor beneficiary of the Marshall Plan. Volunteer organizations had initially been forbidden to send food, but in early 1946 the Council of Relief Agencies Licensed to Operate in Germany was founded. The prohibition against sending CARE Packages to individuals in Germany was rescinded on 5 June 1946.",
+      "licencia": "CC BY-SA 4.0"
+     },
+     {
+      "n": 2,
+      "similitud": 0.78,
+      "por_palabras": false,
+      "valida": true,
+      "citada": true,
+      "titulo": "Marshall Plan, 1948",
+      "lugar": "sin título de sección",
+      "procedencia": "Office of the Historian, U.S. Department of State, extraído el 2026-12-15",
+      "url": "https://history.state.gov/milestones/1945-1952/marshall-plan",
+      "antes": "In the immediate post-World War II period, Europe remained ravaged by war and thus susceptible to exploitation by an internal and external Communist threat. ",
+      "fragmento": "In a June 5, 1947, speech to the graduating class at Harvard University, Secretary of State George C. Marshall issued a call for a comprehensive program to rebuild Europe. Fanned",
+      "despues": " by the fear of Communist expansion and the rapid deterioration of European economies in the winter of 1946–1947, Congress passed the Economic Cooperation Act in March 1948 and approved funding that would eventually rise to over $12 billion for the rebuilding of Western Europe.\nThe Marshall Plan generated a resurgence of European industrialization and brought extensive investment into the region. It was also a stimulant to the U.S. economy by establishing markets for American goods. Although the participation of the Soviet Union and East European nations was an initial possibility, Soviet concern over potential U.S. economic domination of its Eastern European satellites and Stalin’s unwillingness to open up his secret society to westerners doomed the idea. Furthermore, it is unlikely that the U.S. Congress would have been willing to fund the plan as generously as it did if aid also went to Soviet Bloc Communist nations.\nThus the Marshall Plan was applied solely to Western Europe, precluding any measure of Soviet Bloc cooperation. Increasingly, the economic revival of Western Europe, especially West Germany, was viewed suspiciously in Moscow. Economic historians have debated the precise impact of the Marshall Plan on Western Europe, but these differing opinions do not detract from the fact that the Marshall Plan has been recognized as a great humanitarian effort. Secretary of State Marshall became the only general ever to receive a Nobel Prize for peace. The Marshall Plan also institutionalized and legitimized the concept of U.S. foreign aid programs, which have become a integral part of U.S. foreign policy.",
+      "licencia": "Dominio público (obra del Gobierno de EE. UU.)"
+     },
+     {
+      "n": 3,
+      "similitud": 0.771,
+      "por_palabras": false,
+      "valida": true,
+      "citada": true,
+      "titulo": "Plan Marshall",
+      "lugar": "Principio",
+      "procedencia": "Wikipedia en español, revisión 176242158, extraído el 2026-12-14",
+      "url": "https://es.wikipedia.org/wiki/Plan_Marshall",
+      "antes": "En los últimos años, muchos historiadores han cuestionado tanto las motivaciones subyacentes como la eficacia del Plan. Algunos historiadores mantienen que los beneficios del Plan Marshall realmente procedieron de las nuevas políticas librecambistas o de laissez-faire, que permitieron estabilizar los mercados gracias al crecimiento económico. Así por ejemplo, la OECE, además de repartir las ayudas del Plan Marshall, promovió el libre comercio y la eliminación de barreras arancelarias.\nTambién hay que considerar la importancia del Plan de Ayuda y Rehabilitación de las Naciones Unidas, que ayudó a millones de refugiados entre 1944 y 1947, constituyendo otro ",
+      "fragmento": "factor determinante en la fundación de las bases de la recuperación europea en la posguerra. Las valoraciones sobre el resultado del Plan Marshall suelen ser positivas, aunque también existen críticas",
+      "despues": " negativas, especialmente desde el sector económico liberal.",
+      "licencia": "CC BY-SA 4.0"
+     },
+     {
+      "n": 4,
+      "similitud": 0.766,
+      "por_palabras": false,
+      "valida": true,
+      "citada": false,
+      "titulo": "Post–World War II economic expansion",
+      "lugar": "Causes",
+      "procedencia": "Wikipedia en inglés, revisión 1389987759, extraído el 2026-12-15",
+      "url": "https://en.wikipedia.org/wiki/Post%E2%80%93World_War_II_economic_expansion",
+      "antes": "Low oil prices\nIn the 1940s, the price of oil was about $17, rising to just over $20 during the Korean War (1951–1953). During the Vietnam War (1950s–1970s) the price of oil slowly declined to under $20. During the Arab oil embargo of 1973—the first oil shock—the price of oil rapidly rose to double in price.\nInternational cooperation\nAmong the causes can be mentioned the rapid normalization of political relations between former Axis powers and the western Allies.\nAfter the war, the major powers were determined not to repeat the mistakes of the Great Depression, some ",
+      "fragmento": "of which were ascribed to post–World War I policy errors. The Marshall Plan for the rebuilding of Europe is most credited for reconciliation, though the immediate post-war situations was more",
+      "despues": " complicated. In 1948 the Marshall Plan pumped over $12 billion to rebuild and modernize Western Europe. The European Coal and Steel Community formed the foundation of what was to become the European Union in later years.\nInstitutional arrangements\nInstitutional economists point to the international institutions established in the post-war period. Structurally, the victorious Allies established the United Nations and the Bretton Woods monetary system, international institutions designed to promote stability. This was achieved through a number of policies, including promoting free trade, instituting the Marshall Plan, and the use of Keynesian economics. Although this was before modern eastern countries growing their workforce I.e. before the outsourcing problem protectionists point to.\nUS Council of Economic Advisers\nIn the United States, the Employment Act of 1946 set the goals of achieving full employment, full production, and stable prices. It also created the Council of Economic Advisers to provide objective economic analysis and advice on the development and implementation of a wide range of domestic and international economic policy issues. In its first 7 years the CEA made five technical advances in policy making:\nThe replacement of a \"cyclical model\" of the economy by a \"growth model\",\nThe setting of quantitative targets for the economy,\nUse of the theories of fiscal drag and full-employment budget,\nRecognition of the need for greater flexibility in taxation, and\nReplacement of the notion of unemployment as a structural problem by a realization of low aggregate demand.",
+      "licencia": "CC BY-SA 4.0"
+     },
+     {
+      "n": 5,
+      "similitud": 0.763,
+      "por_palabras": false,
+      "valida": true,
+      "citada": true,
+      "titulo": "Plan Marshall",
+      "lugar": "Reparto",
+      "procedencia": "Wikipedia en español, revisión 176242158, extraído el 2026-12-14",
+      "url": "https://es.wikipedia.org/wiki/Plan_Marshall",
+      "antes": "El Plan Marshall se repartió entre los países participantes básicamente según la renta per cápita. Gran parte del dinero se destinó a los grandes ",
+      "fragmento": "grupos industriales, puesto que se pensaba que su regeneración era esencial para la reconstrucción europea. Además, el reparto según la renta per cápita era una manera indirecta de ayudar a",
+      "despues": " los Aliados, dejando menos para los países del Eje o los neutrales. La tabla siguiente muestra la cantidad de ayuda por país y año, extraída de The Marshall Plan Fifty Years Later. No hay un consenso claro en las cantidades exactas, puesto que muchas veces es difícil establecer qué parte de las ayudas estadounidenses formaban parte del Plan Marshall.",
+      "licencia": "CC BY-SA 4.0"
+     },
+     {
+      "n": 6,
+      "similitud": 0.752,
+      "por_palabras": true,
+      "valida": true,
+      "citada": true,
+      "titulo": "Plan Marshall",
+      "lugar": "Introducción",
+      "procedencia": "Wikipedia en español, revisión 176242158, extraído el 2026-12-14",
+      "url": "https://es.wikipedia.org/wiki/Plan_Marshall",
+      "antes": "",
+      "fragmento": "El Plan Marshall —oficialmente llamado European Recovery Program (ERP)— fue una iniciativa de Estados Unidos para ayudar a Europa Occidental, devastada por la Segunda Guerra Mundial. Tomó su nombre del",
+      "despues": " secretario de Estado que lo diseñó, George Marshall, y consistió en proporcionar ayudas políticas por valor de unos 13.000 millones de dólares de la época. El plan estuvo en funcionamiento durante cuatro años desde el 3 de abril de 1948. Los objetivos de Estados Unidos eran reconstruir aquellas zonas destruidas por la guerra, eliminar barreras al comercio, modernizar la industria europea y hacer próspero de nuevo al continente; todos estos objetivos estaban destinados a evitar la propagación del comunismo, que tenía una gran y creciente influencia en la Europa de posguerra. El Plan Marshall requirió de una disminución de las barreras interestatales, una menor regulación de los negocios y alentó un aumento de la productividad, la afiliación sindical y nuevos modelos de negocio «modernos».\nLas ayudas del plan se dividieron entre los países receptores sobre una base más o menos per cápita. Se dieron cantidades mayores a las grandes potencias industriales, ya que la opinión dominante era que su reactivación sería esencial para la prosperidad general de Europa. Aquellas naciones aliadas recibieron algo más de ayuda por cápita que los antiguos miembros del Eje o que se habían mantenido neutrales. El mayor receptor de dinero del Plan Marshall fue el Reino Unido, que recibió el 26 % del total, seguido de Francia con el 18 % y la nueva Alemania Occidental con el 13 %. En total 18 países europeos se beneficiaron del plan. A pesar de que se le había prometido durante la guerra y se le ofreció, la Unión Soviética se negó a participar en el programa por temor a la pérdida de independencia económica; con su negativa también bloqueó la posible participación de países de Europa del Este, como Alemania Oriental o Polonia. Al plan pronto se le criticó la poca importancia dada a la recuperación de ciertos sectores estratégicos europeos para favorecer la entrada de empresas estadounidenses y el temor a que los países europeos se convirtieran en estados clientelares y dependientes de EE. UU. Los Estados Unidos desarrollaron programas similares en Asia, pero bajo otras denominaciones.",
+      "licencia": "CC BY-SA 4.0"
+     }
+    ],
+    "minimo": 0.55,
+    "tablas": [],
+    "enviado": {
+     "tokens_prompt": 4761,
+     "tokens_salida": 900
+    }
+   }
+  ],
+  "¿Cuáles fueron las causas de la crisis financiera de 2008 y su repercusión en el sur de Europa?": [
+   {
+    "etapa": "lectura",
+    "tipo": "cualitativa"
+   },
+   {
+    "etapa": "buscando"
+   },
+   {
+    "etapa": "evidencias",
+    "validas": 5,
+    "por_palabras": 1,
+    "mejor": 0.823,
+    "minimo": 0.55
+   },
+   {
+    "etapa": "redactando",
+    "modelo": "api-claude-mayor",
+    "evidencias": 6
+   },
+   {
+    "etapa": "comprobada",
+    "responde": true,
+    "quitadas": 0
+   },
+   {
+    "etapa": "cifras",
+    "con_dato": true
+   },
+   {
+    "etapa": "respuesta",
+    "respuesta": "Según el artículo sobre la crisis financiera de 2007-2008, la deuda hipotecaria de viviendas de EE. UU. en relación con el PIB pasó de un promedio del 46% en la década de 1990 al 73% en 2008, hasta alcanzar los 10.5 billones de dólares [4]. El aumento de las refinanciaciones con retiro de efectivo, a medida que subía el valor de las viviendas, impulsó un consumo que ya no pudo sostenerse cuando sus precios bajaron [4]. Muchas instituciones financieras tenían inversiones basadas en esas hipotecas, como valores respaldados por hipotecas o derivados de crédito, y su valor disminuyó significativamente [4]. El FMI estimó que los grandes bancos estadounidenses y europeos perdieron más de un billón de dólares en activos tóxicos y préstamos incobrables entre enero de 2007 y septiembre de 2009 [4]. Después, la falta de confianza en la solvencia bancaria y la menor disponibilidad de crédito hicieron caer los precios de las acciones y de las materias primas a finales de 2008 y principios de 2009 [4].\n\nEn Europa, la crisis fue seguida por la crisis de la deuda soberana [4]. Según el Banco de España, su detonante fue la desconfianza surgida a finales de 2009 sobre las cifras de las finanzas públicas griegas [1]. Su origen, siempre según el Banco de España, estuvo en los desequilibrios acumulados por algunos países durante la expansión: finanzas públicas, endeudamiento privado e inmobiliario, exposición del sistema financiero a ambos y pérdida de competitividad [1]. En algunos países, la deuda privada nacida de una burbuja inmobiliaria se transfirió a la deuda pública mediante el rescate de bancos quebrados [5]. A ello contribuyó una unión monetaria sin unión fiscal [5]. Además, la imposibilidad de devaluar la moneda se relacionó con la persistencia de la crisis en los países del sur de Europa, especialmente en Grecia [6].\n\nLas repercusiones en el sur fueron graves. Los dos primeros programas de ayuda a Grecia supusieron 226,5 mm de euros, más del 100 % de su PIB [3]. Portugal recibió en mayo de 2011 un programa de 78 mm de euros, un 42 % de su PIB [3]. En noviembre de 2011, los diferenciales a diez años respecto a Alemania llegaron a 560 pb en Italia y a 485 pb en España [3]. En España, las tensiones encarecieron la financiación de las administraciones públicas y de los bancos, que redujeron y encarecieron los préstamos a empresas y familias [2]. Las administraciones públicas españolas cerraron 2010 con un déficit del 9,4 % del PIB [2].\n\nCifras (leídas de las series y calculadas por el programa, no por el modelo):\nCrisis financiera de 2008, Europa y Asia central:\n- PIB real (US$ constantes de 2015). Caída de 2008 a 2009, el peor de los 5 años siguientes: -4,41 %; volvió al nivel de 2008 en 2011, 3 años después [7]. Cálculo: 100 · (X_2009 / X_2008 − 1)\n- Tasa de paro (% de la población activa). Subida de 2008 (7,17) a 2013 (9,27), el máximo de los 5 años siguientes: +2,10 puntos [8]. Cálculo: U_2013 − U_2008\n- Inflación (IPC) (% anual). Variación acumulada entre 2008 y 2009: +1,54 % [9]. Cálculo: 100 · (∏ (1 + g_t / 100) − 1), con las tasas de 2009 a 2009\n\nCrisis financiera de 2008, Unión Europea:\n- PIB real (US$ constantes de 2015). Caída de 2008 a 2009, el peor de los 5 años siguientes: -4,31 %; volvió al nivel de 2008 en 2014, 6 años después [7]. Cálculo: 100 · (X_2009 / X_2008 − 1)\n- Tasa de paro (% de la población activa). Subida de 2008 (7,24) a 2013 (11,35), el máximo de los 5 años siguientes: +4,11 puntos [8]. Cálculo: U_2013 − U_2008\n- Inflación (IPC) (% anual). Variación acumulada entre 2008 y 2009: +0,84 % [9]. Cálculo: 100 · (∏ (1 + g_t / 100) − 1), con las tasas de 2009 a 2009\n\nNotas y limitaciones:\nLa pregunta dice «Europa», que la fuente no publica como agregado: se dan los más cercanos, Europa y Asia central y Unión Europea.\nEstos cálculos miden lo que pasó después de cada fecha, no qué parte se debe a la crisis. El año de partida es el de PIB más alto (o paro más bajo) entre el del inicio de la crisis y el anterior.\n[7] Para calcular variaciones entre años distintos usar este nivel, no sumar tasas.\n[7] Europa y Asia central y Unión Europea: agregados que calcula la fuente; cada dato es la suma de sus economías, con los datos que faltan estimados por la fuente.\n[8] Solo desde 1991. Estimación de la OIT: puede diferir de las encuestas nacionales (en España, la EPA).\n[8] Europa y Asia central y Unión Europea: agregados que calcula la fuente; cada dato es la media ponderada de sus economías con dato.\n[9] Media anual, no la tasa interanual de diciembre. Mundo y Brasil desde 1981, China desde 1987 y Rusia desde 1993. Regiones: Asia meridional desde 1965, América Latina y el Caribe desde 1967, Oriente Medio y Norte de África desde 1970, África al sur del Sahara desde 1975, Asia oriental y el Pacífico desde 1987 y Europa y Asia central desde 1992.\n[9] Europa y Asia central y Unión Europea: agregados que calcula la fuente; cada dato es la mediana de sus economías con dato.\nEuropa y Asia central (ECS): 58 economías, entre ellas Alemania, España, Francia, Reino Unido, Italia y Rusia. Lista completa, en códigos ISO 3166: ALB, AND, ARM, AUT, AZE, BEL, BGR, BIH, BLR, CHE, CHI, CYP, CZE, DEU, DNK, ESP, EST, FIN, FRA, FRO, GBR, GEO, GIB, GRC, GRL, HRV, HUN, IMN, IRL, ISL, ITA, KAZ, KGZ, LIE, LTU, LUX, LVA, MCO, MDA, MKD, MNE, NLD, NOR, POL, PRT, ROU, RUS, SMR, SRB, SVK, SVN, SWE, TJK, TKM, TUR, UKR, UZB, XKX.\nUnión Europea (EUU): 27 economías, entre ellas Alemania, España, Francia e Italia. Lista completa, en códigos ISO 3166: AUT, BEL, BGR, CYP, CZE, DEU, DNK, ESP, EST, FIN, FRA, GRC, HRV, HUN, IRL, ITA, LTU, LUX, LVA, MLT, NLD, POL, PRT, ROU, SVK, SVN, SWE.\n\nReferencias:\n[1] Informe sobre la crisis financiera y bancaria en España, 2008-2014 — 2 Inicio de la crisis (2008-2011), pp. 64–65 — https://www.bde.es/f/webbde/GAP/Secciones/SalaPrensa/InformacionInteres/ReestructuracionSectorFinanciero/Arc/Fic/InformeCrisis_Completo_web.pdf (Banco de España, extraído el 2026-12-15)\n[2] Informe sobre la crisis financiera y bancaria en España, 2008-2014 — 2 Inicio de la crisis (2008-2011), pp. 77–78 — https://www.bde.es/f/webbde/GAP/Secciones/SalaPrensa/InformacionInteres/ReestructuracionSectorFinanciero/Arc/Fic/InformeCrisis_Completo_web.pdf (Banco de España, extraído el 2026-12-15)\n[3] Informe sobre la crisis financiera y bancaria en España, 2008-2014 — 2 Inicio de la crisis (2008-2011), pp. 65–67 — https://www.bde.es/f/webbde/GAP/Secciones/SalaPrensa/InformacionInteres/ReestructuracionSectorFinanciero/Arc/Fic/InformeCrisis_Completo_web.pdf (Banco de España, extraído el 2026-12-15)\n[4] Crisis financiera de 2007-2008 — Visión general — https://es.wikipedia.org/wiki/Crisis_financiera_de_2007-2008 (Wikipedia en español, revisión 175566666, extraído el 2026-12-14)\n[5] Crisis del euro — Introducción — https://es.wikipedia.org/wiki/Crisis_del_euro (Wikipedia en español, revisión 176692643, extraído el 2026-12-15)\n[6] Euro — Efectos de una única moneda — https://es.wikipedia.org/wiki/Euro (Wikipedia en español, revisión 176749363, extraído el 2026-12-17)\n[7] World Bank, World Development Indicators — serie NY.GDP.MKTP.KD: PIB real — https://data.worldbank.org/indicator/NY.GDP.MKTP.KD (extraído el 2026-12-16)\n[8] World Bank, World Development Indicators — serie SL.UEM.TOTL.ZS: Tasa de paro — https://data.worldbank.org/indicator/SL.UEM.TOTL.ZS (extraído el 2026-12-16)\n[9] World Bank, World Development Indicators — serie FP.CPI.TOTL.ZG: Inflación (IPC) — https://data.worldbank.org/indicator/FP.CPI.TOTL.ZG (extraído el 2026-12-16)",
+    "abstencion": false,
+    "tipo": "cualitativa",
+    "modelo": "api-claude-mayor",
+    "segundos": 5.0,
+    "motivo": "",
+    "evidencias": [
+     {
+      "n": 1,
+      "similitud": 0.823,
+      "por_palabras": false,
+      "valida": true,
+      "citada": true,
+      "titulo": "Informe sobre la crisis financiera y bancaria en España, 2008-2014",
+      "lugar": "2 Inicio de la crisis (2008-2011), pp. 64–65",
+      "procedencia": "Banco de España, extraído el 2026-12-15",
+      "url": "https://www.bde.es/f/webbde/GAP/Secciones/SalaPrensa/InformacionInteres/ReestructuracionSectorFinanciero/Arc/Fic/InformeCrisis_Completo_web.pdf",
+      "licencia": "Reproducción permitida con fines docentes o sin ánimo de lucro citando la fuente",
+      "reservado": true
+     },
+     {
+      "n": 2,
+      "similitud": 0.806,
+      "por_palabras": false,
+      "valida": true,
+      "citada": true,
+      "titulo": "Informe sobre la crisis financiera y bancaria en España, 2008-2014",
+      "lugar": "2 Inicio de la crisis (2008-2011), pp. 77–78",
+      "procedencia": "Banco de España, extraído el 2026-12-15",
+      "url": "https://www.bde.es/f/webbde/GAP/Secciones/SalaPrensa/InformacionInteres/ReestructuracionSectorFinanciero/Arc/Fic/InformeCrisis_Completo_web.pdf",
+      "licencia": "Reproducción permitida con fines docentes o sin ánimo de lucro citando la fuente",
+      "reservado": true
+     },
+     {
+      "n": 3,
+      "similitud": 0.806,
+      "por_palabras": false,
+      "valida": true,
+      "citada": true,
+      "titulo": "Informe sobre la crisis financiera y bancaria en España, 2008-2014",
+      "lugar": "2 Inicio de la crisis (2008-2011), pp. 65–67",
+      "procedencia": "Banco de España, extraído el 2026-12-15",
+      "url": "https://www.bde.es/f/webbde/GAP/Secciones/SalaPrensa/InformacionInteres/ReestructuracionSectorFinanciero/Arc/Fic/InformeCrisis_Completo_web.pdf",
+      "licencia": "Reproducción permitida con fines docentes o sin ánimo de lucro citando la fuente",
+      "reservado": true
+     },
+     {
+      "n": 4,
+      "similitud": 0.798,
+      "por_palabras": false,
+      "valida": true,
+      "citada": true,
+      "titulo": "Crisis financiera de 2007-2008",
+      "lugar": "Visión general",
+      "procedencia": "Wikipedia en español, revisión 175566666, extraído el 2026-12-14",
+      "url": "https://es.wikipedia.org/wiki/Crisis_financiera_de_2007-2008",
+      "antes": "La crisis desencadenó la Gran Recesión, que, en ese momento, fue la recesión mundial más grave desde la Gran Depresión (1929). También fue seguida ",
+      "fragmento": "por la crisis de la deuda europea, que comenzó con un déficit en Grecia a fines de 2009, y la crisis financiera islandesa de 2008-2011, que involucró la quiebra bancaria",
+      "despues": " de los tres principales bancos de Islandia y, en relación con el tamaño de su economía, fue el mayor colapso económico sufrido por cualquier país en la historia.\nFue una de las cinco peores crisis financieras que ha experimentado el mundo y provocó una pérdida de más de dos billones de dólares de la economía mundial. La deuda hipotecaria de viviendas de EE. UU. en relación con el PIB aumentó de un promedio del 46% durante la década de 1990 al 73% durante 2008, alcanzando los 10.5 billones de dólares. El aumento de las refinanciaciones con retiro de efectivo, a medida que aumentaba el valor de las viviendas, impulsó un aumento del consumo que ya no podía sostenerse cuando los precios de las viviendas bajaban.\nMuchas instituciones financieras poseían inversiones cuyo valor se basaba en hipotecas de viviendas, como valores respaldados por hipotecas o derivados de crédito, utilizados para asegurarlos contra fallas, cuyo valor disminuyó significativamente.\nEl Fondo Monetario Internacional estimó que los grandes bancos estadounidenses y europeos perdieron más de un billón de dólares en activos tóxicos y préstamos incobrables desde enero de 2007 hasta septiembre de 2009.\nLa falta de confianza de los inversores en la solvencia bancaria y la disminución de la disponibilidad de crédito llevaron a la caída de los precios de las acciones y las materias primas a finales de 2008 y principios de 2009. La crisis se convirtió rápidamente en una conmoción económica mundial, lo que resultó en varias quiebras bancarias. Las economías de todo el mundo se desaceleraron durante este período debido a que el crédito se restringió y el comercio internacional disminuyó.",
+      "licencia": "CC BY-SA 4.0"
+     },
+     {
+      "n": 5,
+      "similitud": 0.797,
+      "por_palabras": false,
+      "valida": true,
+      "citada": true,
+      "titulo": "Crisis del euro",
+      "lugar": "Introducción",
+      "procedencia": "Wikipedia en español, revisión 176692643, extraído el 2026-12-15",
+      "url": "https://es.wikipedia.org/wiki/Crisis_del_euro",
+      "antes": "La crisis del euro, crisis de la zona euro, o crisis de la deuda soberana europea, fue una crisis financiera que afectó a la ",
+      "fragmento": "Unión Europea, y más severamente a los Estados de la eurozona entre 2008 y 2016. La coyuntura tuvo aspectos de una crisis de la deuda soberana, del sistema bancario y",
+      "despues": " del sistema económico de la Unión en general. El conjunto de circunstancias hizo difícil o imposible a algunos países en la eurozona refinanciar su deuda pública sin la asistencia de terceros.\nDesde finales de 2007, el miedo a una crisis de deuda soberana comenzó a crecer entre los inversores como consecuencia del aumento de los niveles de deuda privada y pública en todo el mundo, al tiempo que se producía una ola de degradaciones en la calificación crediticia de la deuda gubernamental entre diferentes Estados europeos. Las causas de la crisis eran diferentes según el país. En algunos de ellos, la deuda privada surgida como consecuencia de una burbuja inmobiliaria fue transferida hacia la deuda soberana, y ello como consecuencia del rescate público de los bancos quebrados y de las medidas de respuesta de los gobiernos a la debilidad económica post burbuja. La estructura de la eurozona como una unión monetaria (esto es, una unión cambiaria) sin unión fiscal (esto es, sin reglas fiscales ni sobre las pensiones) contribuyó a la crisis y tuvo un fuerte impacto sobre la capacidad de los líderes europeos para reaccionar. Los bancos europeos tienen en su propiedad cantidades considerables de deuda soberana, de modo que aumentó la preocupación sobre la solvencia de los sistemas bancarios europeos o sobre la solvencia de la deuda soberana.",
+      "licencia": "CC BY-SA 4.0"
+     },
+     {
+      "n": 6,
+      "similitud": 0.782,
+      "por_palabras": true,
+      "valida": true,
+      "citada": true,
+      "titulo": "Euro",
+      "lugar": "Efectos de una única moneda",
+      "procedencia": "Wikipedia en español, revisión 176749363, extraído el 2026-12-17",
+      "url": "https://es.wikipedia.org/wiki/Euro",
+      "antes": "Se esperaba igualmente que la mayor amplitud de los mercados financieros diera lugar a un incremento de la capitalización e inversión bursátil. Todo ello favorece las concentraciones empresariales transnacionales dentro de la zona euro, facilitando la aparición de instituciones financieras y de negocios mayores y más competitivos.[cita requerida]\nPérdida de política monetaria autónoma\nLa creación de la moneda única ha supuesto una serie de desventajas para muchos países que en el pasado ajustaban el valor de su moneda a las distintas situaciones económicas reinantes. Así, la devaluación de la moneda se convertía en una herramienta eficaz para estimular la competitividad de bienes y servicios producidos en un país dado. La imposibilidad de realizar estas devaluaciones se relacionó con la persistencia ",
+      "fragmento": "de la crisis económica de 2008 en los países del sur de Europa, especialmente en Grecia, e igualmente se especuló con las bondades que el abandono del euro y la",
+      "despues": " recuperación de la dracma, con la consiguiente recuperación de autonomía monetaria, podrían tener para Grecia.\nA partir de 2009, a raíz de la crisis financiera internacional, se especuló con la posibilidad de que un país pudiera abandonar la moneda común. Tras la crisis financiera griega y la posterior crisis de la deuda soberana europea, dichas especulaciones aumentaron, especialmente en el caso de Grecia.",
+      "licencia": "CC BY-SA 4.0"
+     }
+    ],
+    "minimo": 0.55,
+    "tablas": [],
+    "enviado": {
+     "tokens_prompt": 5564,
+     "tokens_salida": 1445
+    }
+   }
+  ],
+  "¿Qué fue el caso Madoff?": [
+   {
+    "etapa": "lectura",
+    "tipo": "cualitativa"
+   },
+   {
+    "etapa": "buscando"
+   },
+   {
+    "etapa": "evidencias",
+    "validas": 0,
+    "por_palabras": 0,
+    "mejor": 0.461,
+    "minimo": 0.55
+   },
+   {
+    "etapa": "respuesta",
+    "respuesta": "No dispongo de evidencia suficiente para responder.",
+    "abstencion": true,
+    "tipo": "cualitativa",
+    "modelo": null,
+    "segundos": 0.1,
+    "motivo": "El documento más parecido tiene similitud 0,46 y el mínimo es 0,55.",
+    "evidencias": [
+     {
+      "n": 1,
+      "similitud": 0.461,
+      "por_palabras": false,
+      "valida": false,
+      "citada": false,
+      "titulo": "Panic of 1907",
+      "lugar": "The panic",
+      "procedencia": "Wikipedia en inglés, revisión 1377439745, extraído el 2026-12-15",
+      "url": "https://en.wikipedia.org/wiki/Panic_of_1907",
+      "licencia": "CC BY-SA 4.0"
+     },
+     {
+      "n": 2,
+      "similitud": 0.445,
+      "por_palabras": false,
+      "valida": false,
+      "citada": false,
+      "titulo": "Crisis financiera de 2007-2008",
+      "lugar": "La crisis representada en el cine y el teatro",
+      "procedencia": "Wikipedia en español, revisión 175566666, extraído el 2026-12-14",
+      "url": "https://es.wikipedia.org/wiki/Crisis_financiera_de_2007-2008",
+      "licencia": "CC BY-SA 4.0"
+     },
+     {
+      "n": 3,
+      "similitud": 0.441,
+      "por_palabras": false,
+      "valida": false,
+      "citada": false,
+      "titulo": "Quiebra de Lehman Brothers",
+      "lugar": "Impacto de la declaración",
+      "procedencia": "Wikipedia en español, revisión 176743413, extraído el 2026-12-15",
+      "url": "https://es.wikipedia.org/wiki/Quiebra_de_Lehman_Brothers",
+      "licencia": "CC BY-SA 4.0"
+     },
+     {
+      "n": 4,
+      "similitud": 0.439,
+      "por_palabras": false,
+      "valida": false,
+      "citada": false,
+      "titulo": "Troubled Asset Relief Program",
+      "lugar": "TARP fraud",
+      "procedencia": "Wikipedia en inglés, revisión 1388758655, extraído el 2026-12-15",
+      "url": "https://en.wikipedia.org/wiki/Troubled_Asset_Relief_Program",
+      "licencia": "CC BY-SA 4.0"
+     },
+     {
+      "n": 5,
+      "similitud": 0.439,
+      "por_palabras": false,
+      "valida": false,
+      "citada": false,
+      "titulo": "Panic of 1907",
+      "lugar": "Aftermath",
+      "procedencia": "Wikipedia en inglés, revisión 1377439745, extraído el 2026-12-15",
+      "url": "https://en.wikipedia.org/wiki/Panic_of_1907",
+      "licencia": "CC BY-SA 4.0"
+     }
+    ],
+    "minimo": 0.55,
+    "tablas": [],
+    "enviado": null
+   }
+  ],
+  "¿Cuál fue la tasa de paro de Dinamarca en 2015?": [
+   {
+    "etapa": "lectura",
+    "tipo": "cuantitativa"
+   },
+   {
+    "etapa": "cifras",
+    "con_dato": false
+   },
+   {
+    "etapa": "buscando"
+   },
+   {
+    "etapa": "evidencias",
+    "validas": 5,
+    "por_palabras": 1,
+    "mejor": 0.766,
+    "minimo": 0.55
+   },
+   {
+    "etapa": "redactando",
+    "modelo": "api-claude-mayor",
+    "evidencias": 6
+   },
+   {
+    "etapa": "comprobada",
+    "responde": false,
+    "quitadas": 0
+   },
+   {
+    "etapa": "respuesta",
+    "respuesta": "No dispongo de evidencia suficiente para responder.",
+    "abstencion": true,
+    "tipo": "cuantitativa",
+    "modelo": "api-claude-mayor",
+    "segundos": 0.7,
+    "motivo": "El modelo no encontró la respuesta en los documentos recuperados. La pregunta nombra «Dinamarca», que no es un país o región de mi catálogo. Ámbitos con series: España; Estados Unidos; Alemania; Reino Unido; Francia; Italia; Japón; Canadá; China; India; Rusia; Brasil; Europa y Asia central; Asia oriental y el Pacífico; Asia meridional; América Latina y el Caribe; Oriente Medio, Norte de África, Afganistán y Pakistán; África al sur del Sahara; América del Norte; Unión Europea; Zona euro; Mundo.",
+    "evidencias": [
+     {
+      "n": 1,
+      "similitud": 0.766,
+      "por_palabras": false,
+      "valida": true,
+      "citada": false,
+      "titulo": "COVID-19 recession",
+      "lugar": "Impact by region or country",
+      "procedencia": "Wikipedia en inglés, revisión 1391406594, extraído el 2026-12-15",
+      "url": "https://en.wikipedia.org/wiki/COVID-19_recession",
+      "antes": "Denmark\nThe Danish economy experienced low GDP growth before the coronavirus outbreak in 2020. The Danish economy contracted in quarter 1 of 2020 as the GDP growth transitioned from 0.4% in quarter 4 of 2019 to −0.8% in quarter 1 of 2020 due to the deadly pandemic. Following the dip in GDP in quarter 1 of 2020, another decline came in quarter 2 as it went from −0.8% to −5.9% which resulted in a deep recession. The recessionary period in 2020 did not last long as the GDP growth skyrocketed from −5.9% in quarter 2 to 6.0% in quarter 3. Though Denmark's economy did manage to make it out of the recession, the rapid growth resulted in an expansion in quarter 3 of 2020 increasing inflation. In quarter 4 of 2020, the economy contracted from 6.0% to 0.0% dropping inflation slightly. The GDP of Denmark did rise somewhat in quarter 1 of 2021 to 0.9%. Denmark experienced low inflation from 2019 to 2021, reaching a point where the economy experienced an inflation rate of 0% during the peak of the pandemic. This, in turn, caused deflation in the second quarter of 2020. ",
+      "fragmento": "Denmark experienced a moderate to high unemployment rate. As of quarter 4 of 2019, it went from an unemployment rate of 5% to an unemployment rate of 6.4% in quarter",
+      "despues": " 1 of 2021. The GDP, unemployment rate, and inflation rate mirrors the fluctuating economy of Denmark displayed during the start, middle and end of the pandemic.\nFrance\nFrance has been hit hard by the pandemic, with two months of 'strict lockdown' imposed before mid-year. On 8 April 2020, the Bank of France declared that the French economy was in recession, shrinking by 6 percent in the first quarter of 2020.\nAt the end of the second trimester of 2020, several companies began staff cuts: Nokia (1233 jobs), Renault (4600 jobs), Air France (7580 jobs), Airbus (5000 jobs), Derichebourg (700 jobs), TUI France (583 jobs) and NextRadio TV (330–380 jobs).\nItaly\nItaly's unemployment rate is expected to rise to 11.2%, with 51% fearing unemployment in March.\nThe preliminary estimate of 1Q20 Italian GDP showed a 4.7% quarter on quarter fall (−4.8% YoY), a much steeper decline than in any quarter either during the Great Recession or the European debt crisis.",
+      "licencia": "CC BY-SA 4.0"
+     },
+     {
+      "n": 2,
+      "similitud": 0.615,
+      "por_palabras": false,
+      "valida": true,
+      "citada": false,
+      "titulo": "Next Generation EU",
+      "lugar": "National economies and recovery and resilience plans",
+      "procedencia": "Wikipedia en inglés, revisión 1386417912, extraído el 2026-12-15",
+      "url": "https://en.wikipedia.org/wiki/Next_Generation_EU",
+      "antes": "",
+      "fragmento": "Unemployment rose from 5.1% in October 2019 to 6.1% in October 2020, meaning that currently more than 1 million people have filed for unemployment. Registered unemployment, however fails to account",
+      "despues": " for professional inactivity, which would raise the unemployment rate even more, as around 3.7 million people in Poland are professionally inactive. 62% of consumers acknowledge that financial well-being has decreased, along with 70% of entrepreneurs acknowledging that income has decreased. The hospitality industry has suffered particularly as a result of lockdowns. The summer and winter holidays in Poland, for example, are relatively long (the summer season lasts between May and September and the winter season between November and March), meaning that throughout 2020 and 2021, economic activity in the hospitality industry (HoReCa) lost income altogether. The government has deployed several tools to tackle the impact of the lockdowns on economic activity: Anti-Crisis Shield 1.0, 2.0, 3.0, 4.0, 5.0, and 6.0.\nAnti-Crisis Shield 1.0 was launched on 1 April 2020, allowing entrepreneurs who suffered from the economic decline to apply for benefits to protect jobs by subsidizing the salaries of employees, co-financing the salaries of employees, exempting the private businesses employing up to 9 people from paying state insurance for the period between March and May 2020, granting loans of up to €1.135 billion to entrepreneurs, and according benefits to employees who have been obliged to quarantine.\nAnti-Crisis Shield 2.0 was launched on 17 April 2020 and extended the tools launched under 1.0, to include recently established enterprises that were registered between 1 February 2020 and 1 April 2020, grant exemptions from paying social security for self-employed entrepreneurs, and expand the range of businesses eligible for the exemption from paying state insurance, from 9 employees to 49 employees.\nAnti-Crisis Shield 3.0 was launched on 15 May 2020 and expanded the tools launched under 2.0 by directing financial boosts to particular sectors, and introducing administrative facilitations, such as electronic correspondence.",
+      "licencia": "CC BY-SA 4.0"
+     },
+     {
+      "n": 3,
+      "similitud": 0.613,
+      "por_palabras": false,
+      "valida": true,
+      "citada": false,
+      "titulo": "Gran Recesión",
+      "lugar": "Principales países y entidades afectados",
+      "procedencia": "Wikipedia en español, revisión 176613629, extraído el 2026-12-15",
+      "url": "https://es.wikipedia.org/wiki/Gran_Recesi%C3%B3n",
+      "antes": "Japón (17 de noviembre): la segunda mayor economía entró en recesión, su primera en siete años, con una contracción del PIB del 0,1 por ciento en el trimestre julio-septiembre, la crisis financiera frenó la demanda de sus exportaciones. Se redujo 0,9 por ciento en el trimestre anterior. Atravesó su peor crisis desde el fin de la II Guerra Mundial. El PIB japonés se desplomó un 12,7% en el último trimestre del año ",
+      "fragmento": "2008 frente al mismo periodo de 2007\nSuecia: el 18 de noviembre el país nórdico anunció que el PIB se contrajo del 0,1 por ciento en el segundo y tercer",
+      "despues": " trimestres.\nEstados Unidos: el 1 de diciembre el NBER anunció que la economía estadounidense había entrado en recesión desde diciembre de 2007, después de una expansión económica de 73 meses.\nCanadá: el 9 de diciembre de 2008 entra también en recesión. El Banco de Canadá anunció oficialmente que la economía de Canadá se encontraba actualmente en recesión.\nRusia: el 13 de diciembre de 2008\nReino Unido: Su PBI cayó un 1,5% en los últimos tres meses de 2008 después de una caída del 0,6% en el trimestre anterior, luego de 16 años de crecimiento ininterrumpido.\nTaiwán: El país asiático sufrió una contracción récord en el cuarto trimestre del 2008 de un 8,36% (la caída más fuerte desde que comenzaron a elaborarse las estadísticas del PBI en 1961)\nHungría: En Budapest, la Oficina Central de Estadísticas Húngara reveló un retroceso de un 1,0 por ciento en el PIB del último trimestre de 2008 tras caer un 0,5 por ciento el trimestre anterior. La economía húngara creció un 0,3 por ciento en el conjunto del año.\nSuiza: Tras registrar una contracción del 0,3 por ciento de su producto interno bruto (PIB) en el último trimestre de 2008 en relación con el periodo anterior, la economía suiza entró oficialmente en recesión, informó el Ministerio de Economía en Berna. En el tercer trimestre de 2008 la economía había registrado una contracción del 0,1 por ciento.\nUnión Europea:La Unión Europea (UE) entró en recesión. El producto interior bruto (PIB) de los 27 estados de la UE se contrajo un 1,5% en el cuarto trimestre del año 2008, según hizo público Eurostat, la oficina de estadística comunitaria, después de registrar un crecimiento del 0,0% entre abril y junio de 2008, por lo que ya cumple con la definición técnica de recesión.",
+      "licencia": "CC BY-SA 4.0"
+     },
+     {
+      "n": 4,
+      "similitud": 0.609,
+      "por_palabras": false,
+      "valida": true,
+      "citada": false,
+      "titulo": "Next Generation EU",
+      "lugar": "National economies and recovery and resilience plans",
+      "procedencia": "Wikipedia en inglés, revisión 1386417912, extraído el 2026-12-15",
+      "url": "https://en.wikipedia.org/wiki/Next_Generation_EU",
+      "antes": "Economic effects\nThe pandemic has had a major impact on Germany's economic growth. The measures taken to contain the pandemic affected the provision of services and the production of goods. In 2020, the economy was affected by a severe recession, the beginning of the pandemic having led to a decline in price-adjusted GDP of 5.0% at the end of the year. Economic output fell, even collapsed in practically all areas, except for the construction sector. Nevertheless, expansionary, monetary, and fiscal policy measures were put in place, with a 130 billion economic plan to support the economy. With this program, the country aims to prevent bankruptcies, mass layoffs and increased poverty. The situation is still critical, but citizens' expectations are gradually improving.\nThe state wanted to fight the impact of the health crisis by creating measures to preserve the supply of health care, support small businesses and the self-employed, put in place measures to boost the real economy, and give financial aid to strengthen companies' liquidity. Recently, the government has extended this program until December 2021. However, the German economy by itself cannot absorb all of the negative effects of the pandemic. Indeed, the country needs stronger stabilization measures.\nThe German government's attitude toward the recovery plan was perplexing. Chancellor Angela Merkel has refused to pay to help other European countries in crisis but changed her mind during the spring of 2020 and has agreed that more than €300 billion of subsidies will be distributed to those most affected by the health crisis. Nevertheless, the Constitutional Court has suspended the ratification process of the European recovery fund because of an appeal against the mechanism used, based on the plan's involving a common European debt. In April 2021, the Recovery Plan is still not implemented because of a complaint filed with the German Constitutional Court. The debate between Germany and the European Recovery Plan is still ongoing.\nGovernmental priorities\nThe government wanted to act very quickly to counter the economic impact of the health crisis. Indeed, the partial ",
+      "fragmento": "unemployment measures have been taken over by the state by paying employees 60% of their salary, which means €550 billion granted to companies, a sum increased on 1 April to",
+      "despues": " €1,200 billion. To do this, Germany relied on its very healthy finances, on a budget surplus of almost €50 billion before the health crisis, and a public debt reduced to 60% of GDP.",
+      "licencia": "CC BY-SA 4.0"
+     },
+     {
+      "n": 5,
+      "similitud": 0.603,
+      "por_palabras": false,
+      "valida": true,
+      "citada": false,
+      "titulo": "Crisis del euro",
+      "lugar": "Fin de la crisis",
+      "procedencia": "Wikipedia en español, revisión 176692643, extraído el 2026-12-15",
+      "url": "https://es.wikipedia.org/wiki/Crisis_del_euro",
+      "antes": "A partir de 2014 la mayoría de los países de la eurozona, registraron un crecimiento en su PIB y muchos de ellos empezaron a crear empleo. Ese año, el PIB conjunto de toda la zona, creció un 1,4%. Así mismo, la creación de empleo ha hecho que el ",
+      "fragmento": "porcentaje de paro caiga a niveles no vistos desde 2009, con un porcentaje del 9,1%, con el porcentaje más bajo para Alemania con un 3,8%.\nLas causas de este crecimiento",
+      "despues": " son varias: Los estímulos monetarios del Banco Central Europeo (BCE); las reformas laborales; la depreciación que tuvo el euro como consecuencia de las expectativas de futuras alzas de tipos de interés en EE. UU.; la caída de los precios del petróleo ; y el aumento de la demanda interna en las cuatro grandes economías de la zona del euro (Alemania, Francia, Italia y España).\nPor otro lado, en 2017, la economía conjunta, creció a un nivel mayor que la economía de los Estados Unidos, con un porcentaje del 0,5% en el primer trimestre del año. Además, el euro se ha apreciado un 11% al alcanzar 1,19 dólares por euro.",
+      "licencia": "CC BY-SA 4.0"
+     },
+     {
+      "n": 6,
+      "similitud": 0.407,
+      "por_palabras": true,
+      "valida": true,
+      "citada": false,
+      "titulo": "Burbuja inmobiliaria en España",
+      "lugar": "Recorrido de la vivienda en España: periodo 1979-2015",
+      "procedencia": "Wikipedia en español, revisión 174987791, extraído el 2026-12-15",
+      "url": "https://es.wikipedia.org/wiki/Burbuja_inmobiliaria_en_Espa%C3%B1a",
+      "antes": "1979-1985\nEl precio de la vivienda inicia una caída sostenida entre los años 1979 y 1982, que en términos reales (descontando la inflación) supone una caída del 35% en solo 5 años. Tras una recuperación en 1983 donde se produce un repunte positivo del 6%, el precio de la vivienda vuelve a bajar en 1985 a niveles del año 1982. Todo este proceso se produce en un contexto de deterioro económico tras ",
+      "fragmento": "la crisis del petróleo de 1973 que alcanzó de lleno a España, el paro cuyas cifras pasaron del 4,7% en 1976 hasta el 21,1% en 1985, así como la alta",
+      "despues": " tasa de inflación derivada de la crisis del petróleo de 1979, donde el precio del petróleo se multiplicó por 2,7 desde mediados de 1978 hasta 1981.\n1985-1992\nEl año 1985 fue especialmente duro para la construcción, pero, paralelamente al incremento de la actividad económica en 1986, hubo también una notable aceleración en la construcción. El consumo de cemento se incrementó un 10,2% en comparación con el año anterior, la construcción de vivienda nueva aumentó un 10%, y los gastos de la construcción crecieron un 5%. El boom de la construcción fue incluso más fuerte en 1987, cuando la industria registró un incremento del 10%, la mayor tasa de crecimiento de todas las industrias españolas. En ese mismo año, el sector de la construcción representó el 7% del PIB del país. La fuerte expansión industrial continuó hasta 1988, y muchas de las nuevas construcciones se concentraron en oficinas urbanas, vivienda y servicios relacionados con el turismo.\nLa tasa de ocupación había aumentado en todos los sectores excepto en el primario, pero la construcción registró el mayor incremento relativo, un 11,2%, como resultado de los 88.100 nuevos empleos que creó en 1986. Como comparación, solo se crearon 7300 nuevos empleos en la construcción en 1985, y en 1984 se habían destruido 110.400 empleos. A finales de la década de los ochenta, los empleos de la construcción constituían un tercio de todo el empleo industrial español. Sin embargo, en esa misma época, el sector todavía operaba a un nivel considerablemente por debajo de su capacidad a pesar del boom, ya que su tasa de desempleo rondaba el 30%.",
+      "licencia": "CC BY-SA 4.0"
+     }
+    ],
+    "minimo": 0.55,
+    "tablas": [],
+    "enviado": {
+     "tokens_prompt": 5722,
+     "tokens_salida": 20
+    }
+   }
+  ]
+ }
+}

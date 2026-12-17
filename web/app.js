@@ -3,6 +3,8 @@
 // Envía la pregunta al servidor local y va pintando las etapas que este avisa y, al final, la
 // respuesta. Todo lo que llega se escribe con textContent: es texto de documentos y de un
 // modelo, y nunca se interpreta como HTML.
+//
+// Publicada sin servidor, la página enseña las respuestas guardadas en muestra.json.
 
 const hilo = document.getElementById("hilo");
 const caja = document.getElementById("caja");
@@ -23,6 +25,7 @@ const SUSTITUYE = { lectura: "leyendo", evidencias: "buscando" };  // etapa que 
 const sinMovimiento = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 let ocupado = false;
+let guardadas = null;      // en la muestra: pregunta → los avisos que envió el servidor
 let abiertaDesde = null;   // la cita que abrió la ficha: al cerrarla, el foco vuelve a ella
 const nombres = {};   // id de cada modelo → nombre con el que se enseña
 const nombreDe = (modelo) => nombres[modelo] || modelo;
@@ -112,6 +115,14 @@ function abrirFicha(evidencia, resultado, desde) {
   );
   if (/^https?:\/\//.test(evidencia.url)) {
     fichaCuerpo.appendChild(crear("p", "ficha-enlace")).append(enlaceA(evidencia.url, "Abrir el documento original"));
+  }
+  if (evidencia.licencia) fichaCuerpo.append(crear("p", "ficha-aviso", `Licencia del texto: ${evidencia.licencia}.`));
+  if (evidencia.reservado) {
+    fichaCuerpo.append(crear("p", "ficha-aviso", "En esta muestra pública no se reproduce su texto: se puede leer en el documento original."));
+    ficha.hidden = false;
+    document.body.classList.add("con-ficha");
+    fichaCerrar.focus({ preventScroll: true });
+    return;
   }
   fichaCuerpo.append(crear("p", "ficha-aviso",
     "El modelo recibió este texto entero. Va marcado el fragmento que más "
@@ -285,6 +296,11 @@ function pintarEnviado(como, resultado) {
     como.append(crear("p", "motivo", "No se envió nada a ningún modelo de lenguaje."));
     return;
   }
+  if (!enviado.prompt) {
+    como.append(crear("p", "motivo", `Se enviaron ${enviado.tokens_prompt} tokens a ${nombreDe(resultado.modelo)}, que devolvió ${enviado.tokens_salida}. `
+      + "El texto exacto solo se ve en la aplicación local, porque lleva dentro los documentos."));
+    return;
+  }
   const plegado = como.appendChild(crear("details", "enviado"));
   plegado.append(crear("summary", "", `Lo que se envió a ${nombreDe(resultado.modelo)}`));
   if (enviado.tokens_prompt != null && enviado.tokens_salida != null) {
@@ -328,6 +344,21 @@ function ocupar(si) {
   boton.disabled = si;
 }
 
+// Los avisos de una pregunta: del servidor, según llegan, o de la muestra, ya guardados.
+async function* avisosDe(texto) {
+  if (guardadas) { yield* guardadas[texto]; return; }
+  const recibido = await fetch("api/preguntar", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ pregunta: texto, modelo: selector.value || undefined }),
+  });
+  if (!recibido.ok) {
+    const cuerpo = await recibido.json().catch(() => ({}));
+    throw new Error(cuerpo.error || `El servidor ha respondido con el código ${recibido.status}.`);
+  }
+  yield* lineasDe(recibido);
+}
+
 async function preguntar(texto) {
   if (ocupado) return;
   ocupar(true);
@@ -345,16 +376,7 @@ async function preguntar(texto) {
 
   let final = null;
   try {
-    const recibido = await fetch("api/preguntar", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ pregunta: texto, modelo: selector.value || undefined }),
-    });
-    if (!recibido.ok) {
-      const cuerpo = await recibido.json().catch(() => ({}));
-      throw new Error(cuerpo.error || `El servidor ha respondido con el código ${recibido.status}.`);
-    }
-    for await (const evento of lineasDe(recibido)) {
+    for await (const evento of avisosDe(texto)) {
       if (evento.etapa === "respuesta" || evento.etapa === "error") final = evento;
       else anotarEtapa(etapas, evento);
     }
@@ -372,7 +394,7 @@ async function preguntar(texto) {
     pintarRespuesta(respuesta, final);
     pintarComo(respuesta, etapas, final);       // las etapas pasan a estar plegadas bajo la respuesta
     if (final.sin_registrar) respuesta.append(crear("p", "error", final.sin_registrar));
-    else exportar.hidden = false;               // ya hay al menos una respuesta en el registro
+    else exportar.hidden = Boolean(guardadas);  // ya hay al menos una respuesta en el registro
   }
   ocupar(false);
   campo.focus();
@@ -389,7 +411,7 @@ caja.addEventListener("submit", (evento) => {
   evento.preventDefault();
   const texto = campo.value.trim();
   if (!texto || ocupado) return;
-  campo.value = "";
+  if (!guardadas) campo.value = "";
   ajustarAltura();
   preguntar(texto);
 });
@@ -434,9 +456,28 @@ function pintarModelos(actual) {
 
 selector.addEventListener("change", () => recordar(selector.value));
 
+// Sin servidor detrás: la caja pasa a ser un desplegable con las preguntas guardadas.
+async function abrirMuestra() {
+  const muestra = await (await fetch("muestra.json")).json();
+  guardadas = muestra.respuestas;
+  nombres[muestra.modelo.id] = muestra.modelo.nombre;
+  const lista = crear("select", "guardadas");
+  lista.setAttribute("aria-label", "Pregunta guardada");
+  for (const pregunta of Object.keys(guardadas)) lista.append(crear("option", "", pregunta));
+  lista.addEventListener("change", () => { campo.value = lista.value; });
+  campo.value = lista.value;
+  campo.hidden = true;
+  campo.after(lista);
+  document.getElementById("bienvenida").append(crear("p", "",
+    "Esto es una muestra: enseña respuestas que el sistema ya dio. Para preguntar cualquier otra cosa hay que ejecutarlo en un ordenador."));
+  estado.textContent = "Muestra con respuestas guardadas";
+}
+
 async function mirarEstado() {
   try {
-    const actual = await (await fetch("api/estado")).json();
+    const recibido = await fetch("api/estado");
+    if (recibido.status === 404) { await abrirMuestra(); return; }
+    const actual = await recibido.json();
     pintarModelos(actual);
     exportar.hidden = !actual.registradas;
     const caidos = actual.modelos.filter((modelo) => modelo.motivo).map((modelo) => `No está disponible ${modelo.nombre}: ${modelo.motivo}`);

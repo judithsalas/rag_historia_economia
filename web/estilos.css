@@ -114,6 +114,7 @@ body:not(.vacio) .bienvenida, body:not(.vacio) .ejemplos { display: none; }
   text-wrap: balance;
 }
 .bienvenida p { margin: 0; max-width: 34rem; color: var(--tinta-suave); }
+.bienvenida p + p { margin-top: 0.75rem; }
 
 /* ---------------------------------------------------------------- Caja de la pregunta */
 
@@ -143,6 +144,8 @@ body:not(.vacio) .bienvenida, body:not(.vacio) .ejemplos { display: none; }
   text-overflow: ellipsis; cursor: pointer;
 }
 .caja select:hover { color: var(--tinta); }
+.caja textarea[hidden] { display: none; }
+.caja .guardadas { grid-column: 1 / -1; width: 100%; field-sizing: fixed; padding-block: 0.45rem; font-size: 1rem; color: var(--tinta); }
 .caja button {
   grid-column: 2; border: 0; border-radius: 9px; padding: 0.5rem 1rem;
   background: var(--libro); color: #fff; font-weight: 600; cursor: pointer;
