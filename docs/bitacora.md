@@ -1933,3 +1933,10 @@ acepta que la página pida otro. `gemma4:12b` se queda en la evaluación, como t
 
 - **Releer el enunciado al final.** El desplegable era cómodo para probar, pero contradecía un requisito escrito.
 - **La diapositiva enseña las dos fases.** Contaba casi solo cómo se responde; ahora dedica media lámina al indexado y media a la respuesta.
+
+## El tipo de pregunta no es el camino (17 dic 2026)
+
+«¿Cuántos años tiene Freddie Mercury?» salía como cualitativa, aunque pide un número. Lo que se enseñaba era el camino:
+como no hay ninguna serie con ese dato, se busca en los documentos. Ahora son dos cosas: `pide`, lo que pide la pregunta
+y se enseña en la página y en el Excel, y `tipo`, dónde se busca. De las 238 preguntas del proyecto, 20 cambian de
+tipo. Ninguna cambia de camino, así que las respuestas y las medidas son las mismas.

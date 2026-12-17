@@ -67,6 +67,19 @@ class Caminos(unittest.TestCase):
                 with self.subTest(fila["pregunta"]):
                     self.assertEqual(consulta.interpretar(fila["pregunta"])["tipo"], fila["esperado"])
 
+    def test_el_tipo_de_pregunta_dice_lo_que_pide_y_no_donde_se_busca(self):
+        for pregunta, pide, camino in (
+                ("¿Cuántos años tiene Freddie Mercury?", "cuantitativa", "cualitativa"),
+                ("¿Cuál fue el salario mínimo de España en 2010?", "cuantitativa", "cualitativa"),
+                ("¿Cuántos bancos quebraron en Estados Unidos en 1931?", "cuantitativa", "cualitativa"),
+                ("¿Cuánto cayó el PIB de Grecia durante la crisis del euro y por qué?", "mixta", "cualitativa"),
+                ("¿Cuál fue la causa de la crisis de 1929?", "cualitativa", "cualitativa"),
+                ("¿Qué fue el Plan Marshall?", "cualitativa", "cualitativa"),
+                ("¿Cuál fue el paro de España en 2013?", "cuantitativa", "cuantitativa")):
+            with self.subTest(pregunta=pregunta):
+                lectura = consulta.interpretar(pregunta)
+                self.assertEqual((lectura["pide"], lectura["tipo"]), (pide, camino))
+
     def test_ambitos(self):
         casos = {"¿Cuál es la inflación que se usa en 2020?": [],            # «es» y «usa» no son países
                  "PIB de ES, USA y UK": ["ESP", "USA", "GBR"],

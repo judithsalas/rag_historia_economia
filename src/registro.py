@@ -11,7 +11,8 @@ Uso:
 
 Cada línea del registro es un objeto JSON:
     fecha        en hora universal, con la forma 2026-12-16T18:05:14Z
-    pregunta, tipo (camino), modelo (null si no se llamó a ninguno), abstencion, motivo,
+    pregunta, tipo (lo que pide; el camino va en lectura), modelo (null si no se llamó a ninguno),
+    abstencion, motivo,
     respuesta (el texto completo, con sus referencias), segundos, minimo (de similitud), avisos
     lectura      lo que las reglas entendieron de la pregunta
     evidencias   por cada documento recuperado: n, id_padre, titulo, lugar, url, similitud,
@@ -67,7 +68,7 @@ def apunte_de(pregunta, resultado):
                    "citada": evidencia["n"] in resultado["citadas"]}
                   for evidencia in resultado["evidencias"]]
     return {"fecha": datetime.now(timezone.utc).strftime(FORMA_FECHA), "pregunta": pregunta,
-            "tipo": resultado["lectura"]["tipo"], "modelo": resultado["modelo"], "abstencion": resultado["abstencion"],
+            "tipo": resultado["lectura"]["pide"], "modelo": resultado["modelo"], "abstencion": resultado["abstencion"],
             "motivo": resultado["motivo"], "respuesta": resultado["respuesta"], "segundos": resultado["segundos"],
             "minimo": prompts.UMBRAL_SIMILITUD, "avisos": resultado["avisos"], "lectura": resultado["lectura"],
             "evidencias": evidencias, "llamada": llamada}

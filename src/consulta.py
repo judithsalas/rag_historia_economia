@@ -105,6 +105,10 @@ PIDE_EXPLICACION = re.compile(r"por qu[eé]|caus[aoó]|factor|consecuenc|impacto
                               r"|c[oó]mo (?:afect|influy|se produjo|funcion|se lleg|respond)"
                               r"|qu[eé] (?:fue|es|era|son|fueron|cambi|pas[oó]|ocurri|signific|papel|medidas|efecto)"
                               r"|\bwhy\b|how did", re.I)
+# «¿Cuál fue el salario mínimo…?», «¿Qué edad…?»: piden un número aunque no haya una serie con ese dato.
+PIDE_MAGNITUD = re.compile(r"(?:cu[aá]l(?:es)? (?:fue|fueron|era|eran|es|son|ha sido) (?:el|la|los|las)|qu[eé]) "
+                           r"(?:salarios?|sueldos?|precios?|costes?|costos?|importes?|n[uú]mero|cantidad|edad|poblaci[oó]n"
+                           r"|deuda|d[eé]ficit|tama[ñn]o)\b", re.I)
 # «¿Cuánto duró…?» lleva «cuánto», pero pide un dato que está en los textos, no en las series.
 DURACION = re.compile(r"cu[aá]nto (?:tiempo|dur[oó]|tard[oó])|cu[aá]ntos (?:años|meses) (?:dur|tard|pas)", re.I)
 # «¿Cuánto subió…?» pide un cambio, no un nivel: con un solo año se calcula respecto al año anterior.
@@ -385,6 +389,17 @@ def serie_de(texto, candidatas=()):
     return next((par for par in ordenadas if par[0] in candidatas), ordenadas[0])
 
 
+def lo_que_pide(pregunta, camino):
+    """Tipo de pregunta que se enseña: cuantitativa si pide un número, cualitativa si pide una explicación y mixta si las dos cosas.
+
+    No es lo mismo que el camino, que dice dónde se busca: «¿Cuántos bancos quebraron…?» pide un número,
+    pero no hay ninguna serie con ese dato y se busca en los documentos.
+    """
+    if camino != "cualitativa" or not (PIDE_CIFRA.search(pregunta) or PIDE_MAGNITUD.search(pregunta)):
+        return camino
+    return "mixta" if PIDE_EXPLICACION.search(pregunta) else "cuantitativa"
+
+
 def interpretar(pregunta):
     """Lo que las reglas entienden de una pregunta: ámbitos, periodo, serie y camino a seguir."""
     pregunta = unicodedata.normalize("NFC", pregunta).strip()
@@ -436,7 +451,8 @@ def interpretar(pregunta):
     else:
         tipo = "cualitativa"
 
-    lectura = {"pregunta": pregunta, "tipo": tipo, "ambitos": ambitos, "desconocidos": desconocidos,
+    # «tipo»: el camino, dónde se busca; «pide»: el tipo de pregunta, lo que se enseña.
+    lectura = {"pregunta": pregunta, "tipo": tipo, "pide": lo_que_pide(pregunta, tipo), "ambitos": ambitos, "desconocidos": desconocidos,
                "anios": anios, "rango": None, "mes": None, "periodo": periodo, "aproximados": aproximados,
                "indicador": indicador, "parecido": round(parecido, 3), "nombradas": sorted(nombradas),
                "otro_concepto": otra_magnitud(halladas, indicador, resto, ambitos, anios) if anios and halladas else None}
@@ -1310,7 +1326,7 @@ def responder(pregunta, modelo=MODELO, avisar=None):
     avisar = avisar or (lambda etapa, **datos: None)
     inicio = time.perf_counter()
     lectura = interpretar(pregunta)
-    avisar("lectura", tipo=lectura["tipo"])
+    avisar("lectura", tipo=lectura["pide"])
     # «citadas»: números de las evidencias que la respuesta cita; «tablas»: las de las cifras, por celdas;
     # «llamada»: lo que se envió al modelo, lo que devolvió y lo que consumió (None si no se llamó a ninguno).
     resultado = {"lectura": lectura, "evidencias": [], "citadas": [], "tablas": [], "avisos": [], "motivo": "",

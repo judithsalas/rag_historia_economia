@@ -120,7 +120,7 @@ def para_la_pagina(resultado):
     enviado = llamada and {"prompt": llamada["prompt"], "tokens_prompt": llamada.get("tokens_prompt"),
                            "tokens_salida": llamada.get("tokens_salida")}
     return {"respuesta": resultado["respuesta"], "abstencion": resultado["abstencion"],
-            "tipo": resultado["lectura"]["tipo"], "modelo": resultado["modelo"],
+            "tipo": resultado["lectura"]["pide"], "modelo": resultado["modelo"],
             "segundos": resultado["segundos"], "motivo": resultado["motivo"],
             "evidencias": [ficha_de(evidencia, resultado["citadas"]) for evidencia in resultado["evidencias"]],
             "minimo": prompts.UMBRAL_SIMILITUD, "tablas": resultado["tablas"], "enviado": enviado}

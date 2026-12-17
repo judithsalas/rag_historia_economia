@@ -30,7 +30,7 @@ def ensenar(resultado, depurar):
         return
     lectura = resultado["lectura"]
     print(f"\n--- cómo se ha respondido ({resultado['segundos']} s) ---")
-    print(f"camino: {lectura['tipo']} | modelo: {resultado['modelo'] or 'ninguno'}")
+    print(f"pregunta: {lectura['pide']} | camino: {lectura['tipo']} | modelo: {resultado['modelo'] or 'ninguno'}")
     print(f"ámbitos: {lectura['ambitos'] or '-'} | años: {lectura['anios'] or '-'} | rango: {lectura['rango'] or '-'} "
           f"| mes: {lectura['mes'] or '-'} | nombres que no conozco: {lectura['desconocidos'] or '-'}")
     print(f"periodo con nombre: {lectura['periodo'][:3] if lectura['periodo'] else '-'} "

@@ -57,7 +57,7 @@ TABLA = {"titulo": "Tasa de paro (% de la población activa) [1]. Por año, valo
 
 
 def resultado(respuesta=RESPUESTA, tablas=(TABLA,), evidencias=(), tipo="cuantitativa", llamada=None):
-    return {"respuesta": respuesta, "tablas": list(tablas), "evidencias": list(evidencias), "lectura": {"tipo": tipo},
+    return {"respuesta": respuesta, "tablas": list(tablas), "evidencias": list(evidencias), "lectura": {"tipo": tipo, "pide": tipo},
             "llamada": llamada, "segundos": 0.012}
 
 
