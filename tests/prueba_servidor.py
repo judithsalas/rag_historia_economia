@@ -261,6 +261,7 @@ class Servidor(unittest.TestCase):
         self.assertIn("La memoria económica", portada.text)
         for ruta in ("/estilos.css", "/app.js", "/fuentes/LibreFranklin.ttf"):
             self.assertEqual(self.cliente.get(ruta).status_code, 200, ruta)
+            self.assertEqual(self.cliente.get(ruta).headers["cache-control"], "no-cache")    # tras actualizarla, se ve la nueva
         for ruta in ("/%2e%2e/src/consulta.py", "/..%2f.env", "/fuentes/%2e%2e/%2e%2e/.env"):
             self.assertEqual(self.cliente.get(ruta).status_code, 404, ruta)
 

@@ -199,11 +199,21 @@ async def preguntar(peticion):
     return StreamingResponse(lineas(), media_type="application/x-ndjson")
 
 
+class Pagina(StaticFiles):
+    """Los ficheros de web/. El navegador tiene que preguntar si han cambiado antes de usar su copia:
+    si no, después de actualizar la página se seguía viendo la anterior."""
+
+    async def get_response(self, path, scope):
+        respuesta = await super().get_response(path, scope)
+        respuesta.headers["Cache-Control"] = "no-cache"
+        return respuesta
+
+
 aplicacion = Starlette(lifespan=al_arrancar, routes=[
     Route("/api/estado", estado),
     Route("/api/preguntar", preguntar, methods=["POST"]),
     Route("/api/exportar", exportar),
-    Mount("/", app=StaticFiles(directory=WEB, html=True)),   # lo demás son los ficheros de la página
+    Mount("/", app=Pagina(directory=WEB, html=True)),   # lo demás son los ficheros de la página
 ])
 
 
