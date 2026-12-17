@@ -11,7 +11,6 @@ const caja = document.getElementById("caja");
 const campo = document.getElementById("pregunta");
 const boton = document.getElementById("enviar");
 const estado = document.getElementById("estado");
-const selector = document.getElementById("modelo");
 const exportar = document.getElementById("exportar");
 const ficha = document.getElementById("ficha");
 const fichaRotulo = document.getElementById("ficha-rotulo");
@@ -350,7 +349,7 @@ async function* avisosDe(texto) {
   const recibido = await fetch("api/preguntar", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ pregunta: texto, modelo: selector.value || undefined }),
+    body: JSON.stringify({ pregunta: texto }),
   });
   if (!recibido.ok) {
     const cuerpo = await recibido.json().catch(() => ({}));
@@ -437,25 +436,6 @@ document.addEventListener("keydown", (evento) => {
 // ---------------------------------------------------------------- Modelo que redacta y estado del servidor
 
 // La elección se recuerda en este navegador. Si no deja guardar (modo privado), no se recuerda y ya está.
-function recordado() { try { return localStorage.getItem("modelo"); } catch { return null; } }
-function recordar(modelo) { try { localStorage.setItem("modelo", modelo); } catch { /* sin recuerdo */ } }
-
-function pintarModelos(actual) {
-  selector.replaceChildren();
-  for (const modelo of actual.modelos) {
-    nombres[modelo.id] = modelo.nombre;
-    const opcion = crear("option", "", `${modelo.opcion}${modelo.motivo ? " (no disponible)" : ""}`);
-    opcion.value = modelo.id;
-    opcion.disabled = Boolean(modelo.motivo);
-    selector.append(opcion);
-  }
-  const disponibles = actual.modelos.filter((modelo) => !modelo.motivo).map((modelo) => modelo.id);
-  selector.value = disponibles.includes(recordado()) ? recordado() : (actual.modelo || "");
-  selector.hidden = !actual.modelos.length;
-}
-
-selector.addEventListener("change", () => recordar(selector.value));
-
 // Sin servidor detrás: la caja pasa a ser un desplegable con las preguntas guardadas.
 async function abrirMuestra() {
   const muestra = await (await fetch("muestra.json")).json();
@@ -478,10 +458,10 @@ async function mirarEstado() {
     const recibido = await fetch("api/estado");
     if (recibido.status === 404) { await abrirMuestra(); return; }
     const actual = await recibido.json();
-    pintarModelos(actual);
+    nombres[actual.modelo.id] = actual.modelo.nombre;
     exportar.hidden = !actual.registradas;
-    const caidos = actual.modelos.filter((modelo) => modelo.motivo).map((modelo) => `No está disponible ${modelo.nombre}: ${modelo.motivo}`);
-    estado.textContent = actual.listo ? caidos.join(". ") : "Preparando los datos";
+    const caido = actual.modelo.motivo ? `No está disponible ${actual.modelo.nombre}: ${actual.modelo.motivo}` : "";
+    estado.textContent = actual.listo ? caido : "Preparando los datos";
     if (!actual.listo) setTimeout(mirarEstado, 1500);
   } catch {
     estado.textContent = "Sin conexión con el servidor local";

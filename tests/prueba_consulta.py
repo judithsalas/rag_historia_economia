@@ -810,7 +810,7 @@ class ModeloDeLaAPI(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             self.pedir(DE_LA_API, fallos=[self.error(500)])
 
-    def test_la_aplicacion_ofrece_el_modelo_por_defecto_y_uno_local(self):
+    def test_la_evaluacion_compara_el_modelo_de_la_aplicacion_y_uno_local(self):
         self.assertEqual(consulta.MODELOS[0], consulta.MODELO)
         self.assertTrue(any(not consulta.clio.es_de_claude(modelo) for modelo in consulta.MODELOS))
 

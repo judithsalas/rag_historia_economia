@@ -1,8 +1,8 @@
 """Paso 5: servidor local de la aplicación web.
 
 Sirve la página de `web/` y responde las preguntas que la página le envía con el sistema
-completo: las series, los documentos y el modelo que redacta, que se elige en la página entre
-los de `consulta.MODELOS` (uno por la API y uno local). Solo escucha en este ordenador.
+completo: las series, los documentos y un único modelo que redacta, `consulta.MODELO` (el que
+nombra `.env`). Solo escucha en este ordenador.
 Cada respuesta queda apuntada en el registro de consultas (`registro.py`).
 
 Uso:
@@ -10,11 +10,11 @@ Uso:
     python src/5_servir.py --puerto 8080   si el 8000 está ocupado
 
 La página pide dos cosas:
-    GET  /api/estado      qué modelos se pueden elegir y si ya está todo cargado
-    POST /api/preguntar   {"pregunta": "...", "modelo": "..."}; la respuesta llega por líneas, un
+    GET  /api/estado      qué modelo redacta y si ya está todo cargado
+    POST /api/preguntar   {"pregunta": "..."}; la respuesta llega por líneas, un
                           objeto JSON en cada una: primero una por etapa (lo que
                           `consulta.responder` avisa) y al final la de etapa «respuesta» o la de
-                          etapa «error». Sin «modelo», redacta `consulta.MODELO`.
+                          etapa «error».
     GET  /api/exportar    las últimas respuestas del registro, en una hoja de cálculo
 """
 
@@ -54,8 +54,8 @@ def preparar():
     """Carga lo que tarda (embeddings, colecciones, padres, índice de palabras y series).
 
     Se hace al arrancar y con el turno cogido: así la primera pregunta no paga la carga ni
-    coincide con ella. El modelo local no se carga aquí (son unos 10 GB de memoria): si se
-    elige, la primera pregunta tarda unos 3 s más.
+    coincide con ella. Un modelo local no se carga aquí (son unos 10 GB de memoria): si es el que
+    redacta, la primera pregunta tarda unos 3 s más.
     """
     with TURNO:
         consulta.recursos()
@@ -88,10 +88,8 @@ def mirar_modelo(modelo):
         motivo = str(error)
     except (ollama.ResponseError, ConnectionError):
         motivo = "Ollama está cerrado"
-    # «nombre» va dentro de una frase («Redactando con…»); «opcion» es el texto del desplegable
-    nombre = clio.nombre_de(modelo)
-    return {"id": modelo, "nombre": nombre if local else f"la {nombre}",
-            "opcion": f"{nombre}, en este ordenador" if local else nombre, "local": local, "motivo": motivo}
+    nombre = clio.nombre_de(modelo)     # va dentro de una frase: «Redactando con…»
+    return {"id": modelo, "nombre": nombre if local else f"la {nombre}", "motivo": motivo}
 
 
 def ficha_de(evidencia, citadas):
@@ -125,11 +123,11 @@ def para_la_pagina(resultado):
             "minimo": prompts.UMBRAL_SIMILITUD, "tablas": resultado["tablas"], "enviado": enviado}
 
 
-def responder_avisando(pregunta, modelo, eventos):
+def responder_avisando(pregunta, eventos):
     """Responde en un hilo aparte y deja en la cola cada etapa, el resultado y, al final, None."""
     try:
         with TURNO:
-            resultado = consulta.responder(pregunta, modelo,
+            resultado = consulta.responder(pregunta, consulta.MODELO,
                                            avisar=lambda etapa, **datos: eventos.put({"etapa": etapa, **datos}))
             try:
                 registro.apuntar(pregunta, resultado)
@@ -139,11 +137,10 @@ def responder_avisando(pregunta, modelo, eventos):
                 sin_registrar = f"Esta respuesta no se ha podido guardar en el registro de consultas ({error})."
         eventos.put({"etapa": "respuesta", **para_la_pagina(resultado), "sin_registrar": sin_registrar})
     except clio.FalloDelServicio as error:
-        eventos.put({"etapa": "error", "mensaje": f"No hay respuesta: {error}. "
-                                                  f"Puedes elegir otro modelo y volver a preguntar."})
+        eventos.put({"etapa": "error", "mensaje": f"No hay respuesta: {error}."})
     except (ollama.ResponseError, ConnectionError) as error:
         eventos.put({"etapa": "error", "mensaje": f"Ollama no ha respondido ({error}). Comprueba que está abierto y "
-                                                  f"que tiene el modelo {modelo}, o elige otro modelo, y vuelve a preguntar."})
+                                                  f"que tiene el modelo {consulta.MODELO}, y vuelve a preguntar."})
     except Exception as error:   # la página tiene que enterarse de cualquier fallo: si no, se queda esperando
         eventos.put({"etapa": "error", "mensaje": f"No se ha podido responder: {type(error).__name__}: {error}"})
     finally:
@@ -152,11 +149,9 @@ def responder_avisando(pregunta, modelo, eventos):
 
 async def estado(peticion):
     # Se mira en cada petición: si se abre Ollama con el servidor ya arrancado, basta recargar la página.
-    modelos = [await anyio.to_thread.run_sync(mirar_modelo, modelo) for modelo in consulta.MODELOS]
-    disponibles = [ficha["id"] for ficha in modelos if not ficha["motivo"]]
+    modelo = await anyio.to_thread.run_sync(mirar_modelo, consulta.MODELO)
     registradas = len(await anyio.to_thread.run_sync(registro.leer))   # con alguna, la página ofrece exportarlas
-    return JSONResponse({"modelo": disponibles[0] if disponibles else None, "modelos": modelos,
-                         "registradas": registradas, **ESTADO})
+    return JSONResponse({"modelo": modelo, "registradas": registradas, **ESTADO})
 
 
 async def exportar(peticion):
@@ -183,13 +178,9 @@ async def preguntar(peticion):
         return JSONResponse({"error": "Escribe una pregunta."}, status_code=400)
     if len(pregunta) > MAX_PREGUNTA:
         return JSONResponse({"error": f"La pregunta tiene más de {MAX_PREGUNTA} caracteres."}, status_code=400)
-    # El modelo llega de la página: solo vale uno de la lista, nunca un nombre cualquiera.
-    modelo = datos.get("modelo") or consulta.MODELO
-    if modelo not in consulta.MODELOS:
-        return JSONResponse({"error": "Ese modelo no está entre los que ofrece la aplicación."}, status_code=400)
 
     eventos = queue.Queue()
-    threading.Thread(target=responder_avisando, args=(pregunta, modelo, eventos), daemon=True).start()
+    threading.Thread(target=responder_avisando, args=(pregunta, eventos), daemon=True).start()
 
     async def lineas():
         # `eventos.get` espera: se hace en otro hilo para no parar el servidor mientras tanto.

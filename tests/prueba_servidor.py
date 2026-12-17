@@ -38,11 +38,10 @@ class Servidor(unittest.TestCase):
     def setUpClass(cls):
         # Sin «with», el cliente no ejecuta el arranque: no se carga el modelo de Ollama.
         cls.cliente = TestClient(servidor.aplicacion)
-        # La aplicación ofrece un modelo de la API y uno local, nombre .env alguno o no.
-        for nombre, valor in (("MODELO", DE_LA_API), ("MODELOS", (DE_LA_API, "gemma4:12b"))):
-            cambio = mock.patch.object(consulta, nombre, valor)
-            cambio.start()
-            cls.addClassCleanup(cambio.stop)
+        # Como si .env nombrara un modelo de la API, lo haga o no.
+        cambio = mock.patch.object(consulta, "MODELO", DE_LA_API)
+        cambio.start()
+        cls.addClassCleanup(cambio.stop)
 
     def setUp(self):
         # Cada prueba empieza con un registro vacío, en una carpeta que se borra al acabar.
@@ -130,19 +129,11 @@ class Servidor(unittest.TestCase):
             self.assertNotIn("fragmento", ficha)        # no se pasó al modelo: no se enseña como evidencia
         self.assertIn("similitud 0,4", final["motivo"])
 
-    def test_redacta_el_modelo_elegido_en_la_pagina_y_sin_elegir_el_de_por_defecto(self):
-        local = next(modelo for modelo in consulta.MODELOS if not clio.es_de_claude(modelo))
-        for mas, esperado in (({"modelo": local}, local), ({}, consulta.MODELO), ({"modelo": ""}, consulta.MODELO)):
+    def test_redacta_siempre_el_mismo_modelo_pida_lo_que_pida_la_peticion(self):
+        for mas in ({}, {"modelo": "gemma4:12b"}, {"modelo": "claude-que-no-esta"}, {"modelo": 7}):
             with mock.patch.object(consulta, "responder", wraps=consulta.responder) as llamada:
                 self.preguntar("¿Cuál fue el paro de España en 2013?", **mas)     # es de cifras: no llama a ningún modelo
-            self.assertEqual(llamada.call_args.args[1], esperado)
-
-    def test_un_modelo_que_no_esta_en_la_lista_no_se_usa(self):
-        with mock.patch.object(consulta, "responder") as llamada:
-            for modelo in ("claude-que-no-esta", "llama3.2:3b", ["gemma4:12b"], 7):
-                respuesta = self.cliente.post("/api/preguntar", json={"pregunta": "¿Qué fue el Plan Marshall?", "modelo": modelo})
-                self.assertEqual(respuesta.status_code, 400, modelo)
-        llamada.assert_not_called()
+            self.assertEqual(llamada.call_args.args[1], consulta.MODELO)
 
     def test_un_fallo_de_la_api_llega_como_error_con_su_motivo(self):
         fallo = clio.FalloDelServicio("la API de Claude ha contestado con un error 401: clave no válida")
@@ -181,15 +172,12 @@ class Servidor(unittest.TestCase):
                 self.assertEqual(respuesta.status_code, codigo)
                 self.assertTrue(respuesta.json()["error"])
 
-    def test_estado_dice_que_modelos_hay_y_cual_se_puede_usar(self):
-        fichas = {DE_LA_API: "", "gemma4:12b": "Ollama está cerrado"}
-        with mock.patch.object(servidor, "mirar_modelo", lambda modelo: {"id": modelo, "motivo": fichas.get(modelo, "")}):
-            estado = self.cliente.get("/api/estado").json()
-        self.assertEqual([ficha["id"] for ficha in estado["modelos"]], list(consulta.MODELOS))
-        self.assertEqual(estado["modelo"], DE_LA_API)
-        self.assertIn("listo", estado)
-        with mock.patch.object(servidor, "mirar_modelo", lambda modelo: {"id": modelo, "motivo": "no"}):
-            self.assertIsNone(self.cliente.get("/api/estado").json()["modelo"])
+    def test_estado_dice_que_modelo_redacta_y_si_se_puede_usar(self):
+        for motivo in ("", "falta la clave"):
+            with mock.patch.object(servidor, "mirar_modelo", lambda modelo: {"id": modelo, "motivo": motivo}):
+                estado = self.cliente.get("/api/estado").json()
+            self.assertEqual(estado["modelo"], {"id": DE_LA_API, "motivo": motivo})
+            self.assertIn("listo", estado)
 
     def test_cada_respuesta_queda_en_el_registro(self):
         self.assertEqual(self.cliente.get("/api/estado").json()["registradas"], 0)
@@ -241,16 +229,14 @@ class Servidor(unittest.TestCase):
         instalados = lambda *nombres: mock.Mock(models=[mock.Mock(model=nombre) for nombre in nombres])  # noqa: E731
         with mock.patch.object(servidor.ollama, "list", return_value=instalados("gemma4:12b", "otro")):
             self.assertEqual(servidor.mirar_modelo("gemma4:12b"),
-                             {"id": "gemma4:12b", "nombre": "gemma4:12b", "opcion": "gemma4:12b, en este ordenador",
-                              "local": True, "motivo": ""})
+                             {"id": "gemma4:12b", "nombre": "gemma4:12b", "motivo": ""})
         with mock.patch.object(servidor.ollama, "list", return_value=instalados("otro")):
             self.assertIn("no tiene descargado", servidor.mirar_modelo("gemma4:12b")["motivo"])
         with mock.patch.object(servidor.ollama, "list", side_effect=ConnectionError("sin conexión")):
             self.assertEqual(servidor.mirar_modelo("gemma4:12b")["motivo"], "Ollama está cerrado")
         with mock.patch.object(clio, "cliente_claude", return_value=object()) as cliente:
             self.assertEqual(servidor.mirar_modelo(DE_LA_API),
-                             {"id": DE_LA_API, "nombre": "la API de Claude", "opcion": "API de Claude",
-                              "local": False, "motivo": ""})
+                             {"id": DE_LA_API, "nombre": "la API de Claude", "motivo": ""})
         cliente.assert_called_once_with()       # se crea el cliente, pero no se le pide nada
         with mock.patch.object(clio, "cliente_claude", side_effect=clio.FalloDelServicio("falta la clave API_CLAUDE en el fichero .env")):
             self.assertIn("falta la clave", servidor.mirar_modelo(DE_LA_API)["motivo"])

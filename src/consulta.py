@@ -56,7 +56,7 @@ LOCAL = "gemma4:12b"    # modelo de Ollama: ni pide conexión ni cuesta
 # Modelo que redacta por defecto: el de la API de Claude que nombra .env (de pago; ver clio.DE_LA_API) y, si
 # no nombra ninguno, el local. Uno cuyo nombre empieza por «claude-» va a la API.
 MODELO = clio.MODELO or LOCAL
-MODELOS = tuple(dict.fromkeys((MODELO, LOCAL)))   # entre los que se elige en la aplicación web, sin repetir
+MODELOS = tuple(dict.fromkeys((MODELO, LOCAL)))   # los que compara la evaluación; la aplicación usa solo MODELO
 # Cuánto razona un modelo de la API antes de redactar. Medido con 4 preguntas y el modelo mayor: con «medium»,
 # de 13 a 15 s por respuesta; con «low», de 7 a 10 s, con las mismas citas y ninguna frase quitada.
 ESFUERZO = "low"

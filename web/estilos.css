@@ -121,7 +121,7 @@ body:not(.vacio) .bienvenida, body:not(.vacio) .ejemplos { display: none; }
 .pie { position: sticky; bottom: 0; padding-block: 0.75rem 1.1rem; background: var(--papel); }
 .vacio .pie { position: static; }
 
-/* Arriba, el texto; debajo, a la izquierda el modelo que redacta y a la derecha el botón. */
+/* Arriba, el texto; debajo, a la derecha, el botón. */
 .caja {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.3rem 0.6rem;
   padding: 0.55rem 0.55rem 0.55rem 1rem;
