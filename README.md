@@ -36,6 +36,8 @@ rag_historia_economia/
 │   ├── 3_vectorizar.py     Vectoriza las hijas y el catálogo de series y los guarda en Chroma
 │   ├── vectores.py         Modelo de embeddings, texto que se vectoriza y búsqueda de padres
 │   ├── comparar_hijas.py   Compara tamaños de hija con Recall@K para elegir uno
+│   ├── palabras.py         Índice de la búsqueda por palabras (BM25), que completa a la de vectores
+│   ├── comparar_busqueda.py Compara la búsqueda por significado con sumarle una por palabras (BM25)
 │   ├── 4_consultar.py      Pregunta al sistema desde la terminal
 │   ├── 5_servir.py         Servidor local de la aplicación web: sirve la página y responde sus preguntas
 │   ├── consulta.py         Decide el camino de cada pregunta, busca, redacta con citas y escribe las referencias
@@ -55,8 +57,9 @@ rag_historia_economia/
 │   ├── comparacion_clio.csv    Recuentos de la comparación, por modelo y origen
 │   ├── lectura_clio.csv        Hoja de marcas de la lectura a ciegas
 │   ├── comparacion_hijas.csv   Recall@K de cada tamaño de hija, por grupo de preguntas
+│   ├── comparacion_busqueda.csv Aciertos de cada manera de buscar, con preguntas generadas y escritas a mano
 │   ├── qa_generadas.jsonl      Pares de pregunta y respuesta que escribe el modelo (paso 2)
-│   └── preguntas_repaso.csv    Preguntas con el camino o la abstención que se espera de cada una
+│   └── preguntas_repaso.csv    Preguntas con el camino o la abstención que se espera de cada una, y qué documentos la responden
 ├── web/                    Página del chat, escrita a mano en HTML, CSS y JavaScript
 │   └── fuentes/            Tipografías de la página, con su licencia
 ├── tests/
@@ -76,7 +79,7 @@ rag_historia_economia/
 | 2. Organizar | Clío (un modelo de lenguaje) rellena los 6 campos de cada padre: título, entidades, dos resúmenes, ecuaciones y pares de pregunta y respuesta | padres → `02_respuestas_clio.jsonl` |
 | 3. Tabla | Una fila por padre: id, documento, sección, URL y los 6 campos; el texto original va en `02_conocimiento.json` | → `data/processed/` (BBDD 1) |
 | 4. Vectorizar | Un vector por hija (con el título del documento delante) y otro por serie del catálogo, con id estable; la similitud de un padre es la de su mejor hija | hijas y catálogo → `data/vectors/` (BBDD 2) |
-| 5. Consultar | Reglas que separan tres caminos: una cifra sale de `observaciones.csv` y se calcula en Python (un periodo se enseña año a año, con su máximo, su mínimo y su variación; «los años setenta» o «la pandemia» se leen como periodo y la respuesta dice qué años ha entendido; de una región se dice qué países incluye y cómo la calcula la fuente) (si ninguna serie la tiene, se miran los documentos y la respuesta lo dice); una explicación se redacta como un texto seguido, solo con los padres recuperados que pasan el umbral: cada hecho lleva su cita, y una frase sin cita solo se queda si enlaza o presenta lo ya citado (el dato sin cita, o la cifra que no está en la evidencia que cita, se quita y la respuesta lo dice); una comparación hace las dos cosas. Sin evidencias, se abstiene | pregunta → respuesta con referencias |
+| 5. Consultar | Reglas que separan tres caminos: una cifra sale de `observaciones.csv` y se calcula en Python (un periodo se enseña año a año, con su máximo, su mínimo y su variación; «los años setenta» o «la pandemia» se leen como periodo y la respuesta dice qué años ha entendido; de una región se dice qué países incluye y cómo la calcula la fuente) (si ninguna serie la tiene, se miran los documentos y la respuesta lo dice); una explicación se redacta como un texto seguido, solo con los padres recuperados: los cuatro más parecidos por significado que pasan el umbral y, si pasa alguno, el mejor por palabras (BM25), que encuentra nombres propios que los vectores no ven; cada hecho lleva su cita, y una frase sin cita solo se queda si enlaza o presenta lo ya citado (el dato sin cita, o la cifra que no está en la evidencia que cita, se quita y la respuesta lo dice; las advertencias sobre las propias evidencias se quedan); una comparación hace las dos cosas. Sin evidencias, se abstiene | pregunta → respuesta con referencias |
 | 6. Evaluar | Pasa las preguntas de control y registra métricas | `evaluation/` → `mlruns/` |
 
 ## Instalación (macOS, Apple Silicon)

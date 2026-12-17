@@ -1487,3 +1487,173 @@ transcripciones y documentos de política económica». Hasta hoy el corpus no t
 - **Pendiente.** Los 72 padres nuevos no tienen los seis campos del paso 2: la consulta no
   los necesita (busca en las hijas y cita el texto original). En los recuentos por origen,
   un texto plano cuenta en el grupo de las páginas web.
+
+## Un banco de 42 preguntas y lo que enseñó (17 dic 2026)
+
+Antes de pasar la batería de control se escribieron 42 preguntas de historia económica sin mirar
+si el corpus las cubría (la crisis de los misiles, el corralito, los Pactos de la Moncloa, la
+inflación de Turquía…) y se pasaron enteras por el sistema con el modelo local. 32 salieron bien
+y 10 no. Las diez se explican por cuatro causas, y cada una se ha tratado por separado.
+
+- **La serie se elegía sin mirar si tenía el dato.** «¿Cuánto subieron los precios en la zona
+  euro en 2022?» respondía que no había dato. «Precios» era sinónimo de una sola serie, el índice
+  de precios de Estados Unidos, y el parecido entre textos no sabe nada de cobertura. Peor: «en
+  España y en Estados Unidos» daba solo la segunda cifra, sin avisar. Ahora la inflación del
+  Banco Mundial tiene también esos sinónimos y, entre las series que la pregunta nombra, se
+  quedan las que tienen dato en más países de la pregunta; si empatan, decide el vector, como
+  antes (`con_mas_dato`, en `src/consulta.py`).
+- **Arreglar un sinónimo abre otro hueco.** Con «precios» en las dos series, «los precios de la
+  vivienda» se respondía con la inflación general: una cifra correcta para otra pregunta. La
+  palabra solo nombra la serie si va sola o con «de consumo»; con otro complemento («de la
+  energía», «agrícolas»), la pregunta va a los documentos. Y la inflación de Estados Unidos
+  anterior a 1960 sale ahora del índice, como variación respecto al año anterior:
+  π = 100 · (X_t / X_{t−1} − 1).
+- **«Billion» no es «billón».** Una evidencia decía «HK$6.7 billion» y la respuesta, «6.7
+  billones»: mil veces más. La comprobación lo dejaba pasar porque comparaba dígitos, y los
+  dígitos coinciden. Al revés, «£1.1 billion» contado como «1,100 millones de libras» es
+  correcto y se quitaba. Ahora se comparan cantidades, v = x · 10^e, con e el exponente de la
+  palabra de escala (millones 6, *billion* 9, billones 12). Si la fuente escribe esos dígitos con
+  una escala, la respuesta tiene que usar la misma; si no, vale la que tenga el mismo valor. Un
+  número como «1.100» se lee de las dos maneras posibles (1100 o 1,1), porque depende del idioma.
+- **Cómo se ha comprobado que eso detecta y no estorba.** Con las 11.621 respuestas generadas en
+  el paso 2, cada una contra su fragmento, la comprobación nueva no rechaza ninguna que la
+  antigua aceptara. Y cambiando a propósito la escala de esas respuestas (1.540 casos), la
+  antigua no detectaba ninguno y la nueva detecta 1.524. Los 16 que se escapan son textos que
+  escriben la misma cifra con las dos escalas o, casi siempre, sin ponerle la palabra al lado.
+- **Avisar al modelo solo cuando hace falta.** Si alguna evidencia trae *billion* o *trillion*,
+  el prompt añade cómo se traducen. Si no, el prompt es letra por letra el de antes, y lo que se
+  midió con él sigue valiendo: de 90 preguntas con respuesta esperada, los arreglos cambian algo
+  en 16, y solo esas hubo que repetir con el modelo local. 15 salen como se esperaba y la otra es
+  la Revolución rusa, que es cosa de la búsqueda. Los contratos de Hong Kong se cuentan ahora como
+  «6.7 mil millones», y ninguna de las 16 pierde una frase en la comprobación.
+- **La búsqueda no encuentra algunos nombres propios.** Para el corralito, el fragmento bueno
+  queda en el puesto 48 por significado y en el 1 por palabras. `src/comparar_busqueda.py` mide
+  si compensa juntar las dos búsquedas. Por palabras se usa BM25; para juntarlas, RRF, que suma
+  puestos y no puntuaciones: 1/(60 + puesto por significado) + w/(60 + puesto por palabras).
+
+  | Manera | Recall@4 | español | inglés | a mano: aciertos | precisión |
+  |---|---|---|---|---|---|
+  | significado (la que había) | 81,9 % | 82,5 % | 80,7 % | 47 de 50 | 74,0 % |
+  | solo palabras | 72,4 % | 96,2 % | 28,1 % | 44 de 50 | 68,5 % |
+  | RRF, w = 1 | 76,7 % | 93,3 % | 45,7 % | 48 de 50 | 75,5 % |
+  | RRF, w = 0,25 | 81,3 % | 88,1 % | 68,7 % | 46 de 50 | 73,5 % |
+  | 3 por significado + 1 por palabras | 89,3 % | 94,3 % | 80,0 % | 48 de 50 | 73,0 % |
+  | 5 por significado | 84,2 % | 84,9 % | 82,9 % | 47 de 50 | 71,6 % |
+  | 4 por significado + 1 por palabras | 90,9 % | 95,2 % | 82,9 % | 48 de 50 | 71,6 % |
+
+- **Cómo leer esa tabla.** Las preguntas generadas las escribió un modelo leyendo el fragmento,
+  con sus mismas palabras: favorecen a la búsqueda por palabras. Por eso se añadieron 50 escritas
+  a mano, con los documentos que deberían aparecer apuntados mirando solo los títulos del corpus.
+  Las sumas hunden el inglés, porque una pregunta en español no comparte palabras con un texto en
+  inglés. Con la regla escrita antes de medir (no bajar ni el inglés ni las escritas a mano)
+  ninguna manera sustituye a la de ahora. Las dos filas de cinco evidencias se añadieron después
+  de ver los resultados, porque la reserva perdía por quitar la cuarta evidencia buena, y así hay
+  que leerlas. Probada la quinta evidencia con las cinco preguntas del banco que falla la
+  búsqueda: el corralito y la libra de 1992 pasan a responderse bien, Corea gana un documento, y
+  la Revolución rusa y la caída del Muro siguen igual. El cambio se cuenta en la sección
+  siguiente.
+- **El mismo banco con la API de Claude** (2,18 $; 3,4 segundos de mediana por respuesta
+  redactada, 5,7 como máximo). Con los mismos documentos, tres de las respuestas malas salen
+  bien: no invierte causa y efecto en la hiperinflación de Zimbabue, avisa de que el 34 % de
+  Turquía no lleva año y dice que las cifras argentinas no son la tasa anual. Eran fallos del
+  modelo local. En cambio, el corralito, la libra de 1992 y la Revolución rusa acaban en
+  abstención con los dos, y Corea se responde con los dos a partir de un único fragmento: el
+  texto bueno no les llega, y eso es la búsqueda.
+- **Un fallo nuevo, visto con la API** (se arregla más abajo, en «Qué se quita y qué no»). En 11 de 31 respuestas el sistema quita
+  alguna frase (12 en total), y ninguna es una cifra inventada. Nueve hablan de las propias
+  evidencias («ninguna de las evidencias da un coste global»), dos llevan la cita al principio
+  («Según [4], los gobiernos…») y la comprobación solo la busca al final, y una cita una
+  evidencia equivocada. Quitar advertencias empeora la respuesta: en la de Corea se quitó «esa
+  fecha no encaja, conviene tomarla con cautela» y la fecha se quedó.
+- **Pruebas.** Diez nuevas en `tests/prueba_consulta.py` (106) que detectan nueve roturas hechas
+  a propósito. Una se escapó la primera vez: los casos de intervalos no dependían de heredar la
+  escala de la segunda cifra, y hubo que escribir uno que sí. Las preguntas usadas para ajustar
+  (8 de camino y las 42 del banco) pasan a `evaluation/preguntas_repaso.csv`: ya no sirven como
+  medida independiente, y la batería de control sigue sin pasarse.
+
+## Una quinta evidencia, buscada por palabras (17 dic 2026)
+
+Al modelo le llegaban los cuatro padres más parecidos por significado. Ahora le llega uno más: el
+mejor por palabras (BM25) que no esté ya entre ellos.
+
+- **Por qué sumar y no mezclar.** Las dos búsquedas fallan en sitios distintos: los vectores no
+  entienden «corralito» y las palabras no cruzan de idioma. Al mezclar las dos listas (RRF), una
+  evidencia buena puede salir por la mala de la otra, y los textos en inglés se hundían. Sumar una
+  quinta no quita nada de lo que había. Cuesta unas 300 palabras más de prompt.
+- **El mínimo de similitud lo sigue poniendo el significado.** La primera idea fue pedirle a la
+  quinta el mismo 0,55 que a las demás. Medido, no servía: los fragmentos del corralito y de la
+  libra de 1992 tienen 0,53, justo los que había que encontrar, y el acierto bajaba del 90,9 % al
+  89,1 %. La regla es otra: si alguna de las cuatro llega a 0,55, hay de qué hablar y la quinta
+  entra con la similitud que tenga; si no llega ninguna, no se busca y el sistema se abstiene
+  igual que antes.
+- **Dónde va.** Detrás de las que valen y delante de las descartadas, para que las que recibe el
+  modelo se numeren seguidas; las series estadísticas siguen detrás. Cada evidencia lleva ahora
+  apuntado si vale (`valida`) y cómo se encontró (`por_palabras`): antes, la página, el registro
+  y la terminal lo deducían de la similitud, cada uno por su cuenta, y con esta se equivocarían.
+- **Qué se enseña.** La página dice «otra más, encontrada por sus palabras», y el Excel tiene una
+  columna nueva, «Encontrada por». Al probarlo se vio un fallo: la ficha marcaba el fragmento más
+  parecido por significado, que en el corralito hablaba de una huelga. En esta evidencia se marca
+  el fragmento con las palabras de la pregunta que más pesan (la suma de sus idf).
+- **Lo implementado es lo medido.** Con 1.500 preguntas generadas al azar, `consulta.recuperar`
+  trae el fragmento esperado en el 90,9 % (82,2 % solo con las cuatro), y elige las mismas cinco
+  que la medida en 1.485; en las otras 15 difieren porque Chroma busca de forma aproximada. El
+  índice se construye al arrancar en poco más de un segundo y cada búsqueda tarda unos 50 ms más.
+- **Las 90 preguntas con respuesta esperada, repetidas con el modelo local.** Se abstiene en las 29
+  que no tienen respuesta y responde 58 de las 61 que sí (antes, 57). El corralito y la libra de
+  1992 pasan a responderse; la Revolución rusa y la caída del Muro siguen en abstención; y una
+  empeora: «¿Cuánto dinero recibió España del Plan Marshall?». Antes decía que España quedó fuera
+  del plan y ahora solo se abstiene, aunque ese texto sigue entre sus evidencias. La quinta se
+  cita en 24 de las 53 respuestas redactadas.
+- **Con la API de Claude, siete de esas preguntas** (0,42 $): se responden el corralito, la libra de
+  1992, Corea, Vietnam y el dólar, el Plan Marshall en España y la caída del Muro, esta última
+  avisando de que las evidencias casi no hablan de economía. La Revolución rusa acaba en
+  abstención: ninguna de las dos búsquedas encuentra el texto bueno.
+- **Pruebas.** Siete nuevas en `tests/prueba_consulta.py` (113), con una base de mentira para las
+  reglas y los dos casos reales, el corralito y la libra. Nueve roturas hechas a propósito,
+  detectadas las nueve.
+
+## Qué se quita y qué no (17 dic 2026)
+
+La comprobación de citas quitaba también cosas buenas. El principio no cambia: en la respuesta no
+entra nada que no salga de nuestra base. Lo que cambia es cómo se reconoce lo que sí sale de ella.
+
+- **Por qué hace falta la cita.** El modelo escribe con lo que lee en las evidencias y con lo que
+  recuerda de su entrenamiento, y en el texto las dos cosas se ven igual. La cita es lo único que
+  permite distinguirlas, y por eso un hecho sin cita no se entrega aunque sea verdad.
+- **Los cálculos no pasan por ahí.** Variaciones, acumulados, máximos y diferencias los hace el
+  programa con las series y van en su bloque, con la fórmula y la referencia. La comprobación solo
+  mira el texto del modelo. El único cálculo que ha quitado es uno que el modelo hizo por su
+  cuenta («en 1946», sumando siete años a 1939).
+- **Una advertencia no es un hecho.** «Ninguna de las evidencias da un coste total» habla de las
+  fuentes, no de la historia, así que no necesita cita. Se queda si niega algo de las evidencias
+  o pide cautela con lo que se acaba de citar. Para que no sirva de disfraz, lo que afirme no
+  puede traer cifras ajenas, nombres propios sin citar ni más de tres palabras nuevas.
+- **La cita puede ir delante.** «Según [4], los gobiernos…» vale para su frase y solo para ella. Y
+  «subieron otros impuestos [3]:» vale para los puntos de la lista que presenta, siempre que las
+  cifras de cada punto estén en esa evidencia. Este segundo caso salió al probar el arreglo con
+  una pregunta de verdad: se habían quitado cuatro subidas de impuestos que sí estaban en la base.
+- **Medido sin volver a llamar al modelo.** Como el registro guarda lo que el modelo escribió antes
+  de comprobarlo, la regla nueva se puede pasar por las respuestas ya pagadas. En 106 respuestas
+  se quitaban 22 frases y ahora 6. Al revés, con 11.621 hechos de la base escritos sin cita, ninguno
+  pasa por advertencia.
+- **Lo que sigue quitándose:** dos frases que citan la evidencia equivocada, el cálculo de 1946, una
+  paráfrasis («dicho de forma sencilla…») y dos advertencias escritas de una forma que la regla no
+  reconoce. No se ha ampliado para ellas: cada excepción más es otra puerta abierta.
+- **Por qué el mínimo de similitud es 0,55.** Depende del modelo de embeddings: 0,55 en uno y 0,55 en
+  otro no son lo mismo. Con el de este proyecto:
+
+  | Mínimo | Generadas que se perderían | Con respuesta, escritas a mano | Sin respuesta que para |
+  |---|---|---|---|
+  | 0,45 | 0,1 % | 0 de 56 | 4 de 29 |
+  | 0,50 | 0,2 % | 0 de 56 | 7 de 29 |
+  | 0,55 | 1,1 % | 0 de 56 | 10 de 29 |
+  | 0,60 | 3,1 % | 0 de 56 | 15 de 29 |
+  | 0,65 | 8,5 % | 4 de 56 | 20 de 29 |
+
+  Una receta de tortilla tiene 0,451 y la capital de Australia, 0,525: con 0,45 pasarían. Subir a
+  0,60 pararía cinco preguntas más, a cambio de perder casi el triple de las que sí tienen respuesta, y
+  esas cinco ya las para el modelo. Los dos grupos se solapan (hay preguntas sin respuesta en 0,75
+  y con respuesta en 0,63), así que ningún mínimo los separa: por eso la abstención tiene dos capas.
+- **Pruebas.** Siete nuevas en `tests/prueba_consulta.py` (120). De quince roturas hechas a propósito
+  se escaparon tres: una era una condición que sobraba, y se quitó; para las otras dos se
+  endurecieron los casos. Las cuatro de la lista de impuestos se detectaron a la primera.
