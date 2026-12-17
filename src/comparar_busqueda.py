@@ -76,7 +76,8 @@ MANERAS = {"significado": (1, 0, 4, 0, 0), "palabras": (0, 1, 4, 0, 0), "rrf, pa
            "significado, 5 evidencias": (1, 0, 5, 0, 0), "reserva 4 + 1": (1, 0, 4, 1, 0),
            "reserva 4 + 1, tope 3": (1, 0, 4, 1, 3), "reserva 4 + 1, tope 2": (1, 0, 4, 1, 2),
            "reserva 5 + 1": (1, 0, 5, 1, 0), "reserva 5 + 1, tope 3": (1, 0, 5, 1, 3), "reserva 5 + 1, tope 2": (1, 0, 5, 1, 2),
-           "reserva 4 + 2": (1, 0, 4, 2, 0), "reserva 4 + 2, tope 3": (1, 0, 4, 2, 3), "reserva 4 + 2, tope 2": (1, 0, 4, 2, 2)}
+           "reserva 4 + 2": (1, 0, 4, 2, 0), "reserva 4 + 2, tope 3": (1, 0, 4, 2, 3), "reserva 4 + 2, tope 2": (1, 0, 4, 2, 2),
+           "significado, 6 evidencias": (1, 0, 6, 0, 0), "significado, 6 evidencias, tope 3": (1, 0, 6, 0, 3)}
 LOTE = 5000
 
 
