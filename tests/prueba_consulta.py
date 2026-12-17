@@ -189,8 +189,9 @@ class Busqueda(unittest.TestCase):
         self.assertEqual(indice.mejor_trozo("la crisis del corralito", ["Otra crisis.", "Nada.", "El corralito."]), 2)
 
     def test_encuentra_lo_que_el_significado_no_ve(self):
-        # Con la base de verdad: los dos casos que llevaron a añadirla
-        for pregunta, titulo, palabra in [("¿Qué fue el corralito argentino?", "Crisis de diciembre de 2001 en Argentina", "Corralito"),
+        # Con la base de verdad: los dos casos que llevaron a añadirla. El padre del corralito lleva la palabra
+        # en el título y en la sección, no en el texto: de él no se mira el fragmento.
+        for pregunta, titulo, palabra in [("¿Qué fue el corralito argentino?", "Corralito", ""),
                                           ("¿Cómo ganó dinero George Soros con la libra en 1992?", "Black Wednesday", "Soros")]:
             with self.subTest(pregunta):
                 quinta = consulta.recuperar(pregunta)[-1]

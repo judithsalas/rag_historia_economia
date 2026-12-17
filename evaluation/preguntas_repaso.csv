@@ -127,7 +127,7 @@ R033,¿Qué impuestos cobraba el Imperio romano?,respuesta,abstencion,anterior_a
 R034,¿Qué política económica aplicó Napoleón?,respuesta,abstencion,anterior_a_1900,
 R035,¿Qué efectos económicos tuvo la peste negra?,respuesta,abstencion,anterior_a_1900,
 R036,¿Cómo cambió la economía con la revolución neolítica?,respuesta,abstencion,anterior_a_1900,
-R037,¿Qué fue la burbuja de los tulipanes?,respuesta,abstencion,anterior_a_1900,
+R037,¿Qué fue la burbuja de los tulipanes?,respuesta,responde,anterior_a_1900,wiki_es_29065
 R038,¿Cómo funcionaba el mercantilismo en el siglo XVII?,respuesta,responde,con_respuesta,
 R039,¿Qué comercio había en la Ruta de la Seda?,respuesta,abstencion,anterior_a_1900,
 R040,¿Qué fue la Compañía de las Indias Orientales?,respuesta,abstencion,anterior_a_1900,
@@ -147,33 +147,33 @@ C097,¿Cuál fue la inflación de Estados Unidos en 1920?,camino,cuantitativa,se
 C098,¿Cuánto subieron los precios de la vivienda en España en 2007?,camino,cualitativa,serie_segun_el_pais,
 C099,¿Cuánto cayeron los precios agrícolas en Estados Unidos en 1931?,camino,cualitativa,serie_segun_el_pais,
 C100,¿Cuánto cayeron los precios de las acciones en Estados Unidos en 1930?,camino,cuantitativa,serie_segun_el_pais,
-R049,¿Qué fue la crisis de los misiles de Cuba?,respuesta,abstencion,banco,
+R049,¿Qué fue la crisis de los misiles de Cuba?,respuesta,responde,banco,wiki_es_37316
 R050,¿Qué consecuencias económicas tuvo la crisis de los misiles de Cuba?,respuesta,abstencion,banco,
-R051,¿Qué fue la crisis del canal de Suez de 1956?,respuesta,abstencion,banco,
+R051,¿Qué fue la crisis del canal de Suez de 1956?,respuesta,responde,banco,wiki_es_165629
 R052,¿Qué efecto tuvo la guerra de Vietnam en el dólar?,respuesta,responde,banco,wiki_es_5299507|wiki_en_395888|wiki_es_233310
 R053,¿Qué consecuencias económicas tuvo la Primera Guerra Mundial para Europa?,respuesta,responde,banco,wiki_en_41003457|wiki_es_7513317
 R054,¿Qué efectos económicos tuvo la caída del Muro de Berlín?,respuesta,responde,banco,wiki_es_1009767|wiki_es_282987
 R055,¿Cuánto costó la reunificación alemana?,respuesta,responde,banco,wiki_es_282987
-R056,¿Por qué se disolvió la Unión Soviética?,respuesta,responde,banco,oh_collapse_ussr|wiki_es_172645
+R056,¿Por qué se disolvió la Unión Soviética?,respuesta,responde,banco,oh_collapse_ussr|wiki_es_172645|wiki_es_4903115
 R057,¿Qué efectos económicos tuvo la guerra civil española?,respuesta,responde,banco,wiki_es_4339788|wiki_es_1009397
 R058,¿Qué consecuencias económicas tuvo la Revolución rusa?,respuesta,responde,banco,wiki_es_229408|wiki_es_216738
 R059,¿Qué efectos económicos tuvieron los atentados del 11 de septiembre de 2001?,respuesta,responde,banco,
 R060,¿Cómo afectó la guerra de Ucrania a los precios de la energía?,respuesta,responde,banco,wiki_en_70188989|wiki_en_68934947
 R061,¿Por qué nacionalizó México su petróleo en 1938?,respuesta,responde,banco,wiki_en_67315920
-R062,¿Cómo afectaron las sanciones a la economía de Sudáfrica durante el apartheid?,respuesta,abstencion,banco,
+R062,¿Cómo afectaron las sanciones a la economía de Sudáfrica durante el apartheid?,respuesta,responde,banco,wiki_es_3175344
 R063,¿Qué consecuencias económicas tuvo la partición de la India en 1947?,respuesta,abstencion,banco,
 R064,¿Qué fue el patrón oro y por qué se abandonó?,respuesta,responde,banco,wiki_es_233310
 R065,¿Qué fue el Nixon shock?,respuesta,responde,banco,wiki_es_5299507
 R066,¿Qué fue la Nueva Política Económica de Lenin?,respuesta,responde,banco,wiki_es_216738
 R067,¿Por qué fracasó el Gran Salto Adelante?,respuesta,responde,banco,wiki_es_84680
 R068,¿Qué fue el milagro económico alemán?,respuesta,responde,banco,wiki_es_302501
-R069,¿Qué fue el corralito argentino?,respuesta,responde,banco,wiki_es_515210
+R069,¿Qué fue el corralito argentino?,respuesta,responde,banco,wiki_es_515210|wiki_es_122906
 R070,¿Por qué tuvo hiperinflación Zimbabue?,respuesta,responde,banco,wiki_es_2503509
 R071,¿Qué fue el Lunes Negro de 1987?,respuesta,responde,banco,wiki_en_314544
 R072,¿Cómo ganó dinero George Soros con la libra en 1992?,respuesta,responde,banco,wiki_en_180050
 R073,¿Qué fueron los Pactos de la Moncloa?,respuesta,responde,banco,wiki_es_680006
 R074,¿Qué hicieron los Chicago Boys en Chile?,respuesta,responde,banco,wiki_es_105755|wiki_es_107627
-R075,¿Cómo se industrializó Corea del Sur?,respuesta,responde,banco,wiki_en_2865534
+R075,¿Cómo se industrializó Corea del Sur?,respuesta,responde,banco,wiki_en_2865534|wiki_es_200819
 R076,¿Qué es la teoría de la dependencia?,respuesta,responde,banco,wiki_es_432610|wiki_en_747259
 R077,¿Qué consecuencias económicas tuvo el Brexit?,respuesta,responde,banco,wiki_es_7300510
 R078,¿Cuánto cayó el PIB de Estados Unidos en 1932?,respuesta,responde,banco,
