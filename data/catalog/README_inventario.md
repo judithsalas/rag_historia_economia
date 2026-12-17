@@ -1,6 +1,6 @@
 # Inventario de fuentes del corpus de texto
 
-Versión 5 (16 dic 2026: la versión 4, tras una segunda auditoría de cobertura, y dos discursos en texto plano): **324 documentos** sobre **25 temas** de la
+Versión 6 (17 dic 2026: la versión 5 y 11 artículos sobre sucesos sin documento propio): **335 documentos** sobre **25 temas** de la
 economía mundial de 1900 a hoy. Es la entrada del paso 1a (extracción): el script lee `documentos.csv` y
 descarga cada fuente. También sirve para el entregable «Inventario de fuentes».
 
@@ -46,7 +46,7 @@ Ambos siguen las reglas de CSV del proyecto: UTF-8 con BOM, coma, una cabecera.
 | titulo, autor, anio | Identificación. En Wikipedia, `anio` es el año de la revisión comprobada |
 | tipo | `wikipedia`, `html`, `pdf`, `txt` (fichero de texto plano) o `repositorio` (página de un repositorio que enlaza el PDF) |
 | idioma | `es` o `en` (el modelo de embeddings es multilingüe) |
-| url | Enlace comprobado el 7 dic 2026 (los 32 artículos de la versión 4, el 15 dic 2026; los 2 textos planos de la versión 5, el 16 dic 2026) |
+| url | Enlace comprobado el 7 dic 2026 (los 32 artículos de la versión 4, el 15 dic 2026; los 2 textos planos de la versión 5, el 16 dic 2026; los 11 artículos de la versión 6, el 17 dic 2026) |
 | licencia | Condiciones de reutilización (ver criterio abajo) |
 | temas | Claves de `temas.csv` separadas por `\|` |
 | prioridad | 1 = núcleo, procesar primero; 2 = ampliación; 3 = opcional |
@@ -58,8 +58,8 @@ prioridad 1 y el inglés 2 o 3: el inglés añade detalle, pero repite contenido
 
 ## Cómo se ha comprobado
 
-- **Wikipedia**: los 265 títulos se consultaron en la API de MediaWiki (existencia,
-  redirecciones, `pageid`, última revisión y tamaño; en los 32 de la versión 4, también
+- **Wikipedia**: los 276 títulos se consultaron en la API de MediaWiki (existencia,
+  redirecciones, `pageid`, última revisión y tamaño; en los de las versiones 4 y 6, también
   que no fueran páginas de desambiguación).
 - **Webs y PDF institucionales**: respuesta 200 y título real de la página, o lectura del
   PDF (número de páginas y aviso de reproducción). Los informes del Banco Mundial, con su
@@ -78,7 +78,7 @@ prioridad 1 y el inglés 2 o 3: el inglés añade detalle, pero repite contenido
 
 | Licencia | Documentos | Uso en el corpus |
 |---|---|---|
-| CC BY-SA 4.0 (Wikipedia) | 265 | Sí, citando título, URL y revisión |
+| CC BY-SA 4.0 (Wikipedia) | 276 | Sí, citando título, URL y revisión |
 | Dominio público (Gobierno de EE. UU.) | 20 | Sí |
 | CC BY 3.0 IGO (Banco Mundial) | 19 | Sí, citando la fuente |
 | BIS, Banco de España (informe de la crisis), BCE | 5 | Sí: permiten uso docente o no comercial citando la fuente |
@@ -105,7 +105,7 @@ prioridad 1 y el inglés 2 o 3: el inglés añade detalle, pero repite contenido
 
 ## Volumen estimado y consecuencias
 
-- Wikipedia: 265 artículos, 16,3 MB de wikitexto ≈ **1,2 millones de palabras** de texto
+- Wikipedia: 276 artículos, 17,0 MB de wikitexto ≈ **1,2 millones de palabras** de texto
   plano (estimación con lo ya descargado: 90 palabras útiles por kB de wikitexto en
   español y 63 en inglés; la versión 3 estimaba más de la cuenta).
 - Los PDF largos (FCIC 663 páginas, Banco de España 257, BCE 158, informes del Banco
@@ -200,6 +200,8 @@ Sucesos comprobados, por tema:
 - T19 (inflación de 2021-2023) es el tema con menos texto en el corpus: 42 padres, todos en
   inglés. Lo que el inventario tiene de él sin descargar son informes en PDF (Banco de
   España, BIS y Banco Mundial).
-- Quedan sin descargar 83 artículos de Wikipedia de prioridad 2 o 3 (46 en inglés): casi
-  todos son la versión en el otro idioma de sucesos que ya tienen documento propio.
+- Quedan sin descargar 46 artículos de Wikipedia, todos en inglés: casi todos son la versión
+  en el otro idioma de sucesos que ya tienen documento propio.
+- «Guerra civil española» y «Guerra de Vietnam» se probaron y se dejaron fuera (17 dic): son
+  179 padres casi todos militares que aparecían al preguntar por otros temas.
 - Informes Económicos del Presidente históricos (1947–1994) en FRASER.
