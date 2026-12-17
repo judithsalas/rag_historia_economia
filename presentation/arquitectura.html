@@ -7,7 +7,7 @@
 <!--
   Diapositiva de 1920 × 1080 que se ajusta a cualquier pantalla. No necesita conexión.
 
-  Se lee de arriba abajo: la pregunta se parte en dos caminos y los dos vuelven a juntarse en la respuesta.
+  Se lee de arriba abajo: primero el indexado, que se hace antes de preguntar; después la pregunta se parte en dos caminos y los dos vuelven a juntarse en la respuesta.
   Al abrirla se monta sola en unos 24 segundos y se queda completa.
     →, espacio, AvPág o clic   paso siguiente (1 los datos, 2 la pregunta, 3 buscar, 4 redactar y comprobar, 5 las cifras, completa)
     ←, RePág                   paso anterior
@@ -32,31 +32,37 @@
   #lamina { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; overflow: hidden; }
   #lamina > * { position: absolute; }
 
-  h1 { left: 96px; top: 40px; font: 400 54px/1.1 var(--titulo); letter-spacing: -0.01em; white-space: nowrap; }
+  h1 { left: 96px; top: 22px; font: 400 52px/1.1 var(--titulo); letter-spacing: -0.01em; white-space: nowrap; }
   h2 { font: 400 42px/1 var(--titulo); }
   h3 { font-size: 30px; line-height: 1.15; font-weight: 680; }
   p { font-size: 24px; line-height: 1.32; }
   b { font-weight: 680; }
 
+  /* El indexado: se hace una vez, antes de cualquier pregunta */
+  #indexado { left: 96px; top: 92px; width: 1728px; height: 94px; padding: 0 32px; display: flex; align-items: center; justify-content: space-between;
+              border: 3px dashed #9aa8a0; border-radius: 10px; white-space: nowrap; }
+  #indexado p { font-size: 24px; line-height: 1.25; }
+  #indexado p span { font-size: 21px; color: var(--suave); }
+  #indexado h2 { font-size: 38px; }
+  #indexado .azul { padding-left: 30px; border-left: 3px solid #c3ccc5; }
+  #indexado svg { flex: none; }
+
   /* La pregunta y las reglas que la reparten */
-  #pregunta { left: 96px; top: 122px; width: 1728px; height: 84px; padding: 0 32px; display: flex; align-items: center;
+  #pregunta { left: 96px; top: 198px; width: 1728px; height: 68px; padding: 0 32px; display: flex; align-items: center;
               background: var(--tinta); color: #f4f6f3; border-radius: 10px; }
   #pregunta p { font: 400 36px/1.3 var(--titulo); white-space: nowrap; clip-path: inset(0 calc(100% - 100% * var(--v, 1)) -12px 0); }
   #pregunta span { text-decoration: underline; text-decoration-thickness: 4px; text-underline-offset: 8px; }
   #pregunta .va-a-textos { text-decoration-color: #7cc5a3; }
   #pregunta .va-a-cifras { text-decoration-color: #8db4ea; }
-  #reglas { left: 904px; top: 226px; width: 400px; height: 48px; display: grid; place-items: center; border: 3px solid var(--tinta); border-radius: 10px; }
+  #reglas { left: 904px; top: 292px; width: 400px; height: 42px; display: grid; place-items: center; border: 3px solid var(--tinta); border-radius: 10px; }
   #reglas p { font-weight: 650; line-height: 1; }
 
   /* Los dos caminos */
-  .camino { top: 292px; height: 536px; }
+  .camino { top: 350px; height: 478px; }
   .camino.textos { left: 96px; width: 1136px; background: var(--verde-claro); }
   .camino.cifras { left: 1264px; width: 560px; background: var(--azul-claro); }
   .camino h2 { position: absolute; left: 32px; top: 14px; white-space: nowrap; }
-  .camino p { position: absolute; left: 32px; top: 70px; white-space: nowrap; }
-  .camino dl { position: absolute; left: 32px; top: 68px; width: 1080px; display: grid; grid-template-columns: 250px 1fr auto; row-gap: 2px; font-size: 22px; line-height: 1.3; white-space: nowrap; }
-  .camino dt { grid-column: 1; font-weight: 680; }
-  .camino dd { margin: 0; }
+  .camino p { position: absolute; right: 32px; top: 24px; font-size: 22px; white-space: nowrap; }
   .medida { color: var(--verde); font-weight: 680; }
   .textos h2 { color: var(--verde); }
   .cifras h2, .azul { color: var(--azul); }
@@ -112,13 +118,24 @@
 <main id="lamina">
   <h1>RAG con dos caminos: los textos se buscan, las cifras se consultan</h1>
 
-  <!-- 1. Los datos -->
+  <!-- 1. Los datos: el indexado y lo que deja preparado -->
+  <section id="indexado" data-paso="1">
+    <div><h2>Indexado</h2><p><span>antes de preguntar</span></p></div>
+    <p><b>243 documentos</b><br><span>Wikipedia, PDF, TXT, web</span></p>
+    <svg width="34" height="20"><use href="#punta"/></svg>
+    <p><b>3.773 padres</b><br><span>hasta 400 palabras</span></p>
+    <svg width="34" height="20"><use href="#punta"/></svg>
+    <p><b>45.814 hijas</b><br><span>de 30 palabras</span></p>
+    <svg width="34" height="20"><use href="#punta"/></svg>
+    <p><b>Embeddings</b><br><span>MiniLM, 384 dim.</span></p>
+    <svg width="34" height="20"><use href="#punta"/></svg>
+    <p><b>Chroma</b><br><span>vectores</span></p>
+    <p class="azul"><b>22 series en CSV</b><br><span>20.539 datos oficiales</span></p>
+  </section>
+  <svg width="0" height="0"><defs><path id="punta" d="M 2 10 H 31 M 22 2 L 31 10 L 22 18" fill="none" stroke="#1d5a46" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></defs></svg>
   <div class="camino textos"><h2>Textos: recuperación híbrida</h2>
-    <dl data-paso="1">
-      <dt>Chunking padre-hija</dt><dd>3.773 padres de hasta 400 palabras, 45.814 hijas de 30</dd><dd class="medida">Recall@4: de 45 a 80 %</dd>
-      <dt>Embeddings</dt><dd>MiniLM multilingüe, 384 dimensiones; Chroma, coseno</dd>
-    </dl></div>
-  <div class="camino cifras"><h2>Cifras: consulta exacta</h2><p data-paso="1"><b>20.539</b> datos de <b>22</b> series</p></div>
+    <p class="medida" data-paso="1">Buscar en hijas, Recall@4: de 45 a 80 %</p></div>
+  <div class="camino cifras"><h2>Cifras: consulta exacta</h2></div>
   <canvas id="esfera" data-paso="1" role="img" aria-label="Esfera con una muestra de fragmentos. La pregunta es el polo y cada fragmento está a su ángulo real de ella; los cinco más cercanos, dentro del umbral."></canvas>
 
   <!-- 2. La pregunta -->
@@ -136,7 +153,7 @@
   <section id="modelo" class="pieza" data-paso="4" data-de=".06" data-a=".14">
     <svg width="164" height="200" viewBox="0 0 164 200" id="escribe" aria-hidden="true"></svg>
     <h3>LLM</h3>
-    <p>redacta con citas<br><span>API de Claude<br>o gemma4</span></p>
+    <p>redacta con citas<br><span>API de Claude</span></p>
   </section>
   <section id="codigo" class="pieza" data-paso="4" data-de=".5" data-a=".58">
     <svg width="164" height="200" viewBox="0 0 164 200" id="revisa" aria-hidden="true"></svg>
@@ -237,9 +254,9 @@ const escritas = hoja("escribe"), revisadas = hoja("revisa");
 
 /* ---------- Flechas, con un punto que las recorre */
 const FLECHAS = [   // paso, color, trazado, tramo del paso en que se dibuja
-  [2, "tinta", "M 1104 206 V 222", 0.5, 0.56],
-  [2, "verde", "M 904 250 H 676 Q 664 250 664 262 V 286", 0.68, 0.95],
-  [2, "azul", "M 1304 250 H 1532 Q 1544 250 1544 262 V 286", 0.68, 0.95],
+  [2, "tinta", "M 1104 266 V 288", 0.5, 0.56],
+  [2, "verde", "M 904 313 H 676 Q 664 313 664 325 V 344", 0.68, 0.95],
+  [2, "azul", "M 1304 313 H 1532 Q 1544 313 1544 325 V 344", 0.68, 0.95],
   [3, "verde", "M 500 556 H 560", 0.7, 0.82],
   [4, "tinta", "M 760 556 H 804", 0, 0.08],
   [4, "tinta", "M 988 556 H 1018", 0.44, 0.52],
