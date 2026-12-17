@@ -101,7 +101,7 @@ PIDE_CIFRA = re.compile(r"cu[aá]nt[oa]s?\b|qu[eé] (?:valor|nivel|tasa|porcenta
                         r"|c[oó]mo evolucion|evoluci[oó]n d|how much|how many", re.I)
 # «¿Cuál fue…?» puede pedir una cifra o una causa: solo cuenta si no hay al lado una palabra de explicación.
 QUIZA_CIFRA = re.compile(r"cu[aá]l (?:fue|era|es|ha sido)|what was", re.I)
-PIDE_EXPLICACION = re.compile(r"por qu[eé]|causa|factor|consecuenc|impacto|origen|expl[ií]ca|qui[eé]n|papel d"
+PIDE_EXPLICACION = re.compile(r"por qu[eé]|caus[aoó]|factor|consecuenc|impacto|origen|expl[ií]ca|qui[eé]n|papel d"
                               r"|c[oó]mo (?:afect|influy|se produjo|funcion|se lleg|respond)"
                               r"|qu[eé] (?:fue|es|era|son|fueron|cambi|pas[oó]|ocurri|signific|papel|medidas|efecto)"
                               r"|\bwhy\b|how did", re.I)
@@ -110,6 +110,8 @@ DURACION = re.compile(r"cu[aá]nto (?:tiempo|dur[oó]|tard[oó])|cu[aá]ntos (?:
 # «¿Cuánto subió…?» pide un cambio, no un nivel: con un solo año se calcula respecto al año anterior.
 SUBE_O_BAJA = re.compile(r"\b(?:subi|baj(?:[oó]\b|aron|ada)|cay|ca[ií]d|creci|aument|disminu|descen|redu[jc]"
                          r"|apreci|depreci|devalu|encareci|abarat|hundi|desplom|rose|fell|increase|decrease)", re.I)
+BASE_PIB = re.compile(r"(?:porcentaje|proporci[oó]n|parte|peso|%|por ciento)\s+(?:del|en el|sobre el|respecto al)\s+"
+                      r"(?:PIB|producto (?:interior|interno) bruto)\b", re.I)
 INFLACION = re.compile(r"\b(?:in|de)fla(?:ci|ti)", re.I)
 COMPARA = re.compile(r"\bcompar", re.I)
 # «¿Qué fue la crisis de deuda…?» pide una definición: que nombre una serie («deuda») no la hace de cifras.
@@ -269,8 +271,19 @@ DE_OTRA_COSA = (r"(?!\s+(?:del?(?:\s+l[oa]s?)?|of(?:\s+the)?)\s+(?!(?:consumo|" 
 
 
 @lru_cache(maxsize=None)
+def en_corto(texto):
+    """Un texto sin tildes y en minúsculas, con las formas largas del PIB en la corta.
+
+    «Producto Interior Bruto por habitante» y «PIB per cápita» son lo mismo. Sin esto, la primera se leía
+    como «producto interior bruto», que es el PIB total.
+    """
+    texto = sin_acentos(texto).lower()
+    texto = re.sub(r"\bproductos? (?:interior|interno) brutos?\b", "pib", texto)
+    return re.sub(r"\bpor (?:habitante|persona|cabeza)\b", "per capita", texto)
+
+
 def nombres_de_series():
-    """Nombres y sinónimos con que el catálogo llama a sus series, sin tildes y en minúsculas: nombre → ids.
+    """Nombres y sinónimos con que el catálogo llama a sus series, en corto: nombre → ids.
 
     Se quedan fuera los que son nombres de ámbitos («Estados Unidos») y los sinónimos que son nombres
     propios («Gran Depresión», «Bretton Woods»): nombran un suceso o un lugar, no una magnitud.
@@ -282,7 +295,7 @@ def nombres_de_series():
     for indicador_id, fila in catalogo.items():
         sinonimos = [nombre for nombre in fila["sinonimos"].split("|") if not re.search(r"\b[A-ZÁÉÍÓÚÑ][a-záéíóúñ]", nombre)]
         for nombre in [fila["nombre_es"], fila["nombre_en"], *sinonimos]:
-            clave = sin_acentos(nombre.strip()).lower()
+            clave = en_corto(nombre.strip())
             if clave and clave not in de_ambito:
                 nombres.setdefault(clave, set()).add(indicador_id)
     de_cambio = {indicador_id for indicador_id, fila in catalogo.items() if fila["concepto"] == CONCEPTO_DE_MONEDAS}
@@ -299,15 +312,39 @@ def monedas_de(pregunta):
     return [codigo for codigo in series.cargar()[1] if codigo in hallados]
 
 
-def series_nombradas(texto):
-    """Series cuyo nombre aparece tal cual en un texto, y el texto sin esos nombres (sin tildes, en minúsculas)."""
-    nombradas, resto = set(), sin_acentos(texto).lower()
+def magnitudes_nombradas(texto):
+    """Por cada nombre de serie que aparece tal cual en un texto, las series que se llaman así; y el texto sin esos nombres."""
+    resto = en_corto(texto)
+    halladas = []
     for nombre, ids in sorted(nombres_de_series().items(), key=lambda par: -len(par[0])):   # «PIB per cápita» antes que «PIB»
         patron = re.compile(r"(?<!\w)" + re.escape(nombre) + r"(?!\w)" + (DE_OTRA_COSA if nombre in PRECIOS else ""))
         if patron.search(resto):
-            nombradas |= ids
+            halladas.append(ids)
             resto = patron.sub(lambda hallado: "·" * len(hallado.group()), resto)
-    return nombradas, resto
+    return halladas, resto
+
+
+def series_nombradas(texto):
+    """Las series que nombra un texto, todas juntas, y el texto sin sus nombres."""
+    halladas, resto = magnitudes_nombradas(texto)
+    return set().union(*halladas), resto
+
+
+def otra_magnitud(halladas, indicador, resto, ambitos, anios):
+    """El concepto de la segunda magnitud que nombra una pregunta («el petróleo y la inflación»), o None.
+
+    Es el de la primera magnitud nombrada que no puede ser la principal. Un tipo de cambio no acompaña a
+    nada: necesita una moneda, y «dólar» sale en preguntas que no tratan de él. Tampoco el PIB, si la
+    principal se mide en porcentaje de él («¿cuánto pesaba el comercio en el PIB?»).
+    """
+    catalogo = series.cargar()[0]
+    principal = catalogo[indicador]["concepto"]
+    for ids in halladas:
+        conceptos = {catalogo[otro]["concepto"] for otro in ids}
+        es_la_base = catalogo[indicador]["unidad"] == "% del PIB" and any(concepto.startswith("pib") for concepto in conceptos)
+        if principal not in conceptos and CONCEPTO_DE_MONEDAS not in conceptos and not es_la_base:
+            return catalogo[serie_de(resto, con_mas_dato(ids, ambitos, anios))[0]]["concepto"]
+    return None
 
 
 def con_mas_dato(nombradas, ambitos, anios):
@@ -355,7 +392,10 @@ def interpretar(pregunta):
     # Si la pregunta nombra una serie tal cual («paro», «población»), se elige entre las nombradas:
     # el vector de una pregunta muy corta («Paro en en») no se parece a nada. Y, de ellas, entre las
     # que tienen el dato.
-    nombradas, sobrante = series_nombradas(resto)
+    # «Qué porcentaje del PIB representaba el turismo» no pregunta por el PIB: es la base del porcentaje.
+    resto = BASE_PIB.sub(" ", resto)
+    halladas, sobrante = magnitudes_nombradas(resto)
+    nombradas = set().union(*halladas)
     indicador, parecido = serie_de(resto, con_mas_dato(nombradas, ambitos, anios)) if resto else (None, 0.0)
     solo_serie = bool(nombradas) and not set(re.findall(r"\w+", sobrante)) - RELLENO
     # En una pregunta de tipo de cambio que no nombra ningún país, la moneda dice cuál es.
@@ -387,7 +427,8 @@ def interpretar(pregunta):
 
     lectura = {"pregunta": pregunta, "tipo": tipo, "ambitos": ambitos, "desconocidos": desconocidos,
                "anios": anios, "rango": None, "mes": None, "periodo": periodo, "aproximados": aproximados,
-               "indicador": indicador, "parecido": round(parecido, 3), "nombradas": sorted(nombradas)}
+               "indicador": indicador, "parecido": round(parecido, 3), "nombradas": sorted(nombradas),
+               "otro_concepto": otra_magnitud(halladas, indicador, resto, ambitos, anios) if anios and halladas else None}
     if rango:
         desde, hasta = sorted(int(anio) for anio in rango.groups() if anio)
         lectura["rango"] = (desde, hasta) if desde < hasta else None
@@ -652,6 +693,23 @@ def cifras(lectura, primera_referencia=1, concepto=None, tablas=None):
                                 + ("Cobertura: " + "; ".join(cobertura) + "." if cobertura else
                                    "Ninguna serie de ese concepto cubre los ámbitos de la pregunta."))
     return lineas, notas, referencias, motivo
+
+
+def cifras_pedidas(lectura, primera_referencia=1, concepto=None, tablas=None):
+    """Las cifras de la magnitud principal y, si la pregunta nombra otra y hay dato, también las suyas (ver cifras)."""
+    lineas, notas, referencias, motivo = cifras(lectura, primera_referencia, concepto, tablas)
+    if lineas and lectura["otro_concepto"] and not concepto:
+        suyas, sus_notas, sus_referencias, _ = cifras(lectura, primera_referencia + len(referencias), lectura["otro_concepto"], tablas)
+        lineas = lineas + ([""] if suyas else []) + suyas
+        notas = notas + [nota for nota in sus_notas if nota not in notas] if suyas else notas
+        referencias = referencias + sus_referencias
+    return lineas, notas, referencias, motivo
+
+
+def conceptos_de(referencias):
+    """Los conceptos de las series a las que apuntan unas referencias (ver referencia_de_serie)."""
+    return {fila["concepto"] for fila in series.cargar()[0].values()
+            if any(f"— serie {fila['codigo_fuente']}:" in referencia for referencia in referencias)}
 
 
 # ---------------------------------------------------------------- 3. Documentos
@@ -1189,7 +1247,7 @@ def responder(pregunta, modelo=MODELO, avisar=None):
 
     lineas, sin_dato, de_crisis = [], "", None
     if lectura["tipo"] == "cuantitativa":
-        lineas, notas, suyas, sin_dato = cifras(lectura, concepto=concepto, tablas=resultado["tablas"])
+        lineas, notas, suyas, sin_dato = cifras_pedidas(lectura, concepto=concepto, tablas=resultado["tablas"])
         avisar("cifras", con_dato=bool(lineas))
 
     # Los documentos se miran si la pregunta no es solo de cifras o si las series no tienen la cifra pedida:
@@ -1243,8 +1301,8 @@ def responder(pregunta, modelo=MODELO, avisar=None):
 
     if lectura["tipo"] == "mixta":
         # Las referencias de las series se numeran detrás de las de los documentos.
-        lineas, notas, suyas, sin_dato = cifras(lectura, primera_referencia=len(validas) + 1, concepto=concepto,
-                                                tablas=resultado["tablas"])
+        lineas, notas, suyas, sin_dato = cifras_pedidas(lectura, primera_referencia=len(validas) + 1, concepto=concepto,
+                                                        tablas=resultado["tablas"])
         avisar("cifras", con_dato=bool(lineas))
     elif partes and de_crisis and de_crisis[0]:
         # Si los documentos no responden, los cálculos tampoco salen: acompañan a una explicación.

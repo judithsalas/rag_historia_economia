@@ -586,6 +586,41 @@ class CalculosDeCrisis(unittest.TestCase):
         self.assertNotIn("Cifras (", responder(PLAN_MARSHALL, "El Plan Marshall fue un programa de ayuda [1].")["respuesta"])
 
 
+class Magnitudes(unittest.TestCase):
+    """Qué serie se entiende cuando la pregunta la nombra de otra manera, o nombra dos."""
+
+    def lee(self, pregunta):
+        lectura = consulta.interpretar(pregunta)
+        concepto = series.cargar()[0][lectura["indicador"]]["concepto"] if lectura["nombradas"] else None
+        return lectura["tipo"], concepto, lectura["otro_concepto"]
+
+    def test_nombres_largos_del_pib(self):
+        for pregunta, concepto in [("¿Cuál fue el Producto Interior Bruto por habitante de Francia en 1990?", "pib_per_capita"),
+                                   ("¿Cuál fue el producto interno bruto por persona de Italia en 1990?", "pib_per_capita"),
+                                   ("¿Cómo evolucionó el PIB real de Francia entre 2000 y 2010?", "pib_real_nivel"),
+                                   ("¿Cómo evolucionó el crecimiento del PIB real de Francia entre 2000 y 2010?", "pib_real_crecimiento")]:
+            with self.subTest(pregunta):
+                self.assertEqual(self.lee(pregunta), ("cuantitativa", concepto, None))
+
+    def test_el_pib_como_base_de_un_porcentaje_no_es_la_magnitud(self):
+        self.assertEqual(self.lee("¿Qué porcentaje del PIB de Francia representaba la agricultura en 1990?")[1], None)
+        self.assertEqual(self.lee("¿Qué porcentaje del PIB era la deuda pública de España en 2010?")[1:], ("deuda_publica", None))
+        self.assertEqual(self.lee("¿Cuánto pesaba el comercio exterior en el PIB de Francia en 2000?")[1:], ("apertura_comercial", None))
+
+    def test_que_causo_pide_una_explicacion(self):
+        self.assertEqual(self.lee("¿Qué causó la inflación en Francia en 1974 y cuánto subió?")[0], "mixta")
+
+    def test_dos_magnitudes_salen_las_dos(self):
+        pregunta = "¿Cómo evolucionaron el paro y la inflación en España entre 2008 y 2013?"
+        self.assertEqual(set(self.lee(pregunta)[1:]), {"desempleo", "inflacion"})
+        respuesta = responder(pregunta, ABSTENCION)["respuesta"]
+        self.assertIn("Tasa de paro (% de la población activa) [", respuesta)
+        self.assertIn("Inflación (IPC) (% anual) [", respuesta)
+        self.assertIn("\n[1] ", respuesta)
+        self.assertIn("\n[2] ", respuesta)
+        self.assertEqual(respuesta.count("Notas y limitaciones:"), 1)
+
+
 class Redaccion(unittest.TestCase):
     """Lo que el código hace con lo que el modelo devuelve."""
 
