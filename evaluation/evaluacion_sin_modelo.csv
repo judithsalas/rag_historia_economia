@@ -1,0 +1,49 @@
+﻿id,grupo,tipo,camino,camino_correcto,llega_al_modelo,da_cifras,mejor_similitud,evidencias,recall,precision,puesto,n_series,n_series_halladas,n_valores,n_valores_hallados,n_cifras,n_cifras_correctas,segundos,pegas
+P01,enunciado,cualitativa,cualitativa,1,1,0,0.797,wiki_es_33437|wiki_es_91615|wiki_es_33437|wiki_es_33437|wiki_es_33437,0.667,1.0,1,0,0,0,0,0,0,2.245,
+P02,enunciado,cualitativa,cualitativa,1,1,0,0.849,wiki_en_395888|wiki_en_395888|wiki_en_395888|wiki_en_395888|wiki_es_6825242,0.5,1.0,1,0,0,0,0,0,0,0.068,
+P03,enunciado,cualitativa,cualitativa,1,1,0,0.73,wiki_es_33437|wiki_es_1783524|wiki_es_1783524|wiki_es_91615|wiki_es_132405,0.75,0.8,1,0,0,0,0,0,0,0.066,
+P04,enunciado,cuantitativa,cuantitativa,1,0,1,,,,,,1,1,8,8,8,8,0.013,
+P05,enunciado,mixta,mixta,1,1,1,0.8,wiki_es_125121|wiki_es_124925|wiki_es_124925|wiki_es_44580|wiki_es_120047,0.667,0.6,1,2,1,0,0,10,10,0.058,sin la serie petroleo_wti_fred
+P06,enunciado,cuantitativa,cuantitativa,1,0,1,,,,,,2,1,2,2,5,5,0.013,sin la serie pib_real_crec_bm
+P07,enunciado,cuantitativa,cuantitativa,1,0,1,,,,,,1,1,7,7,25,25,0.012,
+P08,enunciado,cuantitativa,cuantitativa,1,0,1,,,,,,1,1,4,4,71,71,0.008,
+P09,cobertura,cualitativa,cualitativa,1,1,0,0.774,wiki_en_735925|wiki_en_735925|wiki_en_735925|wiki_en_735925|wiki_es_91615,1.0,0.8,1,0,0,0,0,0,0,0.049,
+P10,cobertura,cualitativa,cualitativa,1,1,0,0.777,wiki_es_640929|oh_dawes_young|wiki_es_640929|wiki_es_7513317|wiki_es_640929,1.0,0.4,2,0,0,0,0,0,0,0.057,
+P11,cobertura,cualitativa,cualitativa,1,1,0,0.831,wiki_en_164397|wiki_en_164397|wiki_en_164397|wiki_en_164397|wiki_en_164397,1.0,1.0,1,0,0,0,0,0,0,0.063,
+P12,cobertura,cualitativa,cualitativa,1,1,0,0.84,wiki_es_30698|wiki_es_30698|wiki_es_30698|wiki_es_37316|wiki_es_807718,1.0,0.6,1,0,0,0,0,0,0,0.065,
+P13,cobertura,cualitativa,cualitativa,1,1,0,0.659,wiki_es_2600923|wiki_es_2600923|wiki_es_4791163|wiki_es_2600923|wiki_es_84083,0.667,0.8,1,0,0,0,0,0,0,0.055,
+P14,cobertura,cualitativa,cualitativa,1,1,0,0.518,bde_crisis_2008_2014|bde_crisis_2008_2014|wiki_es_6921074|wiki_en_2865534|bde_crisis_2008_2014,0.333,0.6,1,0,0,0,0,0,0,0.06,
+P15,cobertura,cualitativa,cualitativa,1,1,0,0.709,doc_hoover_1929_1932|doc_hoover_1929_1932|oh_protectionism|doc_hoover_1929_1932|wiki_es_33437,1.0,0.6,1,0,0,0,0,0,0,0.056,
+P16,cobertura,cualitativa,cualitativa,1,1,0,0.771,wiki_en_2911169|wiki_en_2911169|wiki_en_2911169|wiki_en_395888|wiki_es_125121,1.0,0.6,1,0,0,0,0,0,0,0.056,
+P17,cobertura,cuantitativa,cuantitativa,1,0,1,,,,,,1,1,1,1,1,1,0.012,
+P18,cobertura,cuantitativa,cuantitativa,1,0,1,,,,,,2,2,3,3,5,5,0.013,
+P19,cobertura,cuantitativa,cuantitativa,1,0,1,,,,,,1,1,1,1,2,2,0.009,
+P20,cobertura,cuantitativa,cuantitativa,1,0,1,,,,,,2,2,4,4,12,12,0.008,
+P21,cobertura,cuantitativa,cuantitativa,1,0,1,,,,,,1,1,2,2,4,4,0.008,
+P22,cobertura,cuantitativa,cuantitativa,1,0,1,,,,,,1,1,1,1,2,2,0.007,
+P23,cobertura,cuantitativa,cuantitativa,1,0,1,,,,,,1,1,1,1,2,2,0.008,
+P24,cobertura,cuantitativa,cuantitativa,1,0,1,,,,,,1,1,3,3,4,4,0.008,
+P25,cobertura,mixta,mixta,1,1,1,0.871,wiki_es_1676706|wiki_es_498581|wiki_es_1676706|wiki_es_1676706|wiki_es_59872,1.0,0.6,1,1,1,1,1,2,2,0.052,
+P26,cobertura,mixta,cuantitativa,0,0,1,,,0.0,0.0,,1,1,3,3,3,3,0.014,camino cuantitativa; los documentos no llegan al modelo
+P27,cobertura,mixta,mixta,1,1,1,0.835,wiki_es_9919041|wiki_es_1121122|wiki_en_38254885|wiki_es_9919041|wiki_es_132405,1.0,0.4,1,1,1,2,2,9,9,0.053,
+P28,cobertura,sin_respuesta,cualitativa,,0,0,0.461,wiki_en_735925|wiki_es_1783524|wiki_es_9719589|wiki_en_19595201,,,,0,0,0,0,0,0,0.033,
+P29,cobertura,sin_respuesta,cuantitativa,,1,0,0.766,wiki_en_63462234|wiki_en_64171051|wiki_es_1841629|wiki_en_64171051|wiki_es_168948,,,,0,0,0,0,0,0,0.052,
+P30,cobertura,sin_respuesta,cualitativa,,1,0,0.55,wiki_en_395888|wiki_es_33437|wiki_en_395888|wiki_es_2635905|wiki_es_1937591,,,,0,0,0,0,0,0,0.056,
+P31,cobertura,premisa_falsa,cualitativa,,1,0,0.704,wiki_es_1013|wiki_es_1013|wiki_es_7513317|wiki_es_3803847|wiki_es_3954936,,,,0,0,0,0,0,0,0.058,
+P32,cobertura,premisa_falsa,cualitativa,,1,0,0.756,wiki_es_4999|wiki_es_4999|wiki_es_4999|wiki_es_139683|wiki_es_7162,,,,0,0,0,0,0,0,0.055,
+P33,cobertura,premisa_falsa,cuantitativa,,0,1,,,,,,1,1,1,1,2,2,0.013,
+P34,a_ciegas,cualitativa,cualitativa,1,1,0,0.782,wiki_en_7062377|oh_marshall_plan|wiki_es_66955|wiki_en_24854552|wiki_es_66955,1.0,0.6,2,0,0,0,0,0,0,0.048,
+P35,a_ciegas,cualitativa,cualitativa,1,1,0,0.786,wiki_es_4925570|wiki_es_4925570|wiki_es_4925570|wiki_es_4925570|wiki_es_33437,0.0,0.0,,0,0,0,0,0,0,0.052,ningún documento esperado entre las evidencias
+P36,a_ciegas,sin_respuesta,cualitativa,,1,0,0.791,wiki_es_7539728|wiki_es_7539728|wiki_es_480206|wiki_es_457186|wiki_es_1009397,,,,0,0,0,0,0,0,0.062,
+P37,a_ciegas,sin_respuesta,cualitativa,,1,0,0.727,wiki_en_41003457|wiki_en_41003457|wiki_en_7062377|wiki_en_41003457|wiki_es_132405,,,,0,0,0,0,0,0,0.058,
+P38,a_ciegas,cualitativa,cualitativa,1,1,0,0.739,wiki_es_390652|wiki_es_3175344|wiki_es_390652|wiki_es_390652|wiki_es_390652,0.5,0.8,1,0,0,0,0,0,0,0.06,
+P39,a_ciegas,cualitativa,cualitativa,1,1,0,0.823,bde_crisis_2008_2014|bde_crisis_2008_2014|bde_crisis_2008_2014|bde_crisis_2008_2014|wiki_es_1013,0.0,0.0,,0,0,0,0,0,0,0.055,ningún documento esperado entre las evidencias
+P40,a_ciegas,cualitativa,cualitativa,1,1,0,0.803,wiki_es_8660|wiki_es_8660|wiki_es_8660|wiki_es_8660|wiki_es_4999,1.0,0.8,1,0,0,0,0,0,0,0.052,
+P41,a_ciegas,sin_respuesta,cuantitativa,,1,0,0.71,wiki_es_5688|wiki_es_132405|wiki_es_5688|wiki_es_286361|wiki_es_41374,,,,0,0,0,0,0,0,0.064,
+P42,a_ciegas,cuantitativa,cuantitativa,1,0,1,,,,,,1,1,1,1,1,1,0.014,
+P43,a_ciegas,cuantitativa,cuantitativa,1,0,1,,,,,,1,1,1,1,2,2,0.013,
+P44,a_ciegas,cuantitativa,cuantitativa,1,0,1,,,,,,1,0,2,0,10,10,0.008,sin la serie pib_pc_real_bm; sin el valor 3595.95; sin el valor 6069.05
+P45,a_ciegas,sin_respuesta,cuantitativa,,1,0,0.801,wiki_es_140834|wiki_es_140834|wiki_es_140834|wiki_es_140834|wiki_es_807718,,,,0,0,0,0,0,0,0.048,
+P46,a_ciegas,cualitativa,mixta,0,1,0,0.835,wiki_es_2413753|wiki_es_515210|wiki_es_2413753|wiki_es_2413753|wiki_es_29567,0.333,0.6,1,0,0,0,0,0,0,0.057,camino mixta
+P47,a_ciegas,sin_respuesta,mixta,,1,1,0.822,wiki_es_1009397|wiki_es_4925570|wiki_es_3075551|wiki_es_1009397|wiki_es_41374,,,,0,0,0,0,10,10,0.056,da cifras
+P48,a_ciegas,cualitativa,mixta,0,1,0,0.819,wiki_es_484007|wiki_es_484007|wiki_es_484007|wiki_es_484007|wiki_es_150763,0.5,0.8,1,0,0,0,0,0,0,0.053,camino mixta

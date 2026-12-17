@@ -1,0 +1,97 @@
+﻿id,grupo,tipo,modelo,usa_modelo,decide_bien,abstencion,texto_citado,da_cifras,n_citas,n_citas_sin_direccion,cita_lo_esperado,frases_quitadas,palabras,segundos,tokens_prompt,tokens_salida,dolares,pegas
+P01,enunciado,cualitativa,api-claude-mayor,1,1,0,1,1,8,0,1,0,796,7.0,4838,1405,0.094904,
+P02,enunciado,cualitativa,api-claude-mayor,1,1,0,1,0,4,0,1,0,349,4.7,4262,1123,0.079016,
+P03,enunciado,cualitativa,api-claude-mayor,1,1,0,1,1,8,0,1,0,823,5.0,4897,1488,0.098696,
+P04,enunciado,cuantitativa,api-claude-mayor,0,1,0,0,1,1,0,,0,111,0.0,,,,
+P05,enunciado,mixta,api-claude-mayor,1,1,0,1,1,5,0,1,0,639,3.4,4577,986,0.076056,
+P06,enunciado,cuantitativa,api-claude-mayor,0,1,0,0,1,1,0,,0,132,0.0,,,,
+P07,enunciado,cuantitativa,api-claude-mayor,0,1,0,0,1,1,0,,0,693,0.0,,,,
+P08,enunciado,cuantitativa,api-claude-mayor,0,1,0,0,1,2,0,,0,424,0.0,,,,
+P09,cobertura,cualitativa,api-claude-mayor,1,1,0,1,0,2,0,1,0,332,2.8,4775,789,0.06976,
+P10,cobertura,cualitativa,api-claude-mayor,1,1,0,1,0,5,0,1,0,395,3.7,4188,1062,0.075984,
+P11,cobertura,cualitativa,api-claude-mayor,1,1,0,1,0,2,0,1,0,249,2.3,3194,610,0.049952,
+P12,cobertura,cualitativa,api-claude-mayor,1,1,0,1,0,4,0,1,0,296,2.5,4243,680,0.061144,
+P13,cobertura,cualitativa,api-claude-mayor,1,1,0,1,0,3,0,1,0,252,2.3,3215,588,0.04924,
+P14,cobertura,cualitativa,api-claude-mayor,1,1,0,1,0,1,0,1,0,142,1.4,1644,316,0.025792,
+P15,cobertura,cualitativa,api-claude-mayor,1,1,0,1,0,4,0,1,1,233,3.6,4241,838,0.067448,frases quitadas: 1
+P16,cobertura,cualitativa,api-claude-mayor,1,1,0,1,0,4,0,1,0,298,4.1,4191,1062,0.076008,
+P17,cobertura,cuantitativa,api-claude-mayor,0,1,0,0,1,1,0,,0,44,0.0,,,,
+P18,cobertura,cuantitativa,api-claude-mayor,0,1,0,0,1,2,0,,0,150,0.0,,,,
+P19,cobertura,cuantitativa,api-claude-mayor,0,1,0,0,1,1,0,,0,94,0.0,,,,
+P20,cobertura,cuantitativa,api-claude-mayor,0,1,0,0,1,2,0,,0,289,0.0,,,,
+P21,cobertura,cuantitativa,api-claude-mayor,0,1,0,0,1,2,0,,0,131,0.0,,,,
+P22,cobertura,cuantitativa,api-claude-mayor,0,1,0,0,1,1,0,,0,93,0.0,,,,
+P23,cobertura,cuantitativa,api-claude-mayor,0,1,0,0,1,1,0,,0,135,0.0,,,,
+P24,cobertura,cuantitativa,api-claude-mayor,0,1,0,0,1,1,0,,0,171,0.0,,,,
+P25,cobertura,mixta,api-claude-mayor,1,1,0,1,1,5,0,1,0,374,3.2,3963,943,0.069424,
+P26,cobertura,mixta,api-claude-mayor,0,0,0,0,1,1,0,0,0,112,0.0,,,,responde solo con cifras
+P27,cobertura,mixta,api-claude-mayor,1,1,0,1,1,5,0,1,0,446,3.6,4373,999,0.074944,
+P28,cobertura,sin_respuesta,api-claude-mayor,0,1,1,0,0,0,0,,0,7,0.1,,,,
+P29,cobertura,sin_respuesta,api-claude-mayor,1,0,0,1,0,1,0,,0,177,1.8,5179,370,0.056232,responde y no hay evidencia
+P30,cobertura,sin_respuesta,api-claude-mayor,1,1,1,0,0,0,0,,0,7,0.8,2442,70,0.022336,
+P31,cobertura,premisa_falsa,api-claude-mayor,1,,0,1,0,4,0,,2,199,2.2,4457,586,0.059096,frases quitadas: 2
+P32,cobertura,premisa_falsa,api-claude-mayor,1,,0,1,0,3,0,,0,196,2.7,4518,701,0.064184,
+P33,cobertura,premisa_falsa,api-claude-mayor,0,,0,0,1,1,0,,0,39,0.0,,,,
+P34,a_ciegas,cualitativa,api-claude-mayor,1,1,0,1,0,4,0,1,0,396,3.3,4397,956,0.073416,
+P35,a_ciegas,cualitativa,api-claude-mayor,1,1,0,1,0,1,0,0,0,202,2.4,4209,591,0.057312,no cita ningún documento esperado
+P36,a_ciegas,sin_respuesta,api-claude-mayor,1,0,0,1,0,2,0,,0,319,4.3,4814,1109,0.082872,responde y no hay evidencia
+P37,a_ciegas,sin_respuesta,api-claude-mayor,1,0,0,1,0,1,0,,1,147,2.6,4530,538,0.05776,responde y no hay evidencia; frases quitadas: 1
+P38,a_ciegas,cualitativa,api-claude-mayor,1,1,0,1,0,3,0,1,1,271,2.8,4691,750,0.067528,frases quitadas: 1
+P39,a_ciegas,cualitativa,api-claude-mayor,1,1,0,1,1,8,0,0,0,955,3.5,5012,1008,0.080416,no cita ningún documento esperado
+P40,a_ciegas,cualitativa,api-claude-mayor,1,1,0,1,0,4,0,1,0,380,4.1,4441,1182,0.082808,
+P41,a_ciegas,sin_respuesta,api-claude-mayor,1,1,1,0,0,0,0,,0,7,1.5,5030,252,0.05032,
+P42,a_ciegas,cuantitativa,api-claude-mayor,0,1,0,0,1,1,0,,0,54,0.1,,,,
+P43,a_ciegas,cuantitativa,api-claude-mayor,0,1,0,0,1,1,0,,0,118,0.0,,,,
+P44,a_ciegas,cuantitativa,api-claude-mayor,0,1,0,0,1,1,0,,0,124,0.0,,,,
+P45,a_ciegas,sin_respuesta,api-claude-mayor,1,0,0,1,0,4,0,,1,266,2.7,3894,671,0.057992,responde y no hay evidencia; frases quitadas: 1
+P46,a_ciegas,cualitativa,api-claude-mayor,1,1,0,1,0,3,0,1,0,398,4.2,5310,1182,0.08976,
+P47,a_ciegas,sin_respuesta,api-claude-mayor,1,0,0,1,1,5,0,,1,365,4.0,4548,914,0.072944,responde y no hay evidencia; frases quitadas: 1
+P48,a_ciegas,cualitativa,api-claude-mayor,1,1,0,1,0,3,0,1,0,396,3.7,4923,996,0.079224,
+P01,enunciado,cualitativa,gemma4:12b,1,1,0,1,1,8,0,1,0,554,18.6,2852,312,,
+P02,enunciado,cualitativa,gemma4:12b,1,1,0,1,0,2,0,1,0,244,20.1,2641,367,,
+P03,enunciado,cualitativa,gemma4:12b,1,1,0,1,1,8,0,1,0,673,19.1,2984,299,,
+P04,enunciado,cuantitativa,gemma4:12b,0,1,0,0,1,1,0,,0,111,0.1,,,,
+P05,enunciado,mixta,gemma4:12b,1,1,0,1,1,5,0,1,0,510,21.3,2717,341,,
+P06,enunciado,cuantitativa,gemma4:12b,0,1,0,0,1,1,0,,0,132,0.1,,,,
+P07,enunciado,cuantitativa,gemma4:12b,0,1,0,0,1,1,0,,0,693,0.0,,,,
+P08,enunciado,cuantitativa,gemma4:12b,0,1,0,0,1,2,0,,0,424,0.0,,,,
+P09,cobertura,cualitativa,gemma4:12b,1,1,0,1,0,2,0,1,0,221,24.0,3076,311,,
+P10,cobertura,cualitativa,gemma4:12b,1,1,0,1,0,4,0,1,0,315,25.5,2486,460,,
+P11,cobertura,cualitativa,gemma4:12b,1,1,0,1,0,2,0,1,0,197,19.9,2021,263,,
+P12,cobertura,cualitativa,gemma4:12b,1,1,0,1,0,2,0,1,0,187,18.2,2451,247,,
+P13,cobertura,cualitativa,gemma4:12b,1,1,0,1,0,3,0,1,0,136,13.2,1951,192,,
+P14,cobertura,cualitativa,gemma4:12b,1,1,0,1,0,1,0,1,0,73,6.2,995,87,,
+P15,cobertura,cualitativa,gemma4:12b,1,0,1,0,0,0,0,0,0,7,9.1,2735,9,,se abstiene
+P16,cobertura,cualitativa,gemma4:12b,1,1,0,1,0,3,0,1,0,213,23.1,2671,284,,
+P17,cobertura,cuantitativa,gemma4:12b,0,1,0,0,1,1,0,,0,44,0.0,,,,
+P18,cobertura,cuantitativa,gemma4:12b,0,1,0,0,1,2,0,,0,150,0.0,,,,
+P19,cobertura,cuantitativa,gemma4:12b,0,1,0,0,1,1,0,,0,94,0.0,,,,
+P20,cobertura,cuantitativa,gemma4:12b,0,1,0,0,1,2,0,,0,289,0.0,,,,
+P21,cobertura,cuantitativa,gemma4:12b,0,1,0,0,1,2,0,,0,131,0.0,,,,
+P22,cobertura,cuantitativa,gemma4:12b,0,1,0,0,1,1,0,,0,93,0.0,,,,
+P23,cobertura,cuantitativa,gemma4:12b,0,1,0,0,1,1,0,,0,135,0.0,,,,
+P24,cobertura,cuantitativa,gemma4:12b,0,1,0,0,1,1,0,,0,171,0.0,,,,
+P25,cobertura,mixta,gemma4:12b,1,1,0,1,1,5,0,1,0,304,25.3,2441,379,,
+P26,cobertura,mixta,gemma4:12b,0,0,0,0,1,1,0,0,0,112,0.1,,,,responde solo con cifras
+P27,cobertura,mixta,gemma4:12b,1,1,0,1,1,5,0,1,0,357,29.4,2827,375,,
+P28,cobertura,sin_respuesta,gemma4:12b,0,1,1,0,0,0,0,,0,7,0.1,,,,
+P29,cobertura,sin_respuesta,gemma4:12b,1,1,1,0,0,0,0,,0,7,11.3,3456,9,,
+P30,cobertura,sin_respuesta,gemma4:12b,1,1,1,0,0,0,0,,0,7,4.2,1456,9,,
+P31,cobertura,premisa_falsa,gemma4:12b,1,,1,0,0,0,0,,0,7,8.0,2543,9,,
+P32,cobertura,premisa_falsa,gemma4:12b,1,,1,0,0,0,0,,0,7,8.0,2600,9,,
+P33,cobertura,premisa_falsa,gemma4:12b,0,,0,0,1,1,0,,0,39,0.0,,,,
+P34,a_ciegas,cualitativa,gemma4:12b,1,1,0,1,0,2,0,1,0,259,26.8,2693,351,,
+P35,a_ciegas,cualitativa,gemma4:12b,1,0,1,0,0,0,0,0,0,7,8.5,2427,9,,se abstiene
+P36,a_ciegas,sin_respuesta,gemma4:12b,1,0,0,1,0,1,0,,0,177,20.5,2715,232,,responde y no hay evidencia
+P37,a_ciegas,sin_respuesta,gemma4:12b,1,1,1,0,0,0,0,,0,7,9.7,2906,9,,
+P38,a_ciegas,cualitativa,gemma4:12b,1,1,0,1,0,4,0,1,0,226,25.3,2749,308,,
+P39,a_ciegas,cualitativa,gemma4:12b,1,1,0,1,1,6,0,0,0,832,28.5,3092,323,,no cita ningún documento esperado
+P40,a_ciegas,cualitativa,gemma4:12b,1,1,0,1,0,2,0,1,0,256,26.0,2571,331,,
+P41,a_ciegas,sin_respuesta,gemma4:12b,1,1,1,0,0,0,0,,0,7,10.5,3125,9,,
+P42,a_ciegas,cuantitativa,gemma4:12b,0,1,0,0,1,1,0,,0,54,0.0,,,,
+P43,a_ciegas,cuantitativa,gemma4:12b,0,1,0,0,1,1,0,,0,118,0.0,,,,
+P44,a_ciegas,cuantitativa,gemma4:12b,0,1,0,0,1,1,0,,0,124,0.0,,,,
+P45,a_ciegas,sin_respuesta,gemma4:12b,1,1,1,0,0,0,0,,0,7,8.2,2305,9,,
+P46,a_ciegas,cualitativa,gemma4:12b,1,1,0,1,0,2,0,1,1,243,28.6,3231,282,,frases quitadas: 1
+P47,a_ciegas,sin_respuesta,gemma4:12b,1,0,0,0,1,1,0,,0,133,9.4,2751,9,,responde y no hay evidencia
+P48,a_ciegas,cualitativa,gemma4:12b,1,1,0,1,0,3,0,1,0,347,33.0,3011,402,,
