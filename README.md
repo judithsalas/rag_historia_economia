@@ -109,14 +109,35 @@ Las notas las puso **un modelo de lenguaje, no una persona**, con los textos cit
 
 ## Puesta en marcha
 
-**Requisitos:** macOS con Apple Silicon, Python 3.12 (conda) y, solo para repetir la comparación con un modelo local, [Ollama](https://ollama.com).
+**Requisitos:** macOS o Windows, [Git](https://git-scm.com), conda ([Miniconda](https://www.anaconda.com/docs/getting-started/miniconda/main) o similar) y, solo para repetir la comparación con un modelo local, [Ollama](https://ollama.com).
+
+**En macOS**, en la Terminal:
 
 ```bash
+git clone https://github.com/judithsalas/rag_historia_economia.git
+cd rag_historia_economia
 conda create -n rag python=3.12 -y
 conda activate rag
 pip install -r requirements.txt
 cp .env.example .env
+open -e .env
 ```
+
+**En Windows**, en **Anaconda PowerShell Prompt** (se instala con Miniconda):
+
+```powershell
+git clone https://github.com/judithsalas/rag_historia_economia.git
+cd rag_historia_economia
+conda create -n rag python=3.12 -y
+conda activate rag
+conda env config vars set PYTHONUTF8=1   # para que las tildes se lean y se escriban bien
+conda activate rag                       # otra vez, para que lo anterior tenga efecto
+pip install -r requirements.txt
+copy .env.example .env
+notepad .env
+```
+
+A partir de aquí, las órdenes `python …` son las mismas en los dos sistemas. El proyecto se ha desarrollado y probado en macOS; el código no depende de nada propio de ese sistema, pero en Windows no se ha probado.
 
 En `.env` van un correo de contacto (lo piden Wikipedia y las fuentes de datos), una [clave gratuita de FRED](https://fred.stlouisfed.org/docs/api/api_key.html) y la clave de la API de Claude, que es de pago, con el identificador del modelo. Si no se nombra ninguno, el único modelo pasa a ser uno local de Ollama: `ollama pull gemma4:12b`.
 
@@ -148,7 +169,16 @@ python src/6_evaluar.py --salida evaluation/prueba.csv   # las 48 preguntas, sin
 python src/6_evaluar.py --pasada prueba     # respondidas por cada modelo (unos 2 $ de API)
 python src/auditoria.py                     # puntuar respuestas a ciegas: http://localhost:8001
 python src/metricas.py                      # lleva las tablas a MLflow
-for f in tests/prueba_*.py; do python "$f"; done
+```
+
+Las pruebas automáticas, que no gastan:
+
+```bash
+for f in tests/prueba_*.py; do python "$f"; done                          # macOS
+```
+
+```powershell
+Get-ChildItem tests\prueba_*.py | ForEach-Object { python $_.FullName }   # Windows
 ```
 
 <details>
