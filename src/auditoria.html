@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Puntuar las respuestas</title>
+<link rel="stylesheet" href="/web/estilos.css">
+<style>
+  main { width: 100%; max-width: 88rem; margin-inline: auto; padding: 0.5rem 1.5rem 3rem; }
+  h1 { margin: 0 0 0.75rem; font-family: var(--titulo); font-weight: 400; font-size: clamp(1.5rem, 3vw, 2.1rem); line-height: 1.2; max-width: 50rem; text-wrap: balance; }
+  .esperada { max-width: 50rem; margin: 0 0 1.75rem; color: var(--tinta-suave); }
+  .parejas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr)); gap: 1.5rem 2.5rem; }
+  article { display: flex; flex-direction: column; min-width: 0; }
+  h2 { margin: 0 0 0.5rem; font-size: 1rem; }
+  .texto { white-space: pre-line; margin: 0 0 1rem; }
+  blockquote { margin: 0 0 1rem; padding: 0.8rem 1rem; background: var(--resalte); border-radius: 8px; font-size: 0.9rem; }
+  blockquote p { white-space: pre-line; margin: 0.4rem 0; }
+  blockquote a { color: var(--libro); }
+  .cita { border: 0; padding: 0 0.1rem; background: none; color: var(--libro); cursor: pointer; }
+  .cita:hover { text-decoration: underline; }
+  .cita[aria-expanded="true"] { background: var(--resalte); border-radius: 4px; }
+  details { font-size: 0.9rem; }
+  summary { cursor: pointer; }
+  details p { white-space: pre-line; margin: 0.5rem 0; }
+  details pre { white-space: pre-wrap; font-size: 0.8rem; line-height: 1.45; }
+  .notas { margin-top: 1rem; padding: 1rem 1.1rem; background: var(--ficha); border: 1px solid var(--linea); border-radius: 12px; }
+  fieldset { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 1rem; align-items: center; margin: 0 0 0.75rem; padding: 0; border: 0; }
+  legend { float: left; padding: 0; font-weight: 600; }
+  legend span { display: block; font-weight: 400; font-size: 0.82rem; line-height: 1.35; color: var(--tinta-suave); }
+  .valores { display: flex; gap: 0.35rem; }
+  .valores label { position: relative; display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border: 1px solid var(--linea); border-radius: 8px; cursor: pointer; }
+  .valores input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+  .valores label:hover { border-color: var(--libro); }
+  .valores label:has(:checked) { background: var(--libro); border-color: var(--libro); color: #fff; }
+  .valores label:has(:focus-visible) { outline: 2px solid var(--libro); outline-offset: 2px; }
+  textarea { width: 100%; min-height: 4rem; padding: 0.5rem 0.7rem; border: 1px solid var(--linea); border-radius: 8px; resize: vertical; }
+  .cabecera, nav { flex-wrap: wrap; }
+  nav { display: flex; align-items: center; gap: 0.75rem; }
+  nav button { border: 1px solid var(--linea); border-radius: 8px; padding: 0.35rem 0.9rem; background: none; cursor: pointer; }
+  nav button:hover:enabled { border-color: var(--libro); color: var(--libro); }
+  nav button:disabled { opacity: 0.45; cursor: default; }
+  .escala { margin: 0 0 1.5rem; font-size: 0.9rem; color: var(--tinta-suave); }
+  .error { color: var(--rojos); }
+</style>
+</head>
+<body>
+<header class="cabecera">
+  <span class="marca">Puntuar las respuestas</span>
+  <nav aria-label="Preguntas">
+    <p class="estado" id="estado" role="status"></p>
+    <button type="button" id="anterior">Anterior</button>
+    <button type="button" id="siguiente">Siguiente</button>
+  </nav>
+</header>
+<main id="pagina"></main>
+<script>
+"use strict";
+const AYUDA = {
+  exactitud: "¿Es verdad lo que dice?",
+  fidelidad: "¿Está en los textos que cita? Pulsa un número para leerlo.",
+  relevancia: "¿Contesta a lo que se pregunta, sin irse a otra cosa?",
+  completitud: "¿Cubre lo importante de la respuesta esperada?",
+};
+const pagina = document.getElementById("pagina"), estado = document.getElementById("estado");
+const anterior = document.getElementById("anterior"), siguiente = document.getElementById("siguiente");
+let datos, notas, actual = 0;
+
+// Todo lo que llega se escribe como texto, nunca como HTML.
+function nodo(etiqueta, texto, clase) {
+  const nuevo = document.createElement(etiqueta);
+  if (texto !== undefined) nuevo.textContent = texto;
+  if (clase) nuevo.className = clase;
+  return nuevo;
+}
+
+const clave = (pregunta, letra) => `${pregunta} ${letra}`;
+const completa = (nota) => datos.criterios.every((criterio) => nota[criterio] !== "");
+const acabada = (pregunta) => pregunta.respuestas.every(({ letra }) => completa(notas.get(clave(pregunta.id, letra))));
+
+function contar(aviso = "") {
+  const hechas = datos.preguntas.filter(acabada).length;
+  estado.classList.toggle("error", Boolean(aviso));
+  estado.textContent = aviso || `Pregunta ${actual + 1} de ${datos.preguntas.length}. ` +
+    (hechas === datos.preguntas.length ? "Todas puntuadas." : `${hechas} puntuadas.`);
+}
+
+async function guardar(nota, campo, valor) {
+  try {
+    const respuesta = await fetch("/api/nota", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ pregunta: nota.pregunta, letra: nota.letra, campo, valor }) });
+    if (!respuesta.ok) throw new Error((await respuesta.json()).error);
+    nota[campo] = valor;
+    contar();
+    return true;
+  } catch (error) {
+    contar(`No se ha guardado: ${error.message}`);
+    return false;
+  }
+}
+
+// El texto citado se abre debajo del párrafo que lo cita, y se cierra con la misma cita: no hay que ir a buscarlo.
+function abrirOCerrar(boton, evidencia, parrafo) {
+  if (boton.abierta) {
+    boton.abierta.remove();
+    boton.abierta = null;
+  } else {
+    const enlace = nodo("a", "Abrir el documento");
+    enlace.href = evidencia.url; enlace.target = "_blank"; enlace.rel = "noreferrer";
+    boton.abierta = nodo("blockquote");
+    boton.abierta.append(nodo("strong", `[${evidencia.n}] ${evidencia.titulo}. ${evidencia.lugar}`), nodo("p", evidencia.texto), enlace);
+    parrafo.after(boton.abierta);
+  }
+  boton.setAttribute("aria-expanded", Boolean(boton.abierta));
+}
+
+function conCitas(respuesta) {
+  return respuesta.texto.split(/\n{2,}/).map((texto) => {
+    const parrafo = nodo("p", undefined, "texto");
+    for (const trozo of texto.split(/(\[\d+\])/)) {
+      const evidencia = respuesta.evidencias.find(({ n }) => `[${n}]` === trozo);
+      if (!evidencia) { parrafo.append(trozo); continue; }
+      const boton = nodo("button", trozo, "cita");
+      boton.type = "button";
+      boton.setAttribute("aria-label", `Texto ${evidencia.n}`);
+      boton.setAttribute("aria-expanded", "false");
+      boton.addEventListener("click", () => abrirOCerrar(boton, evidencia, parrafo));
+      parrafo.append(boton);
+    }
+    return parrafo;
+  });
+}
+
+function desplegable(titulo, contenido) {
+  const caja = document.createElement("details");
+  caja.append(nodo("summary", titulo), ...contenido);
+  return caja;
+}
+
+function pintarNotas(nota) {
+  const caja = nodo("div", undefined, "notas");
+  for (const criterio of datos.criterios) {
+    const grupo = document.createElement("fieldset"), titulo = nodo("legend", criterio[0].toUpperCase() + criterio.slice(1));
+    titulo.append(nodo("span", AYUDA[criterio]));
+    const valores = nodo("div", undefined, "valores");
+    for (const valor of ["0", "1", "2"]) {
+      const opcion = nodo("label", valor), boton = document.createElement("input");
+      boton.type = "radio"; boton.name = `${nota.letra} ${criterio}`; boton.value = valor; boton.checked = nota[criterio] === valor;
+      boton.addEventListener("change", async () => {
+        if (await guardar(nota, criterio, valor)) return;
+        // Lo que no se ha guardado no se queda marcado.
+        for (const otro of valores.querySelectorAll("input")) otro.checked = otro.value === nota[criterio];
+      });
+      opcion.prepend(boton);
+      valores.append(opcion);
+    }
+    grupo.append(titulo, valores);
+    caja.append(grupo);
+  }
+  const etiqueta = nodo("label", "Observaciones (si quieres)"), escrito = document.createElement("textarea");
+  escrito.maxLength = 2000; escrito.value = nota.observaciones;
+  escrito.addEventListener("change", () => guardar(nota, "observaciones", escrito.value));
+  etiqueta.append(escrito);
+  caja.append(etiqueta);
+  return caja;
+}
+
+function pintar() {
+  const pregunta = datos.preguntas[actual], parejas = nodo("div", undefined, "parejas");
+  for (const respuesta of pregunta.respuestas) {
+    const articulo = document.createElement("article");
+    articulo.append(nodo("h2", `Respuesta ${respuesta.letra}`), ...conCitas(respuesta));
+    if (respuesta.cifras) {
+      articulo.append(desplegable("Cifras que añade el programa (ya comprobadas)",
+        [nodo("pre", respuesta.cifras), ...respuesta.referencias.map((linea) => nodo("p", linea))]));
+    }
+    articulo.append(pintarNotas(notas.get(clave(pregunta.id, respuesta.letra))));
+    parejas.append(articulo);
+  }
+  pagina.replaceChildren(nodo("h1", pregunta.pregunta), nodo("p", `Respuesta esperada: ${pregunta.esperada}`, "esperada"),
+    nodo("p", "0: incorrecto o ausente. 1: a medias. 2: correcto.", "escala"), parejas);
+  anterior.disabled = actual === 0;
+  siguiente.disabled = actual === datos.preguntas.length - 1;
+  contar();
+  scrollTo(0, 0);
+}
+
+const ir = (paso) => () => { actual += paso; pintar(); };
+anterior.addEventListener("click", ir(-1));
+siguiente.addEventListener("click", ir(1));
+
+fetch("/api/datos").then((respuesta) => respuesta.json()).then((llegan) => {
+  datos = llegan;
+  notas = new Map(datos.notas.map((nota) => [clave(nota.pregunta, nota.letra), nota]));
+  // Se sigue por la primera pregunta sin acabar.
+  actual = Math.max(0, datos.preguntas.findIndex((pregunta) => !acabada(pregunta)));
+  pintar();
+}).catch(() => { pagina.replaceChildren(nodo("p", "No se han podido leer las respuestas. Comprueba que src/auditoria.py sigue en marcha y recarga la página.", "error")); });
+</script>
+</body>
+</html>
