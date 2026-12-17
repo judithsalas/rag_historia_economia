@@ -1886,3 +1886,20 @@ la página y `--resultado` hace las cuentas.
   comprobar una cita obligaba a perder el sitio, y la fidelidad es justo lo que más se comprueba.
 - **Cada nota lleva la huella de su respuesta.** Si se repite la pasada y el texto cambia, las notas viejas no se
   mezclan con respuestas nuevas: el programa para y lo dice.
+
+## Cierre: métricas, documentación y muestra web (17 dic 2026)
+
+- **Las tablas mandan y MLflow las enseña.** `python src/metricas.py` rehace la base entera a partir de
+  `evaluation/`: 16 tamaños de hija, 18 maneras de buscar y las dos pasadas. Si las métricas se escribieran en
+  dos sitios, tarde o temprano dirían cosas distintas.
+- **Cada cosa en su documento.** El README dice qué hace y cómo se arranca; `docs/arquitectura.md`, cómo está
+  hecho, por qué y qué no sabe hacer; esta bitácora, lo aprendido. Antes el README lo llevaba todo.
+- **El inventario de fuentes lo escribe un programa** con los registros de descarga: 243 documentos y 22 series
+  con su dirección, licencia y fecha. Hacerlo al final fue fácil porque se guardaron desde el primer día.
+- **La web publicada es una muestra.** El sistema necesita la base vectorial y los embeddings, así que no cabe en un
+  servidor de páginas. Si la página no encuentra el servidor local, ofrece 14 preguntas ya respondidas.
+- **Repetir sin pagar.** La muestra vuelve a pasar cada pregunta por el sistema con el texto que el modelo
+  devolvió en la segunda pasada, y para si la respuesta no sale idéntica. Guardar la respuesta en bruto, además de
+  la final, es lo que lo permite.
+- **Publicar no es lo mismo que usar en clase.** En la muestra solo va el texto de los documentos con licencia
+  libre. Del informe del Banco de España quedan el título y el enlace.
