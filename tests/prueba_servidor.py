@@ -241,6 +241,15 @@ class Servidor(unittest.TestCase):
         with mock.patch.object(clio, "cliente_claude", side_effect=clio.FalloDelServicio("falta la clave API_CLAUDE en el fichero .env")):
             self.assertIn("falta la clave", servidor.mirar_modelo(DE_LA_API)["motivo"])
 
+    def test_abrir_distingue_la_aplicacion_de_otro_programa_en_el_puerto(self):
+        contesta = lambda **lo_que: mock.Mock(json=mock.Mock(**lo_que))  # noqa: E731
+        for recibido, esperado in ((contesta(return_value={"listo": False}), True), (contesta(return_value={}), False),
+                                   (contesta(return_value=5), False), (contesta(side_effect=ValueError("no es JSON")), False)):
+            with mock.patch.object(servidor.httpx, "get", return_value=recibido):
+                self.assertEqual(servidor.ya_en_marcha("http://localhost:8000"), esperado)
+        with mock.patch.object(servidor.httpx, "get", side_effect=servidor.httpx.ConnectError("nadie escucha")):
+            self.assertFalse(servidor.ya_en_marcha("http://localhost:8000"))
+
     def test_sirve_la_pagina_y_nada_de_fuera_de_su_carpeta(self):
         portada = self.cliente.get("/")
         self.assertEqual(portada.status_code, 200)

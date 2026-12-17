@@ -154,6 +154,10 @@ Lo ya descargado no se vuelve a pedir, salvo con `--actualizar` en las series. W
 
 **2. Usar la aplicación**
 
+Lo más sencillo: doble clic en `abrir.command` (macOS) o en `abrir.bat` (Windows). Se abre sola en el navegador, en `http://localhost:8000`, y solo se ve desde ese ordenador. Para cerrarla, se cierra la ventana de la terminal. El fichero `web/index.html` no funciona abierto directamente: es solo la página, sin el sistema detrás.
+
+Desde la terminal:
+
 ```bash
 python src/5_servir.py                                              # web: abrir http://localhost:8000
 python src/4_consultar.py "¿Por qué se produjo la Gran Depresión?"  # terminal
@@ -224,6 +228,7 @@ rag_historia_economia/
 │   ├── registro.py                 Registro de consultas y Excel
 │   ├── auditoria.py · metricas.py  Notas de las respuestas y MLflow
 │   └── comparar_*.py               Experimentos
+├── abrir.command · abrir.bat    Abren la aplicación con doble clic
 ├── web/                          La página, en HTML, CSS y JavaScript
 ├── data/catalog/                 Qué documentos y series se usan, y sus metadatos
 ├── evaluation/                   Preguntas y resultados

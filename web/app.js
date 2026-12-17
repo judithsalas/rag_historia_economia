@@ -18,7 +18,9 @@ const fichaCuerpo = document.getElementById("ficha-cuerpo");
 const fichaCerrar = document.getElementById("ficha-cerrar");
 
 const PIDE = { cuantitativa: "pide cifras", cualitativa: "pide una explicación", mixta: "pide una explicación y cifras" };
-const SIN_SERVIDOR = "No hay conexión con el servidor local. Arráncalo con «python src/5_servir.py» y vuelve a preguntar.";
+const SIN_SERVIDOR = location.protocol === "file:"
+  ? "Esta página no funciona abierta como un fichero. Haz doble clic en «abrir.command» (macOS) o en «abrir.bat» (Windows), en la carpeta del proyecto."
+  : "No hay conexión con el servidor local. Arráncalo con «python src/5_servir.py» y vuelve a preguntar.";
 const EN_CURSO = new Set(["leyendo", "buscando", "redactando"]);   // etapas que duran: se marcan mientras no llega la siguiente
 const SUSTITUYE = { lectura: "leyendo", evidencias: "buscando" };  // etapa que llega → línea en curso que reemplaza
 const sinMovimiento = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -464,7 +466,7 @@ async function mirarEstado() {
     estado.textContent = actual.listo ? caido : "Preparando los datos";
     if (!actual.listo) setTimeout(mirarEstado, 1500);
   } catch {
-    estado.textContent = "Sin conexión con el servidor local";
+    estado.textContent = location.protocol === "file:" ? SIN_SERVIDOR : "Sin conexión con el servidor local";
   }
 }
 

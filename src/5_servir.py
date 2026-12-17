@@ -8,6 +8,7 @@ Cada respuesta queda apuntada en el registro de consultas (`registro.py`).
 Uso:
     python src/5_servir.py                 y abrir http://localhost:8000 en el navegador
     python src/5_servir.py --puerto 8080   si el 8000 está ocupado
+    python src/5_servir.py --abrir         abre además el navegador (lo usan abrir.command y abrir.bat)
 
 La página pide dos cosas:
     GET  /api/estado      qué modelo redacta y si ya está todo cargado
@@ -24,9 +25,11 @@ import io
 import json
 import queue
 import threading
+import webbrowser
 from pathlib import Path
 
 import anyio
+import httpx
 import ollama
 import uvicorn
 from starlette.applications import Starlette
@@ -208,11 +211,27 @@ aplicacion = Starlette(lifespan=al_arrancar, routes=[
 ])
 
 
+def ya_en_marcha(direccion):
+    """Si la aplicación ya responde en esa dirección (y no otro programa que use el mismo puerto)."""
+    try:
+        return "listo" in httpx.get(f"{direccion}/api/estado", timeout=5).json()
+    except (httpx.HTTPError, ValueError, TypeError):
+        return False
+
+
 def main():
     lector = argparse.ArgumentParser(description="Servidor local de la aplicación web.")
     lector.add_argument("--puerto", type=int, default=PUERTO, help=f"puerto en el que escucha (por defecto, {PUERTO})")
-    puerto = lector.parse_args().puerto
-    print(f"La memoria económica: abre http://localhost:{puerto} en el navegador (Ctrl+C para parar).")
+    lector.add_argument("--abrir", action="store_true", help="abre la aplicación en el navegador")
+    opciones = lector.parse_args()
+    puerto, direccion = opciones.puerto, f"http://localhost:{opciones.puerto}"
+    if opciones.abrir:
+        if ya_en_marcha(direccion):
+            print(f"La aplicación ya estaba en marcha: {direccion}")
+            webbrowser.open(direccion)
+            return
+        threading.Timer(1.5, webbrowser.open, [direccion]).start()     # cuando el servidor ya escucha
+    print(f"La memoria económica: {direccion}\nDeja esta ventana abierta mientras la uses. Para parar, ciérrala o pulsa Ctrl+C.")
     # 127.0.0.1: solo se puede entrar desde este ordenador, no desde la red.
     uvicorn.run(aplicacion, host="127.0.0.1", port=puerto, log_level="warning")
 
