@@ -1,6 +1,6 @@
-"""Paso 6: evaluación. Primera parte: lo que se puede medir sin ningún modelo de lenguaje.
+"""Paso 6: evaluación, sin modelo de lenguaje y con él.
 
-Pasa una batería de preguntas (evaluation/preguntas_control.csv) por el sistema de consulta con
+Sin modelo, pasa una batería de preguntas (evaluation/preguntas_control.csv) por el sistema de consulta con
 un «modelo» que se abstiene siempre, y mide lo que no depende de quien redacta:
 
   camino        el tipo que eligen las reglas (cuantitativa, cualitativa o mixta) contra el esperado
@@ -15,9 +15,26 @@ Uso:
 
 Escribe evaluation/evaluacion_sin_modelo.csv (una fila por pregunta) y enseña el resumen.
 No llama a ningún modelo de lenguaje: no gasta nada y tarda segundos.
+
+Con modelo, la batería pasa por el sistema entero con cada modelo que redacta, y se mide:
+
+  decisión      si responde cuando hay respuesta y se abstiene cuando no la hay
+  citas         si cada [n] del texto está en las referencias con su dirección, y si alguna de las
+                evidencias citadas es de los documentos esperados
+  comprobación  cuántas frases se han quitado por no llevar una cita que se pueda comprobar
+  coste         segundos, tokens y dólares
+
+    python src/6_evaluar.py --pasada primera                       # con los modelos de consulta.MODELOS: LLAMA A LA API
+    python src/6_evaluar.py --pasada primera --modelos gemma4:12b  # solo con esos
+
+Cada respuesta se guarda entera en data/processed/06_respuestas_<pasada>.jsonl en cuanto llega: si se
+corta, el mismo comando sigue donde iba. Las medidas van a evaluation/evaluacion_<pasada>.csv. Tras
+cambiar el sistema hace falta una pasada con otro nombre: así quedan el antes y el después.
+Si lo que dice una respuesta es exacto, fiel y completo no lo decide este programa: se lee a mano.
 """
 import argparse
 import csv
+import json
 import re
 import statistics
 import sys
@@ -26,8 +43,12 @@ from contextlib import contextmanager
 from fractions import Fraction
 from pathlib import Path
 
+import ollama
+
+import clio
 import consulta
 import prompts
+import registro
 import troceado
 import vectores
 from muestra_clio import PROCESADOS, RAIZ
@@ -318,11 +339,116 @@ def ensenar(medidas):
     print(f"\nSegundos por pregunta, sin modelo: mediana {statistics.median(segundos):.3f}, máximo {max(segundos):.3f}.")
 
 
+# ---------------------------------------------------------------- 5. Con modelo
+
+def medir_respuesta(fila, apunte):
+    """Lo que se puede decir de una respuesta sin juzgar su contenido. «apunte»: lo guardado de ella.
+
+    Una pregunta de cifras está respondida si trae el bloque de las series; una explicación, si trae
+    texto con alguna cita; una mixta, si trae las dos cosas. De una premisa falsa no se decide aquí:
+    tan buena es la abstención como una respuesta que la corrija.
+    """
+    cifras, texto = bool(bloque_de_cifras(apunte["respuesta"])), any(evidencia["citada"] for evidencia in apunte["evidencias"])
+    decide_bien = {"cuantitativa": cifras, "cualitativa": texto, "mixta": cifras and texto,
+                   "sin_respuesta": apunte["abstencion"]}.get(fila["tipo"], "")
+    cuerpo, _, referencias = apunte["respuesta"].partition("\nReferencias:\n")
+    citas = set(re.findall(r"\[(\d+)\]", cuerpo))
+    con_direccion = set(re.findall(r"^\[(\d+)\].*https?://", referencias, re.M))
+    citados = {evidencia["documento"] for evidencia in apunte["evidencias"] if evidencia["citada"]}
+    quitadas = sum(aviso.startswith("quitado (") and consulta.SIN_PUNTOS_DEBAJO not in aviso for aviso in apunte["avisos"])
+    llamada = apunte["llamada"] or {}
+    medida = {"id": fila["id"], "grupo": fila["grupo"], "tipo": fila["tipo"], "modelo": clio.etiqueta(apunte["modelo_pedido"]),
+              "usa_modelo": int(bool(llamada)), "decide_bien": "" if decide_bien == "" else int(decide_bien),
+              "abstencion": int(apunte["abstencion"]), "texto_citado": int(texto), "da_cifras": int(cifras),
+              "n_citas": len(citas), "n_citas_sin_direccion": len(citas - con_direccion),
+              "cita_lo_esperado": int(bool(citados & set(fila["fuentes_esperadas"]))) if fila["fuentes_esperadas"] else "",
+              "frases_quitadas": quitadas, "palabras": len(cuerpo.split()), "segundos": apunte["segundos"],
+              "tokens_prompt": llamada.get("tokens_prompt", ""), "tokens_salida": llamada.get("tokens_salida", ""),
+              "dolares": "" if llamada.get("dolares") is None else llamada["dolares"]}
+    pegas = []
+    if decide_bien is False:
+        pegas.append("responde y no hay evidencia" if fila["tipo"] == "sin_respuesta" else "se abstiene" if apunte["abstencion"]
+                     else "responde solo con cifras" if cifras else "responde sin cifras")
+    if medida["cita_lo_esperado"] == 0 and texto:
+        pegas.append("no cita ningún documento esperado")
+    if medida["n_citas_sin_direccion"]:
+        pegas.append("citas sin dirección en las referencias")
+    if quitadas:
+        pegas.append(f"frases quitadas: {quitadas}")
+    pegas += [aviso for aviso in apunte["avisos"] if aviso.startswith("respuesta no válida")]
+    medida["pegas"] = "; ".join(pegas)
+    return medida
+
+
+def responder_bateria(bateria, modelos, ruta, de_wikipedia):
+    """Pasa la batería por el sistema con cada modelo. Devuelve {(id, modelo): apunte} y lo deja escrito en «ruta»."""
+    hechas = {}
+    if ruta.exists():
+        for linea in ruta.read_text(encoding="utf-8").splitlines():
+            apunte = json.loads(linea)
+            hechas[apunte["id"], apunte["modelo_pedido"]] = apunte
+    cambiadas = [fila["id"] for fila in bateria for modelo in modelos
+                 if hechas.get((fila["id"], modelo), {"pregunta": fila["pregunta"]})["pregunta"] != fila["pregunta"]]
+    if cambiadas:
+        sys.exit(f"{ruta.name} tiene respuestas a otras preguntas ({', '.join(cambiadas)}): usa otro nombre de pasada.")
+    for modelo in modelos:
+        faltan = [fila for fila in bateria if (fila["id"], modelo) not in hechas]
+        print(f"\n{clio.nombre_de(modelo)}: {len(bateria) - len(faltan)} ya respondidas, faltan {len(faltan)}", flush=True)
+        for fila in faltan:
+            resultado = consulta.responder(fila["pregunta"], modelo)
+            apunte = {"id": fila["id"], "modelo_pedido": modelo, **registro.apunte_de(fila["pregunta"], resultado)}
+            for guardada, evidencia in zip(apunte["evidencias"], resultado["evidencias"]):
+                guardada["documento"] = documento_de(evidencia["padre"], de_wikipedia)
+            with ruta.open("a", encoding="utf-8") as fichero:
+                fichero.write(json.dumps(apunte, ensure_ascii=False) + "\n")
+            hechas[fila["id"], modelo] = apunte
+            print(f"  {fila['id']}  {apunte['segundos']:5.1f} s  {'se abstiene' if apunte['abstencion'] else 'responde'}", flush=True)
+    return hechas
+
+
+def ensenar_respuestas(medidas):
+    """Por modelo y grupo: decisiones acertadas, citas, frases quitadas, espera y coste; y las preguntas con pega."""
+    de = lambda valores: f"{sum(valores)}/{len(valores)}" if valores else ""   # noqa: E731
+    filas = [["modelo", "grupo", "responde si la hay", "se abstiene si no", "cita lo esperado", "frases quitadas",
+              "mediana (s)", "máximo (s)", "dólares"]]
+    for modelo in dict.fromkeys(medida["modelo"] for medida in medidas):
+        for grupo in [*GRUPOS, "todos"]:
+            suyas = [medida for medida in medidas if medida["modelo"] == modelo and grupo in (medida["grupo"], "todos")]
+            if not suyas:
+                continue
+            segundos = [medida["segundos"] for medida in suyas if medida["usa_modelo"]]
+            filas.append([modelo, grupo, de([medida["decide_bien"] for medida in suyas if medida["tipo"] in CON_CAMINO]),
+                          de([medida["decide_bien"] for medida in suyas if medida["tipo"] == "sin_respuesta"]),
+                          de([medida["cita_lo_esperado"] for medida in suyas if medida["cita_lo_esperado"] != ""]),
+                          str(sum(medida["frases_quitadas"] for medida in suyas)),
+                          f"{statistics.median(segundos):.1f}" if segundos else "", f"{max(segundos):.1f}" if segundos else "",
+                          f"{sum(medida['dolares'] or 0 for medida in suyas):.2f}"])
+    anchos = [max(len(fila[columna]) for fila in filas) for columna in range(len(filas[0]))]
+    print()
+    for fila in filas:
+        print("  ".join(celda.ljust(ancho) for celda, ancho in zip(fila, anchos)).rstrip())
+    print("\n(la espera es solo de las preguntas en las que redacta el modelo)\n\nPreguntas con alguna pega:")
+    for medida in medidas:
+        if medida["pegas"]:
+            print(f"  {medida['modelo']}  {medida['id']} ({medida['tipo']}): {medida['pegas']}")
+
+
+def escribir(medidas, ruta):
+    with ruta.open("w", encoding="utf-8-sig", newline="") as fichero:
+        escritor = csv.DictWriter(fichero, fieldnames=list(medidas[0]), lineterminator="\n")
+        escritor.writeheader()
+        escritor.writerows(medidas)
+
+
 def main():
-    lector = argparse.ArgumentParser(description="Evalúa el sistema con una batería de preguntas, sin modelo de lenguaje.")
+    lector = argparse.ArgumentParser(description="Evalúa el sistema con una batería de preguntas.")
     lector.add_argument("--preguntas", type=Path, default=BATERIA, help="batería (por defecto, la de control)")
-    lector.add_argument("--salida", type=Path, default=SALIDA, help="CSV con una fila por pregunta")
+    lector.add_argument("--salida", type=Path, help="CSV con las medidas (por defecto, en evaluation/)")
+    lector.add_argument("--pasada", help="nombre de una pasada con modelo (llama a la API y al modelo local)")
+    lector.add_argument("--modelos", nargs="+", default=list(consulta.MODELOS), help="los que redactan, con --pasada")
     opciones = lector.parse_args()
+    if opciones.pasada and not re.fullmatch(r"[a-z0-9_]+", opciones.pasada) or opciones.pasada == "sin_modelo":
+        lector.error("el nombre de la pasada lleva solo minúsculas sin tilde, cifras y «_», y no puede ser «sin_modelo»")
 
     inventario = leer_csv(CATALOGO / "documentos.csv")
     del_corpus = {fila["documento_id"] for fila in leer_csv(CATALOGO / "corpus.csv")}
@@ -332,6 +458,22 @@ def main():
     observaciones = leer_observaciones()
     bateria = leer_bateria(opciones.preguntas, del_corpus, catalogo)
 
+    if opciones.pasada:
+        ruta = PROCESADOS / f"06_respuestas_{opciones.pasada}.jsonl"
+        consulta.recursos()
+        consulta.indice_de_palabras()
+        try:
+            hechas = responder_bateria(bateria, opciones.modelos, ruta, de_wikipedia)
+        except (clio.FalloDelServicio, ConnectionError, ollama.ResponseError) as error:
+            sys.exit(f"\nPasada sin terminar: {error}\nLo respondido está guardado: el mismo comando sigue donde iba.")
+        medidas = [medir_respuesta(fila, hechas[fila["id"], modelo]) for modelo in opciones.modelos for fila in bateria]
+        salida = opciones.salida or SALIDA.with_name(f"evaluacion_{opciones.pasada}.csv")
+        escribir(medidas, salida)
+        ensenar_respuestas(medidas)
+        print(f"\nEscrito {salida}\nRespuestas enteras en {ruta}")
+        return
+
+    opciones.salida = opciones.salida or SALIDA
     print(f"{len(bateria)} preguntas de {opciones.preguntas.name}, sin modelo de lenguaje…")
     consulta.recursos()   # el modelo de embeddings y la base se cargan antes: su espera no es de ninguna pregunta
     medidas = []
@@ -342,10 +484,7 @@ def main():
             # el sistema apunta décimas de segundo; sin modelo, una pregunta son milésimas
             resultado["segundos"] = round(time.perf_counter() - inicio, 3)
             medidas.append(medir(fila, resultado, catalogo, ambitos, observaciones, de_wikipedia))
-    with opciones.salida.open("w", encoding="utf-8-sig", newline="") as fichero:
-        escritor = csv.DictWriter(fichero, fieldnames=list(medidas[0]), lineterminator="\n")
-        escritor.writeheader()
-        escritor.writerows(medidas)
+    escribir(medidas, opciones.salida)
     ensenar(medidas)
     print(f"\nEscrito {opciones.salida}")
 

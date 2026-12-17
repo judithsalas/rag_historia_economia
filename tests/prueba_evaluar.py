@@ -7,8 +7,10 @@ mira qué mide de ella el evaluador. La última lee la batería de control de ve
 comprobar que no tiene erratas ni repite preguntas del desarrollo.
 """
 
+import contextlib
 import csv
 import importlib
+import io
 import re
 import sys
 import tempfile
@@ -16,10 +18,12 @@ import unicodedata
 import unittest
 from fractions import Fraction
 from pathlib import Path
+from unittest import mock
 
 RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ / "src"))
 
+import consulta  # noqa: E402
 import prompts  # noqa: E402
 
 evaluar = importlib.import_module("6_evaluar")   # un nombre que empieza por número no admite «import»
@@ -187,6 +191,54 @@ class SinModelo(unittest.TestCase):
             with evaluar.sin_modelo():
                 raise RuntimeError("algo falla a mitad")
         self.assertIs(evaluar.consulta.pedir, de_verdad)
+
+
+class ConModelo(unittest.TestCase):
+    TEXTO = ("El plan dio ayudas [1]. Duró cuatro años [2].\n\nReferencias:\n[1] Plan — https://ejemplo.test/plan\n"
+             "[2] Otro — https://ejemplo.test/otro")
+
+    def medir(self, tipo="cualitativa", respuesta=TEXTO, citados=("plan",), abstencion=False, avisos=(), fuentes=("plan",)):
+        apunte = {"respuesta": respuesta, "abstencion": abstencion, "avisos": list(avisos), "segundos": 3.2, "modelo_pedido": "local:1b",
+                  "evidencias": [{"documento": documento, "citada": documento in citados} for documento in ("plan", "otro")],
+                  "llamada": {"tokens_prompt": 100, "tokens_salida": 20, "dolares": None}}
+        return evaluar.medir_respuesta(fila(tipo=tipo, fuentes_esperadas=list(fuentes)), apunte)
+
+    def test_una_explicacion_con_sus_citas(self):
+        medida = self.medir()
+        self.assertEqual((medida["decide_bien"], medida["cita_lo_esperado"], medida["n_citas"], medida["pegas"]), (1, 1, 2, ""))
+        self.assertEqual((medida["dolares"], medida["tokens_prompt"]), ("", 100))
+
+    def test_cada_tipo_tiene_su_manera_de_estar_respondido(self):
+        nada = {"respuesta": prompts.MENSAJE_SIN_DATOS, "citados": (), "abstencion": True}
+        self.assertEqual([self.medir(tipo, **nada)["decide_bien"] for tipo in evaluar.TIPOS], [0, 0, 0, 1, ""])
+        self.assertEqual([self.medir(tipo, RESPUESTA, citados=())["decide_bien"] for tipo in evaluar.TIPOS], [0, 1, 0, 0, ""])
+        self.assertEqual([self.medir(tipo, "Dio ayudas [1].\n\n" + RESPUESTA)["decide_bien"] for tipo in evaluar.TIPOS],
+                         [1, 1, 1, 0, ""])
+        self.assertIn("se abstiene", self.medir(**nada)["pegas"])
+        self.assertIn("responde y no hay evidencia", self.medir("sin_respuesta")["pegas"])
+
+    def test_las_pegas_de_una_respuesta(self):
+        self.assertEqual(self.medir(citados=("otro",))["pegas"], "no cita ningún documento esperado")
+        sin_url = self.medir(respuesta=self.TEXTO.replace("https://ejemplo.test/otro", ""))
+        self.assertEqual((sin_url["n_citas_sin_direccion"], sin_url["pegas"]), (1, "citas sin dirección en las referencias"))
+        quitado = self.medir(avisos=["quitado (sin cita): «Fue un éxito.»", f"quitado ({consulta.SIN_PUNTOS_DEBAJO}): «Medidas:»"])
+        self.assertEqual((quitado["frases_quitadas"], quitado["pegas"]), (1, "frases quitadas: 1"))
+
+    def test_la_pasada_sigue_donde_iba_y_no_mezcla_preguntas(self):
+        def responde(pregunta, modelo):
+            pedidas.append((pregunta, modelo))
+            return {**resultado(prompts.MENSAJE_SIN_DATOS, (), tipo="cualitativa"), "modelo": modelo, "citadas": [],
+                    "abstencion": True, "motivo": "", "avisos": []}
+        una, otra = fila(id="P01", pregunta="¿Una?"), fila(id="P02", pregunta="¿Otra?")
+        with tempfile.TemporaryDirectory() as carpeta, mock.patch.object(consulta, "responder", responde), \
+                contextlib.redirect_stdout(io.StringIO()):
+            ruta, pedidas = Path(carpeta) / "respuestas.jsonl", []
+            evaluar.responder_bateria([una], ["a"], ruta, {})
+            hechas = evaluar.responder_bateria([una, otra], ["a", "b"], ruta, {})
+            self.assertEqual(pedidas, [("¿Una?", "a"), ("¿Otra?", "a"), ("¿Una?", "b"), ("¿Otra?", "b")])
+            self.assertEqual(set(hechas), {("P01", "a"), ("P02", "a"), ("P01", "b"), ("P02", "b")})
+            with self.assertRaises(SystemExit):
+                evaluar.responder_bateria([fila(id="P01", pregunta="¿Distinta?")], ["a"], ruta, {})
 
 
 class Bateria(unittest.TestCase):
