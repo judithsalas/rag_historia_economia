@@ -146,8 +146,8 @@ El vector solo sirve para saber de qué serie habla la pregunta. El valor se lee
 
 | La serie mide | Cambio entre dos años | Fórmula |
 | --- | --- | --- |
-| Un nivel o un índice | Variación en % | $100\,(x_b / x_a - 1)$ |
-| Una tasa de variación | Acumulado, componiendo factores | $100\,\left(\prod_{t=a+1}^{b} (1 + r_t/100) - 1\right)$ |
+| Un nivel o un índice | Variación en % | $100 \cdot (x_b / x_a - 1)$ |
+| Una tasa de variación | Acumulado, componiendo factores | $100 \cdot \left(\prod_{t=a+1}^{b} (1 + r_t/100) - 1\right)$ |
 | Una proporción, como el paro | Diferencia en puntos | $x_b - x_a$ |
 
 Una pregunta sobre un periodo da la tabla año a año, con máximo, mínimo y variación. Si una explicación nombra una crisis, debajo van la caída del PIB, los años hasta recuperarlo y el cambio del paro y de los precios. No se calcula la variación de un tipo de cambio si la moneda cambió en medio, como la peseta y el euro en 1999.
@@ -181,7 +181,21 @@ Se pasó dos veces. La **primera** es la medida limpia. Con sus fallos a la vist
 
 Sin modelo, en la segunda pasada: al menos un documento esperado llega al modelo en 22 de 22 preguntas, y las 200 cifras leídas coinciden con su fichero.
 
-**Estas tablas no dicen si lo que cuenta cada respuesta es verdad.** Miden si se responde, si se cita y si las cifras están en su fuente. La exactitud, la fidelidad, la relevancia y la completitud se puntúan a mano y a ciegas con `src/auditoria.py`; esa revisión está pendiente.
+**Estas tablas no dicen si lo que cuenta cada respuesta es verdad.** Miden si se responde, si se cita y si las cifras están en su fuente. Para eso se puntuaron de 0 a 2 las explicaciones de 12 preguntas: cuatro de cada grupo, al azar entre las que contestan los dos modelos.
+
+| Media de 0 a 2 | Exactitud | Fidelidad | Relevancia | Completitud |
+| --- | :---: | :---: | :---: | :---: |
+| API de Claude | 1,58 | 2,00 | 2,00 | 1,67 |
+| `gemma4:12b` | 1,50 | 1,50 | 1,83 | 1,17 |
+
+La API suma más en 8 de las 12 preguntas y empatan en 4. Cómo leer estas notas:
+
+- **Las puso un modelo de lenguaje, no una persona.** Leyó cada respuesta con sus textos citados, sin saber de qué modelo era, y explicó cada nota por debajo de 2. Después se comprobó que las frases que señala están en las respuestas y en los textos.
+- **Son pocas y pueden tener sesgo.** Son 12 preguntas, y un modelo puede preferir las respuestas parecidas a las suyas. Las notas y sus motivos están en la [tabla](../evaluation/auditoria_segunda_por_modelo_resultado.csv).
+- **La API pierde exactitud por sus fuentes.** En sus cinco respuestas con un error, el error ya estaba en el artículo citado. Por ejemplo, Wikipedia da las exportaciones de México en «millones» de dólares cuando son miles de millones, y la respuesta lo copia con su cita.
+- **`gemma4:12b` añade errores propios.** El peor: atribuye la crisis griega a una burbuja inmobiliaria, cuando el texto lo dice de otros países sin nombrarlos.
+
+`src/auditoria.py` abre la misma hoja para que la puntúe una persona, con las notas en un fichero aparte.
 
 Todo lo medido se puede comparar en MLflow: 16 tamaños de hija, 18 maneras de buscar y las dos pasadas.
 
@@ -190,6 +204,7 @@ Todo lo medido se puede comparar en MLflow: 16 tamaños de hija, 18 maneras de b
 ## 9. Limitaciones
 
 - **Wikipedia pesa mucho.** Son 230 de los 243 documentos, y es una fuente secundaria. Solo hay un informe en PDF.
+- **Una cita no garantiza que el dato sea cierto.** Si el documento se equivoca, la respuesta repite el error, con su fuente. Contrastar varias fuentes sobre lo mismo sería la mejora principal.
 - **Antes de 1960 hay pocas cifras.** PIB per cápita y población de 12 países (Maddison), y varias series de Estados Unidos (FRED). De la inflación alemana de 1923, por ejemplo, solo hablan los textos.
 - **La comprobación no entiende lo que lee.** Detecta una cita que no existe o una cifra ajena, pero no una frase sin cifras que interprete mal su fuente. Al leer respuestas del modelo local se vio un error así, sobre quién impuso el embargo de 1973.
 - **A veces calla de más.** Si el modelo empieza por lo que falta, se da la frase de abstención aunque tuviera parte de la respuesta. Se prefiere a responder a medias.

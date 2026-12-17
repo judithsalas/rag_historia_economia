@@ -98,7 +98,14 @@ El modelo de lenguaje interviene **una vez**: para redactar con los textos que s
 
 Las 200 cifras leídas coinciden con su fichero. Es la segunda pasada, hecha después de corregir los fallos de la primera con estas mismas preguntas, así que es optimista: en la primera, la API se abstenía en 3 de 8. Las dos pasadas están en la [documentación](docs/arquitectura.md#8-pruebas-y-resultados).
 
-Falta puntuar a mano si cada explicación es exacta, fiel, relevante y completa.
+Las explicaciones de 12 preguntas se puntuaron además de 0 a 2, a ciegas:
+
+| | Exactitud | Fidelidad | Relevancia | Completitud |
+| --- | :---: | :---: | :---: | :---: |
+| API de Claude | 1,58 | **2,00** | **2,00** | **1,67** |
+| `gemma4:12b`, en local | 1,50 | 1,50 | 1,83 | 1,17 |
+
+Las notas las puso **un modelo de lenguaje, no una persona**, con los textos citados delante y sin saber de quién era cada respuesta. Son orientativas.
 
 ## Puesta en marcha
 
@@ -139,7 +146,7 @@ La web enseña por qué etapa va la respuesta. «Cómo se ha respondido» lista 
 ```bash
 python src/6_evaluar.py --salida evaluation/prueba.csv   # las 48 preguntas, sin modelo de lenguaje
 python src/6_evaluar.py --pasada prueba     # respondidas por cada modelo (unos 2 $ de API)
-python src/auditoria.py                     # puntuar respuestas a mano: http://localhost:8001
+python src/auditoria.py                     # puntuar respuestas a ciegas: http://localhost:8001
 python src/metricas.py                      # lleva las tablas a MLflow
 for f in tests/prueba_*.py; do python "$f"; done
 ```
@@ -185,7 +192,7 @@ rag_historia_economia/
 │   ├── palabras.py · vectores.py   Las dos búsquedas
 │   ├── prompts.py                  Instrucciones al modelo y similitud mínima
 │   ├── registro.py                 Registro de consultas y Excel
-│   ├── auditoria.py · metricas.py  Notas a mano y MLflow
+│   ├── auditoria.py · metricas.py  Notas de las respuestas y MLflow
 │   └── comparar_*.py               Experimentos
 ├── web/                          La página, en HTML, CSS y JavaScript
 ├── data/catalog/                 Qué documentos y series se usan, y sus metadatos
@@ -211,6 +218,7 @@ rag_historia_economia/
 
 - 230 de los 243 documentos son de Wikipedia, una fuente secundaria.
 - Antes de 1960 solo hay cifras de PIB per cápita y población de 12 países, y varias series de Estados Unidos.
+- Si un documento se equivoca, la respuesta repite su error, con su cita.
 - El programa detecta una cita inexistente o una cifra ajena, pero no una frase sin cifras que interprete mal su fuente.
 - Cada pregunta se responde por separado: no recuerda la anterior.
 

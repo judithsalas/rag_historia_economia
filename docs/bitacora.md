@@ -1903,3 +1903,24 @@ la página y `--resultado` hace las cuentas.
   la final, es lo que lo permite.
 - **Publicar no es lo mismo que usar en clase.** En la muestra solo va el texto de los documentos con licencia
   libre. Del informe del Banco de España quedan el título y el enlace.
+
+## Las notas de 12 preguntas (17 dic 2026)
+
+Las 24 respuestas de la muestra se puntuaron de 0 a 2. Al final no las puntuó una persona, sino un modelo de
+lenguaje que solo recibió la pregunta, las respuestas A y B y los textos citados.
+
+| Media | Exactitud | Fidelidad | Relevancia | Completitud |
+|---|---|---|---|---|
+| API de Claude | 1,58 | 2,00 | 2,00 | 1,67 |
+| `gemma4:12b` | 1,50 | 1,50 | 1,83 | 1,17 |
+
+- **Ser fiel no es ser exacto.** Las cinco respuestas de la API con un error lo copian de su fuente: «31.1 a 94.6
+  millones de dólares» son miles de millones, y el artículo lo dice así. El sistema comprueba la cita, no la
+  fuente.
+- **Las medidas automáticas no veían la diferencia entre los modelos.** En ellas `gemma4:12b` sale igual o mejor:
+  responde más y cita más veces lo esperado. Al leer las respuestas, queda por detrás en fidelidad y en
+  completitud.
+- **Decir quién puntúa.** Las notas van en un fichero aparte, `auditoria_segunda_por_modelo.csv`. No se corrigieron
+  después de saber de qué modelo era cada respuesta.
+- **Doce preguntas son pocas** y quien puntúa es otro modelo, que puede preferir lo que se le parece. Una
+  persona puede repetirlo con la misma página.
