@@ -1924,3 +1924,12 @@ lenguaje que solo recibió la pregunta, las respuestas A y B y los textos citado
   después de saber de qué modelo era cada respuesta.
 - **Doce preguntas son pocas** y quien puntúa es otro modelo, que puede preferir lo que se le parece. Una
   persona puede repetirlo con la misma página.
+
+## Un solo modelo en la aplicación (17 dic 2026)
+
+El enunciado pide «un único modelo de lenguaje (LLM) en todo el flujo». En cada respuesta redactaba uno, pero la
+página dejaba elegir entre dos. Se quita el desplegable: redacta siempre el que nombra `.env`, y el servidor ya no
+acepta que la página pida otro. `gemma4:12b` se queda en la evaluación, como término de comparación.
+
+- **Releer el enunciado al final.** El desplegable era cómodo para probar, pero contradecía un requisito escrito.
+- **La diapositiva enseña las dos fases.** Contaba casi solo cómo se responde; ahora empieza por el indexado.

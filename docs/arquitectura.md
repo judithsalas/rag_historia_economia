@@ -11,12 +11,13 @@ Cómo está hecho *La memoria económica*, por qué se eligió cada pieza, cómo
 7. [Generación y comprobación](#7-generación-y-comprobación)
 8. [Pruebas y resultados](#8-pruebas-y-resultados)
 9. [Limitaciones](#9-limitaciones)
+10. [Mejoras posibles](#10-mejoras-posibles)
 
 ## 1. Requisitos del enunciado
 
 | Requisito | Cómo se cumple | Dónde |
 | --- | --- | --- |
-| Un único modelo de lenguaje | El de la API de Claude que nombra `.env`. Redacta la explicación y nada más: no calcula, no busca y no navega. Se puede cambiar por uno local de Ollama, sin conexión | `src/consulta.py`, `.env.example` |
+| Un único modelo de lenguaje | El de la API de Claude que nombra `.env`. Al preguntar, redacta la explicación y nada más: no calcula, no busca y no navega. La aplicación no ofrece otro. Su uso anterior, al preparar el corpus, está en el apartado 2 | `src/consulta.py`, `.env.example` |
 | Solo fuentes incorporadas | Las descargas son un paso previo. Al preguntar no se consulta ninguna API de datos ni la web | `src/1_extraer_*.py` |
 | Cifras con consultas reproducibles | Se leen de un CSV con `Decimal` y los cálculos se hacen en Python | `src/series.py` |
 | Indicador, país, periodo, unidad y año base | Salen del catálogo y van en cada cifra | `data/catalog/indicadores.csv` |
@@ -68,6 +69,19 @@ Una sola llamada por pregunta, y solo si hace falta una explicación. Lleva las 
 
 El mismo modelo se usó una vez antes, para ordenar el corpus: de cada padre sacó título, entidades, resúmenes y preguntas (`src/2_procesar_conocimiento.py`). Esa tabla **no interviene en las respuestas**. Sirve para medir la búsqueda, porque da 11.621 preguntas de las que se sabe qué texto las contesta.
 
+### Configuración del modelo
+
+| | API de Claude, el de la aplicación | Modelo local, solo para comparar |
+| --- | --- | --- |
+| Modelo | El que nombra `MODELO_API_CLAUDE` en `.env` | `gemma4:12b`, en Ollama |
+| Entrada | Un solo mensaje, sin herramientas ni conversación anterior | Igual |
+| Temperatura | No se puede fijar en este modelo | 0,1, con semilla fija |
+| Razonamiento | Esfuerzo bajo | Desactivado |
+| Tope de la respuesta | 8.000 tokens, con el razonamiento | 1.536 tokens, en un contexto de 8.192 |
+| Velocidad | Modo rápido; si llega a su límite, velocidad normal | La del ordenador |
+
+Los valores están en `src/consulta.py`, `src/clio.py` y `src/prompts.py`. Si `.env` no nombra ningún modelo de la API, el local pasa a ser el único.
+
 ## 3. Decisiones y motivos
 
 | Decisión | Elección | Por qué | Qué se descartó |
@@ -75,10 +89,15 @@ El mismo modelo se usó una vez antes, para ordenar el corpus: de cada padre sac
 | Tamaño del texto | Se busca en hijas de 30 palabras y se lee el padre, de hasta 400 | Vectorizar el padre entero da un Recall@4 del 44,5 %; con hijas de 30 palabras, del 80,2 % | 15 configuraciones más ([tabla](../evaluation/comparacion_hijas.csv)) |
 | Embeddings | `paraphrase-multilingual-MiniLM-L12-v2`, 384 dimensiones | Cruza de idioma: pregunta en español, texto en inglés. Cabe en un portátil. Solo lee 128 tokens, otra razón para usar hijas cortas | No se han comparado otros modelos |
 | Búsqueda | Cinco padres por significado y uno por palabras (BM25) | Los vectores fallan con nombres propios, como «corralito». Con seis textos y el mismo tope, cambiar el último por el mejor por palabras sube el Recall del 83,6 % al 91,1 % ([tabla](../evaluation/comparacion_busqueda.csv)) | Fusionar las dos listas (RRF): BM25 no cruza de idioma y hunde los textos en inglés |
+| Top-K | Seis: cinco y uno | Con cuatro y uno, el Recall es del 90,2 %; con cinco y uno, del 91,5 % sin tope y del 91,1 % con el tope de tres por documento. Cada texto más alarga el prompt | Cuatro y dos, con el mismo tope: 91,5 %, pero acierta algo menos con los textos en inglés (82,2 % frente a 83,2 %) |
 | Tope por documento | Tres padres como mucho | Las preguntas amplias necesitan varias fuentes | Sin tope: 91,5 % de Recall en vez de 91,1 %, pero con menos documentos distintos |
+| Base vectorial | Chroma | Guarda en disco los vectores con sus metadatos y un identificador estable, así que repetir el proceso no duplica nada | FAISS, la otra opción de la guía: es un índice, y los metadatos y el guardado quedan por hacer |
+| Almacenamiento de las cifras | Un CSV con claves comprobadas por `validar_catalogo.py` | Son 20.539 filas: caben en memoria, se leen con cualquier programa y conservan las cifras de la fuente | Una base SQL: útil con más datos o con varias personas escribiendo a la vez |
+| Actualizar el corpus | Se repiten los scripts de extracción y `3_vectorizar.py` | El identificador de un texto depende de su revisión. Si cambia algo, se rehacen los vectores y se borran los que sobran; si no, no se calcula nada | Actualizar al preguntar: el enunciado excluye las consultas externas |
 | Elegir el camino | Reglas escritas | La misma pregunta toma siempre el mismo camino, y se puede probar | Que lo decida el modelo |
 | Cifras | Consulta exacta, aparte del modelo | Un modelo puede inventar o calcular mal | Vectorizar las tablas como texto |
-| Modelo que redacta | API de Claude, con `gemma4:12b` en Ollama como alternativa | Unos 3 s por explicación, frente a unos 18 s en el portátil | Modelos locales más pequeños: más nombres y cifras que no estaban en el texto ([tabla](../evaluation/comparacion_clio.csv)) |
+| Modelo que redacta | API de Claude | Unos 3 s por explicación, frente a unos 18 s de `gemma4:12b` en el portátil, y más fiel a los textos (apartado 8) | `gemma4:12b`, en local. Modelos más pequeños: más nombres y cifras que no estaban en el texto ([tabla](../evaluation/comparacion_clio.csv)) |
+| Evaluación | Preguntas de control, pruebas automáticas y notas a ciegas, con todo en MLflow | Recuperación y respuesta se miden por separado, para saber cuál falla | Una sola nota global |
 | Interfaz | HTML, CSS y JavaScript sin bibliotecas, con un servidor local en Starlette | Control de las citas y del progreso, y nada que compilar | |
 
 ## 4. Fuentes e ingesta
@@ -179,6 +198,15 @@ Se pasó dos veces. La **primera** es la medida limpia. Con sus fallos a la vist
 | Segundos por explicación, mediana | 3,2 | 3,1 | 19,5 | 17,9 |
 | Coste de las 48 | 2,02 $ | 2,15 $ | 0 $ | 0 $ |
 
+La recuperación, aparte, en las 22 preguntas con documentos esperados:
+
+| | Primera pasada | Segunda |
+| --- | :---: | :---: |
+| Recall@K: documentos esperados que se encuentran | 0,68 | **0,81** |
+| Precision@K: evidencias que son de un documento esperado | **0,61** | 0,58 |
+
+La precisión es una cota baja: cuenta como fallo cualquier documento que no se apuntó de antemano, aunque sirva. Elegir el camino, buscar y leer las cifras tarda 0,05 s de mediana; el resto de la espera es la redacción.
+
 Sin modelo, en la segunda pasada: al menos un documento esperado llega al modelo en 22 de 22 preguntas, y las 200 cifras leídas coinciden con su fichero.
 
 **Estas tablas no dicen si lo que cuenta cada respuesta es verdad.** Miden si se responde, si se cita y si las cifras están en su fuente. Para eso se puntuaron de 0 a 2 las explicaciones de 12 preguntas: cuatro de cada grupo, al azar entre las que contestan los dos modelos.
@@ -211,5 +239,15 @@ Todo lo medido se puede comparar en MLflow: 16 tamaños de hija, 18 maneras de b
 - **Encontrar el documento no es encontrar el pasaje.** El mensaje de Hoover de 1929 se recupera, pero no el párrafo sobre el arancel.
 - **Las preguntas generadas favorecen a la búsqueda por palabras**, porque repiten las del texto. Sirven para comparar opciones, no como nota del sistema.
 - **Cada pregunta se interpreta sola.** No entiende «¿y en Francia?» después de otra.
-- **Con la API, los textos recuperados salen del ordenador** y hace falta conexión. El modelo local evita las dos cosas, a cambio de esperar más.
-- **La temperatura solo se fija en el modelo local** (0,1). El de la API no lo permite, así que la misma pregunta puede dar frases distintas.
+- **Con la API, los textos recuperados salen del ordenador** y hace falta conexión. Un modelo local evitaría las dos cosas, a cambio de esperar más.
+- **La temperatura no se puede fijar en el modelo de la API**, así que la misma pregunta puede dar frases distintas.
+
+## 10. Mejoras posibles
+
+1. **Más informes institucionales y artículos académicos en PDF**, para depender menos de Wikipedia. El lector ya existe: cada PDF nuevo necesita su ficha con las páginas útiles.
+2. **Contrastar fuentes sobre un mismo hecho** y avisar cuando no coinciden, como ya se hace con las series.
+3. **Una segunda lectura de cada frase** contra su evidencia, para detectar las que cambian el sentido sin llevar cifras. Alargaría la espera.
+4. **Series históricas de más países** antes de 1960.
+5. **Comparar otros modelos de embeddings**, con las mismas preguntas.
+6. **Una batería nueva**, escrita por otra persona y sin usar al desarrollar.
+7. **Recordar la pregunta anterior** en la conversación.

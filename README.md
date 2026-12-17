@@ -78,7 +78,7 @@ El modelo de lenguaje interviene **una vez**: para redactar con los textos que s
 
 | Regla | Cómo se cumple |
 | --- | --- |
-| **Un único modelo de lenguaje** | El de la API de Claude que nombra `.env`. En la aplicación se puede cambiar por uno local de Ollama, para trabajar sin conexión |
+| **Un único modelo de lenguaje** | El de la API de Claude que nombra `.env`. La aplicación no ofrece otro |
 | **Solo fuentes incorporadas** | Las descargas son un paso previo. Al preguntar no se consulta ninguna web |
 | **Todo verificable** | El programa comprueba que cada cita exista y que cada cifra esté en el texto citado |
 | **Cifras reproducibles** | Salen de [`src/series.py`](src/series.py), con su unidad, periodo, año base y fuente |
@@ -87,7 +87,7 @@ El modelo de lenguaje interviene **una vez**: para redactar con los textos que s
 
 ## Resultados
 
-48 preguntas de control: las 8 del enunciado, 25 escritas para cubrir temas y 15 generadas sin ver el corpus.
+48 preguntas de control: las 8 del enunciado, 25 escritas para cubrir temas y 15 generadas sin ver el corpus. La aplicación usa la API de Claude; el modelo local se midió solo para comparar.
 
 | | API de Claude | `gemma4:12b`, en local |
 | --- | :---: | :---: |
@@ -109,7 +109,7 @@ Las notas las puso **un modelo de lenguaje, no una persona**, con los textos cit
 
 ## Puesta en marcha
 
-**Requisitos:** macOS con Apple Silicon, Python 3.12 (conda) y, para el modelo local, [Ollama](https://ollama.com).
+**Requisitos:** macOS con Apple Silicon, Python 3.12 (conda) y, solo para repetir la comparación con un modelo local, [Ollama](https://ollama.com).
 
 ```bash
 conda create -n rag python=3.12 -y
@@ -118,7 +118,7 @@ pip install -r requirements.txt
 cp .env.example .env
 ```
 
-En `.env` van un correo de contacto (lo piden Wikipedia y las fuentes de datos), una [clave gratuita de FRED](https://fred.stlouisfed.org/docs/api/api_key.html) y, para usar la API de Claude, que es de pago, su clave y el identificador del modelo. Sin estos dos últimos, redacta el modelo local: `ollama pull gemma4:12b`.
+En `.env` van un correo de contacto (lo piden Wikipedia y las fuentes de datos), una [clave gratuita de FRED](https://fred.stlouisfed.org/docs/api/api_key.html) y la clave de la API de Claude, que es de pago, con el identificador del modelo. Si no se nombra ninguno, el único modelo pasa a ser uno local de Ollama: `ollama pull gemma4:12b`.
 
 **1. Construir el corpus** (una vez; los datos no están en el repositorio)
 
