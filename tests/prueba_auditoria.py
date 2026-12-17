@@ -99,6 +99,11 @@ class Auditoria(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, "ya no es la misma"):
             auditoria.leer_notas(self.ruta, auditoria.elegir(otras, BATERIA))
 
+    def test_las_notas_de_un_modelo_van_en_otra_hoja(self):
+        persona, modelo = auditoria.rutas("segunda"), auditoria.rutas("segunda", "modelo")
+        self.assertEqual(persona[0], modelo[0])
+        self.assertEqual(len({*persona[1:], *modelo[1:]}), 4)
+
     def test_resultado_por_modelo(self):
         with self.assertRaisesRegex(SystemExit, "Faltan notas en 16 de 16"):
             auditoria.resumir(self.parejas, self.notas)

@@ -3,9 +3,10 @@
 Uso:
     python src/auditoria.py                abre en http://localhost:8001 la página para puntuar
     python src/auditoria.py --resultado    cuenta las notas y dice de qué modelo era cada respuesta
+    python src/auditoria.py --quien modelo --resultado    lo mismo con las notas que puso un modelo de lenguaje
 
 El programa ya sabe si una respuesta cita, si se abstiene o cuánto tarda. No sabe si lo que
-dice es verdad: eso lo tiene que leer una persona. Se usan los cuatro criterios del enunciado
+dice es verdad: eso hay que leerlo. Se usan los cuatro criterios del enunciado
 (exactitud, fidelidad, relevancia y completitud) con la escala de la guía: 0 incorrecto o
 ausente, 1 parcial, 2 correcto.
 
@@ -20,6 +21,9 @@ recibe el nombre del modelo. La longitud puede delatarlo: es un límite conocido
 Las notas se guardan al pulsarlas en evaluation/auditoria_<pasada>.csv, sin el modelo. Cada fila
 lleva la huella de su respuesta: si la respuesta cambia, sus notas dejan de valer y el script para.
 Con --resultado se escribe evaluation/auditoria_<pasada>_resultado.csv, con el modelo.
+
+Las notas de una persona y las de un modelo de lenguaje no valen lo mismo, así que no comparten hoja: las de un
+modelo van en evaluation/auditoria_<pasada>_por_modelo.csv y se cuentan con --quien modelo.
 """
 
 import argparse
@@ -53,10 +57,11 @@ GUARDANDO = threading.Lock()
 CITA = re.compile(r"\[\d+\]")
 
 
-def rutas(pasada):
-    """Las respuestas de una pasada, la hoja de notas y la hoja con el resultado."""
+def rutas(pasada, quien="persona"):
+    """Las respuestas de una pasada, la hoja de notas de quien puntúa y la hoja con su resultado."""
+    hoja = f"auditoria_{pasada}" + ("_por_modelo" if quien == "modelo" else "")
     return (RAIZ / "data" / "processed" / f"06_respuestas_{pasada}.jsonl",
-            RAIZ / "evaluation" / f"auditoria_{pasada}.csv", RAIZ / "evaluation" / f"auditoria_{pasada}_resultado.csv")
+            RAIZ / "evaluation" / f"{hoja}.csv", RAIZ / "evaluation" / f"{hoja}_resultado.csv")
 
 
 def leer_csv(ruta):
@@ -204,10 +209,11 @@ def comparar(filas):
 def main():
     lector = argparse.ArgumentParser(description="Puntuar a mano las respuestas de una pasada.")
     lector.add_argument("--pasada", default=PASADA, help=f"nombre de la pasada (por defecto, {PASADA})")
+    lector.add_argument("--quien", choices=("persona", "modelo"), default="persona", help="de quién son las notas")
     lector.add_argument("--resultado", action="store_true", help="cuenta las notas en vez de abrir la página")
     lector.add_argument("--puerto", type=int, default=PUERTO, help=f"puerto en el que escucha (por defecto, {PUERTO})")
     opciones = lector.parse_args()
-    de_respuestas, de_notas, de_resultado = rutas(opciones.pasada)
+    de_respuestas, de_notas, de_resultado = rutas(opciones.pasada, opciones.quien)
     if not de_respuestas.exists():
         sys.exit(f"Falta {de_respuestas.relative_to(RAIZ)}: ejecuta antes src/6_evaluar.py --pasada {opciones.pasada}.")
     respuestas = [json.loads(linea) for linea in de_respuestas.read_text(encoding="utf-8").splitlines()]

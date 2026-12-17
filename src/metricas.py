@@ -11,7 +11,8 @@ Tres experimentos:
   1 Tamaño de las hijas    Recall@K y MRR de cada tamaño de ventana, paso y prefijo (src/comparar_hijas.py)
   2 Manera de buscar       Recall de cada mezcla de significado y palabras (src/comparar_busqueda.py)
   3 Preguntas de control   cada pasada de la batería, sin modelo y con cada uno (src/6_evaluar.py), y las notas
-                           puestas a mano cuando existen (src/auditoria.py)
+                           de cada respuesta cuando existen (src/auditoria.py): «nota_» las puso
+                           una persona y «nota_de_modelo_», un modelo de lenguaje
 """
 
 import csv
@@ -98,14 +99,15 @@ def de_la_bateria():
     for pasada, parametros in PASADAS.items():
         for nombre, medir in ((f"evaluacion_sin_modelo{'' if pasada == 'primera' else '_' + pasada}.csv", sin_modelo),
                               (f"evaluacion_{pasada}.csv", con_modelo)):
-            filas, notas = leer(nombre), leer(f"auditoria_{pasada}_resultado.csv")
+            filas = leer(nombre)
             for modelo in dict.fromkeys(fila.get("modelo", "ninguno") for fila in filas):
                 suyas = [fila for fila in filas if fila.get("modelo", "ninguno") == modelo]
                 metricas = medir(suyas)
                 for grupo in dict.fromkeys(fila["grupo"] for fila in suyas):
                     metricas |= {f"{metrica}_{grupo}": valor for metrica, valor in medir([fila for fila in suyas if fila["grupo"] == grupo]).items()}
-                a_mano = [nota for nota in notas if nota["modelo"] == modelo]
-                metricas |= {f"nota_{criterio}": parte(a_mano, criterio) for criterio in CRITERIOS if a_mano}
+                for prefijo, hoja in (("nota_", f"auditoria_{pasada}_resultado.csv"), ("nota_de_modelo_", f"auditoria_{pasada}_por_modelo_resultado.csv")):
+                    notas = [nota for nota in leer(hoja) if nota["modelo"] == modelo]
+                    metricas |= {prefijo + criterio: parte(notas, criterio) for criterio in CRITERIOS if notas}
                 ejecuciones.append((f"{pasada}, {'sin modelo' if modelo == 'ninguno' else modelo}",
                                     {**parametros, "pasada": pasada, "modelo": modelo, "preguntas": len(suyas)}, metricas))
     return ejecuciones
