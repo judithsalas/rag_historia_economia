@@ -41,6 +41,8 @@ rag_historia_economia/
 │   ├── crisis.py           Qué crisis nombra una pregunta y cuánto cayó el PIB, cuándo se recuperó y cómo cambiaron paro y precios
 │   ├── 4_consultar.py      Pregunta al sistema desde la terminal
 │   ├── 5_servir.py         Servidor local de la aplicación web: sirve la página y responde sus preguntas
+│   ├── 6_evaluar.py        Pasa las preguntas de control por el sistema, sin modelo de lenguaje o con cada uno, y lo mide
+│   ├── auditoria.py        Página local para puntuar a mano y a ciegas las respuestas, y cuenta de las notas
 │   ├── consulta.py         Decide el camino de cada pregunta, busca, redacta con citas y escribe las referencias
 │   ├── registro.py         Registro de consultas (qué se recuperó, qué se envió al modelo, cuánto tardó) y su hoja de Excel
 │   ├── series.py           Consulta exacta de un valor y cálculos (variación, acumulado, caída) sin modelo de lenguaje
@@ -53,7 +55,11 @@ rag_historia_economia/
 │   ├── prompts.py          Personalidad, esquema de 6 campos, prompts y temperatura
 │   └── validar_catalogo.py Comprueba que los CSV de datos están bien hechos
 ├── evaluation/
-│   ├── preguntas_control.csv   Batería de preguntas de control
+│   ├── preguntas_control.csv   Batería de 48 preguntas de control
+│   ├── evaluacion_sin_modelo.csv  Camino, búsqueda y cifras de cada pregunta (src/6_evaluar.py, sin modelo)
+│   ├── evaluacion_sin_modelo_segunda.csv  Lo mismo, después de corregir los fallos de la primera pasada
+│   ├── evaluacion_primera.csv  Las mismas preguntas respondidas por los dos modelos: decisión, citas, espera y coste
+│   ├── evaluacion_segunda.csv  Lo mismo, después de corregir los fallos de la primera pasada
 │   ├── muestra_clio.csv        Los 60 padres con los que se compararon los modelos
 │   ├── comparacion_clio.csv    Recuentos de la comparación, por modelo y origen
 │   ├── lectura_clio.csv        Hoja de marcas de la lectura a ciegas
@@ -67,6 +73,8 @@ rag_historia_economia/
 │   ├── prueba_consulta.py      Pruebas de la consulta que no llaman a ningún modelo de lenguaje
 │   ├── prueba_servidor.py      Pruebas del servidor local, sin modelo de lenguaje y sin navegador
 │   ├── prueba_registro.py      Pruebas del registro de consultas y de su hoja de Excel
+│   ├── prueba_evaluar.py       Pruebas de las medidas de la evaluación, con datos fabricados
+│   ├── prueba_auditoria.py     Pruebas de la puntuación a mano, con respuestas fabricadas
 │   └── prueba_documentos.py    Pruebas del lector de texto plano, con textos fabricados
 ├── logs/                   Registro de consultas (`consultas.jsonl`). Se genera, no va a git
 └── mlruns/                 Métricas de MLflow (paso 6). Se genera, no va a git
@@ -80,7 +88,7 @@ rag_historia_economia/
 | 2. Organizar | Clío (un modelo de lenguaje) rellena los 6 campos de cada padre: título, entidades, dos resúmenes, ecuaciones y pares de pregunta y respuesta | padres → `02_respuestas_clio.jsonl` |
 | 3. Tabla | Una fila por padre: id, documento, sección, URL y los 6 campos; el texto original va en `02_conocimiento.json` | → `data/processed/` (BBDD 1) |
 | 4. Vectorizar | Un vector por hija (con el título del documento delante) y otro por serie del catálogo, con id estable; la similitud de un padre es la de su mejor hija | hijas y catálogo → `data/vectors/` (BBDD 2) |
-| 5. Consultar | Reglas que separan tres caminos: una cifra sale de `observaciones.csv` y se calcula en Python (un periodo se enseña año a año, con su máximo, su mínimo y su variación; «los años setenta» o «la pandemia» se leen como periodo y la respuesta dice qué años ha entendido; de una región se dice qué países incluye y cómo la calcula la fuente) (si ninguna serie la tiene, se miran los documentos y la respuesta lo dice); una explicación (si nombra una crisis, lleva debajo lo que midieron las series: caída del PIB, recuperación, paro y precios) se redacta como un texto seguido, solo con los padres recuperados: los cuatro más parecidos por significado que pasan el umbral y, si pasa alguno, el mejor por palabras (BM25), que encuentra nombres propios que los vectores no ven (si no pasa ninguno, valen los padres que hablan del nombre por el que se pregunta, como «corralito»); cada hecho lleva su cita, y una frase sin cita solo se queda si enlaza o presenta lo ya citado (el dato sin cita, o la cifra que no está en la evidencia que cita, se quita y la respuesta lo dice; las advertencias sobre las propias evidencias se quedan); una comparación hace las dos cosas. Sin evidencias, se abstiene | pregunta → respuesta con referencias |
+| 5. Consultar | Reglas que separan tres caminos: una cifra sale de `observaciones.csv` y se calcula en Python (un periodo se enseña año a año, con su máximo, su mínimo y su variación; «los años setenta» o «la pandemia» se leen como periodo y la respuesta dice qué años ha entendido; de una región se dice qué países incluye y cómo la calcula la fuente) (si ninguna serie la tiene, se miran los documentos y la respuesta lo dice); una explicación (si nombra una crisis, lleva debajo lo que midieron las series: caída del PIB, recuperación, paro y precios) se redacta como un texto seguido, solo con los padres recuperados: los cinco más parecidos por significado que pasan el umbral, como mucho tres del mismo documento, y, si pasa alguno, el mejor por palabras (BM25), que encuentra nombres propios que los vectores no ven (si no pasa ninguno, valen los padres que hablan del nombre por el que se pregunta, como «corralito»); cada hecho lleva su cita, y una frase sin cita solo se queda si enlaza o presenta lo ya citado (el dato sin cita, o la cifra que no está en la evidencia que cita, se quita y la respuesta lo dice; las advertencias sobre las propias evidencias se quedan); una comparación hace las dos cosas. Si las evidencias no traen la respuesta, contesta solo con la frase de abstención | pregunta → respuesta con referencias |
 | 6. Evaluar | Pasa las preguntas de control y registra métricas | `evaluation/` → `mlruns/` |
 
 ## Instalación (macOS, Apple Silicon)
@@ -122,6 +130,9 @@ python src/5_servir.py                # aplicación web: después, abrir http://
 python tests/prueba_consulta.py       # pruebas de la consulta, sin modelo de lenguaje (unos segundos)
 python src/registro.py                # las últimas consultas del registro, una por línea
 python src/registro.py --excel        # escribe logs/respuestas.xlsx con las cinco últimas respuestas
+python src/6_evaluar.py               # paso 6: las preguntas de control, sin modelo de lenguaje
+python src/6_evaluar.py --pasada prueba   # las mismas, respondidas por cada modelo (la API de Claude es de pago)
+python src/auditoria.py               # paso 6: puntuar las respuestas en http://localhost:8001 (--resultado hace las cuentas)
 python tests/prueba_servidor.py       # pruebas del servidor local, sin modelo de lenguaje (unos segundos)
 python tests/prueba_registro.py       # pruebas del registro y de la hoja de Excel (unos segundos)
 python tests/prueba_documentos.py     # pruebas del lector de texto plano (no necesitan datos)

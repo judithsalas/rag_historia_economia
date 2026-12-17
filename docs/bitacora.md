@@ -1749,3 +1749,140 @@ palabras solo se hacía si alguno pasaba el mínimo de 0,55.
 - **Pruebas.** Dos nuevas en `tests/prueba_consulta.py` (134) y ocho roturas hechas a propósito. Se
   escaparon dos al principio, y por eso ahora se comprueba también que las palabras estén en el mismo
   padre y que un documento no salga dos veces.
+
+## Paso 6: quince preguntas sin ver los documentos y la primera pasada (17 dic 2026)
+
+La batería de control tiene 48 preguntas: 8 del enunciado, 25 escritas para cubrir temas y tipos, y 15
+«a ciegas». Esta primera pasada no usa ningún modelo de lenguaje: mide qué camino elige el sistema, qué
+documentos encuentra y si las cifras son las del fichero.
+
+- **De dónde salen las 15.** Quien conoce los documentos tiende a preguntar lo que sabe que está. Así
+  que las escribió un modelo local (`gemma4:12b`) al que solo se le dijo el tema, «economía mundial de
+  1900 a hoy»: 60 preguntas en tres clases (explicar, dar una cifra y las dos cosas). Un sorteo con
+  semilla fija eligió 7, 5 y 3, sin quitar ni retocar ninguna. No las ha escrito una persona, y ese
+  mismo modelo es uno de los dos que redactan: conviene recordarlo al leer los resultados.
+- **La respuesta esperada se fijó antes de ejecutar nada**, leyendo los textos y el fichero de
+  observaciones con código aparte. Cinco de las 15 no tienen respuesta en la base (la OIT, la Revolución
+  Industrial, la población de los países en desarrollo, la deuda externa de México y el turismo español
+  de los ochenta).
+- **El resultado:**
+
+  | Grupo | Sin ninguna pega | Camino correcto | Documento esperado | Recall |
+  |---|---|---|---|---|
+  | Enunciado | 6 de 8 | 8 de 8 | 4 de 4 | 0,65 |
+  | Cobertura | 24 de 25 | 18 de 19 | 10 de 11 | 0,82 |
+  | A ciegas | 9 de 15 | 8 de 10 | 5 de 7 | 0,48 |
+
+  Las 190 cifras leídas de las series coinciden con el fichero. Las 18 explicaciones llegan al modelo.
+- **Lo que enseña la diferencia.** Con preguntas propias, el sistema parecía casi perfecto: 24 de 25. Con
+  las ajenas baja a 9 de 15. La segunda cifra se acerca más a lo que pasará en la demostración.
+- **Fallos del sistema, con su causa:**
+  - «Producto Interior Bruto por habitante en Brasil» da el PIB total. El catálogo conoce «PIB por
+    habitante», pero no con el nombre entero. Es el peor: una cifra correcta que no es la que se pide.
+  - «¿Qué porcentaje del PIB representaba el turismo?» enseña el PIB de España. Ver «PIB» en la pregunta
+    no significa que se pregunte por el PIB.
+  - «¿Qué causó la crisis del petróleo de 1979 y cuánto subió el barril?» da solo la cifra. La regla
+    reconoce «causas» y «por qué», pero no «qué causó».
+  - El patrón oro trae cuatro fragmentos de «Edad de oro del capitalismo» y ninguno de su artículo.
+  - Las causas de 2008 y el sur de Europa traen cuatro fragmentos del mismo informe, todos de España.
+- **Límites ya conocidos.** Si una pregunta pide dos magnitudes, solo se contesta una: la inflación de los
+  setenta sale sin el precio del crudo, y el PIB de la pandemia, sin su tasa de crecimiento.
+- **Dos pegas son de la etiqueta, no del sistema.** Argentina y Tailandia están como explicaciones porque
+  su cifra vive en los textos; el sistema entiende que piden las dos cosas, y es verdad. No se cambia la
+  etiqueta después de ver el resultado: se cuenta así.
+- **Nada se ha corregido todavía.** Esta pasada queda guardada en `evaluation/evaluacion_sin_modelo.csv`
+  para poder comparar el antes y el después.
+
+## Paso 6: las 48 preguntas con los dos modelos (17 dic 2026)
+
+`python src/6_evaluar.py --pasada primera` pasa la batería por el sistema entero, con la API de Claude y con
+`gemma4:12b`. Cada respuesta se guarda al llegar, y si se corta sigue donde iba. Un modelo redacta 30 de las
+48; las otras 18 son cifras, o no encuentran texto que pasarle.
+
+| | API de Claude | `gemma4:12b` |
+|---|---|---|
+| Responde cuando la base tiene la respuesta | 36 de 37 | 34 de 37 |
+| Se abstiene cuando no la tiene | **3 de 8** | 6 de 8 |
+| Cita algún documento esperado | 19 de 22 | 18 de 22 |
+| Frases quitadas por no poder comprobarse | 7 | 1 |
+| Espera, mediana y máximo | 3,2 s y 7,0 s | 19,5 s y 33,0 s |
+| Coste de las 48 | 2,02 $ | 0 $ |
+
+- **La abstención es el punto débil del modelo de la API.** Cuando falta la respuesta lo dice, pero con sus
+  palabras, y sigue con datos cercanos bien citados: del paro de Dinamarca en 2015 pasa al de 2021. No
+  inventa, pero el enunciado pide una frase exacta como requisito prioritario, y solo la da en 3 de 8.
+- **Responder no es acertar.** El 36 de 37 cuenta como respondidas tres explicaciones (Hoover, el patrón oro y
+  las causas de 2008) que empiezan diciendo que las evidencias no explican lo que se pregunta. El
+  programa mide si hay texto con citas; si ese texto contesta, lo tiene que leer una persona.
+- **Casi todo lo que sale mal viene de la búsqueda, no de quien redacta.** En esas tres preguntas los dos
+  modelos recibieron los mismos fragmentos y ninguno pudo contestar. Que el documento esperado aparezca
+  tampoco basta: de los mensajes de Hoover llegaron tres fragmentos y ninguno era el del arancel. Por
+  eso medir la búsqueda por documento la deja mejor de lo que es.
+- **Las respuestas mixtas se contradicen.** Los dos modelos acaban diciendo que no tienen el PIB de Rusia de
+  1998, justo encima de la línea que lo da (−5,30 %). No ven las cifras, y el aviso que reciben no basta.
+- **Quitar una frase puede dejar coja la siguiente.** «Según ese texto, los Aliados…» se queda sin saber de qué
+  texto habla, porque la frase que lo decía llevaba un dato sin cita.
+- **La premisa falsa la resuelven los dos.** A «¿por qué abandonó Alemania el euro?» uno contesta que sigue
+  entre los países de la eurozona, con su cita, y el otro se abstiene.
+- **Es una sola pasada.** Otra podría cambiar alguna frase, sobre todo con la API, donde no se fija la
+  temperatura. Nada se ha corregido todavía: esto es el «antes».
+
+## Paso 6: los arreglos y la segunda pasada (17 dic 2026)
+
+Con los fallos de la primera pasada a la vista se corrigió el sistema, y las 48 preguntas se pasaron otra vez
+por los dos modelos (`--pasada segunda`). Cada arreglo se probó antes con preguntas del desarrollo.
+
+| | API de Claude, antes → después | `gemma4:12b`, antes → después |
+|---|---|---|
+| Responde cuando la base tiene la respuesta | 36 → 34 de 37 | 34 → 36 de 37 |
+| Se abstiene cuando no la tiene | 3 → **7 de 8** | 6 → 7 de 8 |
+| Cita algún documento esperado | 19 → 19 de 22 | 18 → 21 de 22 |
+| Frases quitadas por no poder comprobarse | 7 → 0 | 1 → 0 |
+| Espera mediana | 3,2 → 3,1 s | 19,5 → 17,9 s |
+| Coste de las 48 | 2,02 → 2,15 $ | 0 $ |
+
+Sin modelo, las preguntas sin ningún fallo pasan de 39 a 45 de 48, los 22 documentos esperados llegan al modelo
+(al menos uno por pregunta) y las 200 cifras leídas coinciden con su fichero.
+
+- **Solo la frase exacta.** Se decidió que, si falta la respuesta, el sistema dé la frase del enunciado y nada
+  más. Lo pide el prompt y lo asegura el código: si la respuesta se abre con «las evidencias no…», se
+  sustituye por la frase. Negar lo que la pregunta da por hecho («no recogen que Alemania abandonara el
+  euro») no es abstenerse y se queda.
+- **Tiene un precio.** La API deja sin contestar la descolonización y la deuda argentina: tenía parte de la
+  respuesta, pero empezó por lo que faltaba. Antes las daba a medias. Se prefiere callar de más.
+- **Más sitio para las evidencias y un tope por documento.** Pasan de 4 a 5 por significado, más la de
+  palabras, y como mucho 3 del mismo documento. Con la regla escrita antes de medir, el Recall sube del
+  90,2 % al 91,1 % y se encuentran 77 de los 101 documentos esperados, en vez de 71. El patrón oro y las causas
+  de 2008, que nadie podía contestar, ya se responden.
+- **El tope solo cuesta Recall** (91,5 % sin él). Las preguntas generadas salen de un único padre y no ven la
+  ventaja de variar; las escritas a mano, que piden varios documentos, sí. Una sola medida habría engañado.
+- **«Producto Interior Bruto por habitante» es «PIB per cápita».** Los nombres se comparan después de pasarlos a
+  una misma forma, en vez de añadir sinónimos uno a uno. Y en «qué porcentaje del PIB», el PIB es la base
+  del porcentaje, no lo que se pregunta.
+- **Dos magnitudes, dos tablas.** «El petróleo y la inflación de los años setenta» da ya las dos series.
+- **El modelo sabe qué cifras van debajo.** Sin verlas, para no copiarlas. Si aun así dice que faltan, el código
+  quita esa frase. También quita la que remite a otra quitada («Según ese texto, …»).
+- **Una rotura «detectada» puede no serlo.** Al probar las pruebas con 16 fallos a propósito, dos salían
+  detectados solo porque ya fallaba otra prueba. Repetido con todas en verde, uno destapó una regla que no
+  cambiaba nada: se quitó.
+- **Esta batería ya no es a ciegas.** Se ha usado para arreglar, así que el «después» es optimista. La
+  medida limpia es la primera pasada; otra exigiría preguntas nuevas.
+- Sigue sin salir el pasaje del arancel de Hoover, y la Revolución Industrial se contesta en parte con otros
+  artículos. Si cada respuesta es exacta y completa está por puntuar a mano.
+
+## Paso 6: una página para puntuar a ciegas (17 dic 2026)
+
+El programa sabe si una respuesta cita o se abstiene, no si es verdad. Eso se puntúa a mano, de 0 a 2, con los
+cuatro criterios del enunciado: exactitud, fidelidad, relevancia y completitud. `python src/auditoria.py` abre
+la página y `--resultado` hace las cuentas.
+
+- **Doce preguntas, dos respuestas cada una.** Cuatro de cada grupo, al azar con semilla, entre las que los dos
+  modelos contestan con texto. Así se comparan respuestas a lo mismo, pregunta por pregunta.
+- **A ciegas.** Son «A» y «B» en un orden al azar, y la página no recibe el nombre del modelo. No es perfecto:
+  uno de los dos escribe casi el doble.
+- **Lo que no dirán las notas.** Solo cuentan las respuestas que se dan. Cuántas veces se responde o se calla
+  un modelo ya está medido aparte, y hay que leer las dos cosas juntas.
+- **El texto citado se abre debajo del párrafo que lo cita.** En la primera versión estaba al final de la página:
+  comprobar una cita obligaba a perder el sitio, y la fidelidad es justo lo que más se comprueba.
+- **Cada nota lleva la huella de su respuesta.** Si se repite la pasada y el texto cambia, las notas viejas no se
+  mezclan con respuestas nuevas: el programa para y lo dice.
