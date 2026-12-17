@@ -221,6 +221,7 @@ body:not(.vacio) .bienvenida, body:not(.vacio) .ejemplos { display: none; }
 .respuesta .dato, .respuesta .nota { font-size: 0.9rem; line-height: 1.5; margin-bottom: 0.55rem; }
 .respuesta .nota { color: var(--tinta-suave); }
 .respuesta .rotulo { margin-bottom: 0.5rem; font-weight: 600; }
+.respuesta .crisis { margin: 0.9rem 0 0.35rem; font-size: 0.9rem; font-weight: 600; color: var(--libro); }
 
 /* La doble raya cierra la respuesta, como se cierra una cuenta; debajo van las fuentes. */
 .fuentes {

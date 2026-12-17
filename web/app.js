@@ -192,8 +192,8 @@ function pintarTabla(nodo, tabla, resultado) {
 }
 
 function pintarCifras(nodo, bloque, resultado) {
-  const [rotulo, ...lineas] = bloque.split("\n");
-  nodo.append(crear("p", "rotulo", rotulo));
+  const lineas = bloque.split("\n");
+  if (lineas[0].startsWith("Cifras (")) nodo.append(crear("p", "rotulo", lineas.shift()));
   let titulo = "";
   let cuadro = [];
   const cerrarCuadro = () => {
@@ -214,6 +214,8 @@ function pintarCifras(nodo, bloque, resultado) {
     cerrarCuadro();
     if (!linea.trim()) return;
     if (lineas[i + 1]?.startsWith("  ")) { titulo = linea; return; }       // título de la tabla que viene
+    // «Gran Depresión, Estados Unidos:» encabeza los cálculos de una crisis.
+    if (linea.endsWith(":")) { nodo.append(crear("p", "crisis", linea.slice(0, -1))); return; }
     nodo.append(conCitas(crear("p", "dato"), linea.replace(/^- /, ""), resultado));
   });
   cerrarCuadro();
@@ -248,9 +250,11 @@ function pintarFuentes(nodo, bloque, resultado) {
 }
 
 function pintarRespuesta(nodo, resultado) {
+  let enCifras = false;    // las cifras de dos series o de dos crisis van separadas por una línea en blanco
   for (const bloque of resultado.respuesta.split(/\n{2,}/)) {
-    if (bloque.startsWith("Referencias:")) pintarFuentes(nodo, bloque, resultado);
-    else if (bloque.startsWith("Cifras (")) pintarCifras(nodo, bloque, resultado);
+    enCifras = bloque.startsWith("Cifras (") || (enCifras && !/^(Referencias|Notas y limitaciones):/.test(bloque));
+    if (enCifras) pintarCifras(nodo, bloque, resultado);
+    else if (bloque.startsWith("Referencias:")) pintarFuentes(nodo, bloque, resultado);
     else if (bloque.startsWith("Notas y limitaciones:")) pintarNotas(nodo, bloque, resultado);
     else nodo.append(conCitas(crear("p", resultado.abstencion ? "abstencion" : ""), bloque, resultado));
   }
