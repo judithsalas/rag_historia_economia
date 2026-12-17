@@ -98,9 +98,9 @@ class Servidor(unittest.TestCase):
             _, eventos = self.preguntar("¿Qué fue el Plan Marshall?")
         final = eventos[-1]
         self.assertEqual(final["minimo"], prompts.UMBRAL_SIMILITUD)
-        self.assertEqual([ficha["n"] for ficha in final["evidencias"]], [1, 2, 3, 4, 5])
-        self.assertEqual([ficha["por_palabras"] for ficha in final["evidencias"]], [False] * 4 + [True])
-        self.assertEqual([ficha["citada"] for ficha in final["evidencias"]], [True] + [False] * 4)
+        self.assertEqual([ficha["n"] for ficha in final["evidencias"]], [1, 2, 3, 4, 5, 6])
+        self.assertEqual([ficha["por_palabras"] for ficha in final["evidencias"]], [False] * 5 + [True])
+        self.assertEqual([ficha["citada"] for ficha in final["evidencias"]], [True] + [False] * 5)
         modelo, conocimiento, _, padres = consulta.recursos()
         vector = vectores.vectorizar(modelo, [consulta.interpretar("¿Qué fue el Plan Marshall?")["pregunta"]])[0]
         por_texto = {(padre["titulo"], padre["texto"]): padre for padre in padres.values()}
@@ -123,7 +123,7 @@ class Servidor(unittest.TestCase):
     def test_una_evidencia_por_debajo_del_minimo_llega_sin_texto(self):
         _, eventos = self.preguntar("Receta de tortilla de patatas")
         final = eventos[-1]
-        self.assertEqual(len(final["evidencias"]), 4)
+        self.assertEqual(len(final["evidencias"]), 5)
         for ficha in final["evidencias"]:
             self.assertFalse(ficha["valida"] or ficha["citada"])
             self.assertLess(ficha["similitud"], final["minimo"])

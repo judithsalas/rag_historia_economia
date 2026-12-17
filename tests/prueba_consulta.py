@@ -132,11 +132,12 @@ class Busqueda(unittest.TestCase):
                        "seccion": "Corralito"}}
     PARECIDOS = [("a", 0.9), ("b", 0.8), ("c", 0.7), ("d", 0.6), ("discurso", 0.5), ("articulo", 0.4), ("otro", 0.3)]
 
-    def recuperar(self, pregunta, parecidos=PARECIDOS):
-        padres = {id_padre: {"id_padre": id_padre, **padre} for id_padre, padre in self.PADRES.items()}
+    def recuperar(self, pregunta, parecidos=PARECIDOS, de=None):
+        """Con cuatro por significado, que en una base de siete padres ya es más de la mitad. «de»: padre → su documento."""
+        padres = {id_padre: {"id_padre": id_padre, "url": (de or {}).get(id_padre, id_padre), **padre} for id_padre, padre in self.PADRES.items()}
         candidatos = lambda *_: [(id_padre, similitud, {"n_hija": 0}) for id_padre, similitud in parecidos]
         de_uno = lambda _coleccion, _vector, id_padre: dict(parecidos).get(id_padre, 0.2)
-        with mock.patch.object(consulta, "recursos", return_value=(None, None, None, padres)), \
+        with mock.patch.object(consulta, "recursos", return_value=(None, None, None, padres)), mock.patch.object(consulta, "K", 4), \
              mock.patch.object(consulta, "indice_de_palabras", return_value=(PorPalabras(list(padres.values())), list(padres.values()))), \
              mock.patch.object(consulta.vectores, "vectorizar", return_value=[None]), \
              mock.patch.object(consulta.vectores, "similitud_de", de_uno), \
@@ -168,6 +169,13 @@ class Busqueda(unittest.TestCase):
         quinta = lambda pregunta: self.recuperar(pregunta, solo_cuatro)[-1]["padre"]["id_padre"]
         self.assertEqual(quinta("¿Qué pasó con el corralito y los bancos?"), "otro")
         self.assertEqual(quinta("¿Qué pasó con el corralito y los bancos en 1933?"), "articulo")
+
+    def test_un_documento_no_se_queda_con_todos_los_puestos(self):
+        informe = dict.fromkeys("abcd", "informe")
+        ids = lambda parecidos: [evidencia["padre"]["id_padre"] for evidencia in self.recuperar("¿Qué dijo Roosevelt?", parecidos, informe)
+                                 if not evidencia["por_palabras"]]
+        self.assertEqual(ids(self.PARECIDOS), ["a", "b", "c", "discurso"])     # el cuarto del informe deja su sitio
+        self.assertEqual(ids(self.PARECIDOS[:4]), ["a", "b", "c", "d"])        # sin otro documento, no se pierde
 
     def test_una_evidencia_no_se_repite(self):
         ids = [evidencia["padre"]["id_padre"] for evidencia in self.recuperar("Crisis: causas, consecuencias y legado")]

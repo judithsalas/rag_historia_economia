@@ -38,9 +38,16 @@ Resultado (17 dic 2026): ninguna pasa la regla. Las tres sumas hunden los padres
 80,7 % al 68,7 % la que menos), y la reserva 3 + 1 sube el Recall@4 pero cambia evidencias buenas
 de las preguntas escritas a mano (148 de 200 a 146). Al ver que perdía por sustituir, se añadieron
 después las dos filas de 5 evidencias, fuera de la regla: la reserva 4 + 1 no quita ninguna y se
-compara con las 5 mejores por significado. Es la elegida, y la que hace consulta.recuperar.
+compara con las 5 mejores por significado. Fue la elegida.
 
-Salida: evaluation/comparacion_busqueda.csv. «aciertos_4» cuenta 5 evidencias en esas dos filas.
+Segunda medida (17 dic 2026), tras la primera pasada de las preguntas de control: con una de ellas, las
+cuatro por significado eran del mismo informe y ninguna traía la respuesta. Las filas con «tope» no dejan
+pasar de 2 o 3 padres del mismo documento entre los de significado. Regla escrita antes de medir: con 6
+evidencias como mucho, y sin bajar el Recall de «reserva 4 + 1» en total, en español ni en inglés, gana la
+que encuentra más documentos esperados de las preguntas escritas a mano (columna «documentos»). Empatan
+«reserva 5 + 1» con tope 3 y con tope 2; con 3 el Recall es mayor, y es lo que hace consulta.recuperar.
+
+Salida: evaluation/comparacion_busqueda.csv. «aciertos_4» cuenta todas las evidencias de la fila: 4, 5 o 6.
 """
 
 import csv
@@ -60,12 +67,16 @@ REPASO = RAIZ / "evaluation" / "preguntas_repaso.csv"
 SALIDA = RAIZ / "evaluation" / "comparacion_busqueda.csv"
 CATALOGO = RAIZ / "data" / "catalog" / "documentos.csv"
 COLUMNAS = ["manera", "generadas", "aciertos_4", "generadas_es", "aciertos_4_es", "generadas_en", "aciertos_4_en",
-            "a_mano", "aciertos_a_mano", "evidencias_a_mano", "evidencias_esperadas"]
+            "a_mano", "aciertos_a_mano", "evidencias_a_mano", "evidencias_esperadas", "documentos"]
 SUAVE = 60     # constante habitual de RRF
-# manera → (peso de la lista por significado, peso de la lista por palabras, evidencias de la suma, reservadas a palabras)
-MANERAS = {"significado": (1, 0, 4, 0), "palabras": (0, 1, 4, 0), "rrf, palabras a 1": (1, 1, 4, 0),
-           "rrf, palabras a 0,5": (1, 0.5, 4, 0), "rrf, palabras a 0,25": (1, 0.25, 4, 0), "reserva 3 + 1": (1, 0, 3, 1),
-           "significado, 5 evidencias": (1, 0, 5, 0), "reserva 4 + 1": (1, 0, 4, 1)}
+# manera → (peso de la lista por significado, peso de la lista por palabras, evidencias de la suma, reservadas a palabras,
+#           tope de padres del mismo documento; 0 = sin tope)
+MANERAS = {"significado": (1, 0, 4, 0, 0), "palabras": (0, 1, 4, 0, 0), "rrf, palabras a 1": (1, 1, 4, 0, 0),
+           "rrf, palabras a 0,5": (1, 0.5, 4, 0, 0), "rrf, palabras a 0,25": (1, 0.25, 4, 0, 0), "reserva 3 + 1": (1, 0, 3, 1, 0),
+           "significado, 5 evidencias": (1, 0, 5, 0, 0), "reserva 4 + 1": (1, 0, 4, 1, 0),
+           "reserva 4 + 1, tope 3": (1, 0, 4, 1, 3), "reserva 4 + 1, tope 2": (1, 0, 4, 1, 2),
+           "reserva 5 + 1": (1, 0, 5, 1, 0), "reserva 5 + 1, tope 3": (1, 0, 5, 1, 3), "reserva 5 + 1, tope 2": (1, 0, 5, 1, 2),
+           "reserva 4 + 2": (1, 0, 4, 2, 0), "reserva 4 + 2, tope 3": (1, 0, 4, 2, 3), "reserva 4 + 2, tope 2": (1, 0, 4, 2, 2)}
 LOTE = 5000
 
 
@@ -97,14 +108,15 @@ def elegir(puntos, pregunta, textos, cuantos):
     return sorted(candidatos, key=lambda i: not any(anio in textos[i] for anio in anios))[:cuantos]
 
 
-def evidencias_de(pregunta, similitudes, indice, textos):
+def evidencias_de(pregunta, similitudes, indice, textos, documentos):
     """Las evidencias de una pregunta con cada manera de buscar."""
     por_palabras = indice.puntuar(pregunta)
     uno, otro = 1 / (SUAVE + puestos_de(similitudes)), 1 / (SUAVE + puestos_de(por_palabras))
     elegidas = {}
     de_palabras = elegir(por_palabras, pregunta, textos, consulta.CANDIDATOS)
-    for manera, (peso, peso_palabras, cuantas, reservadas) in MANERAS.items():
-        primeras = elegir(peso * uno + peso_palabras * otro, pregunta, textos, cuantas)
+    for manera, (peso, peso_palabras, cuantas, reservadas, tope) in MANERAS.items():
+        primeras = elegir(peso * uno + peso_palabras * otro, pregunta, textos, consulta.CANDIDATOS)
+        primeras = consulta.repartir(primeras, documentos.__getitem__, cuantas, tope or cuantas)
         elegidas[manera] = primeras + [i for i in de_palabras if i not in primeras][:reservadas]
     return elegidas
 
@@ -133,7 +145,7 @@ def main():
     for desde in range(0, len(preguntas), 1024):
         similitudes = np.maximum.reduceat(v_preguntas[desde:desde + 1024] @ v_hijas.T, inicios, axis=1)
         for j, suyas in enumerate(similitudes, start=desde):
-            for manera, elegidas in evidencias_de(preguntas[j], suyas, indice, textos).items():
+            for manera, elegidas in evidencias_de(preguntas[j], suyas, indice, textos, documentos).items():
                 cuenta = cuentas[manera]
                 if j < len(generadas):
                     idioma, acierto = padres[esperados[j]]["idioma"], int(esperados[j] in elegidas)
@@ -141,18 +153,19 @@ def main():
                 else:
                     buenas = sum(documentos[i] in a_mano[j - len(generadas)][1] for i in elegidas)
                     cuenta.update({"a_mano": 1, "aciertos_a_mano": int(buenas > 0), "evidencias_a_mano": len(elegidas),
-                                   "evidencias_esperadas": buenas})
+                                   "evidencias_esperadas": buenas,
+                                   "documentos": len({documentos[i] for i in elegidas} & a_mano[j - len(generadas)][1])})
         print(f"\r{min(desde + 1024, len(preguntas))} de {len(preguntas)} preguntas", end="", flush=True)
 
     with SALIDA.open("w", encoding="utf-8-sig", newline="") as fichero:
         escritor = csv.DictWriter(fichero, COLUMNAS, lineterminator="\n")
         escritor.writeheader()
         escritor.writerows({"manera": manera, **{columna: cuenta[columna] for columna in COLUMNAS[1:]}} for manera, cuenta in cuentas.items())
-    print(f"\n\n{'manera':<28}{'Recall@4':>9}{'español':>9}{'inglés':>9}   a mano: aciertos, precisión")
+    print(f"\n\n{'manera':<28}{'Recall@4':>9}{'español':>9}{'inglés':>9}   a mano: aciertos, precisión, documentos")
     for manera, c in cuentas.items():
         print(f"{manera:<28}{100 * c['aciertos_4'] / c['generadas']:>8.1f}%{100 * c['aciertos_4_es'] / c['generadas_es']:>8.1f}%"
               f"{100 * c['aciertos_4_en'] / c['generadas_en']:>8.1f}%   {c['aciertos_a_mano']} de {c['a_mano']}, "
-              f"{100 * c['evidencias_esperadas'] / c['evidencias_a_mano']:.1f}%")
+              f"{100 * c['evidencias_esperadas'] / c['evidencias_a_mano']:.1f}%, {c['documentos']}")
     print(f"\nEscrito {SALIDA.relative_to(RAIZ)}")
 
 

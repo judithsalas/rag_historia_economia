@@ -74,9 +74,9 @@ class Registro(unittest.TestCase):
         self.assertEqual((llamada["crudo"], llamada["tokens_prompt"], llamada["tokens_salida"]), (CRUDO, 1000, 200))
         # 1.000 tokens a 4 $ el millón y 200 a 20 $, por dos al ir en modo rápido
         self.assertAlmostEqual(llamada["dolares"], 0.016)
-        self.assertEqual([evidencia["n"] for evidencia in apunte["evidencias"]], [1, 2, 3, 4, 5])
-        self.assertEqual([evidencia["por_palabras"] for evidencia in apunte["evidencias"]], [False] * 4 + [True])
-        self.assertEqual([evidencia["citada"] for evidencia in apunte["evidencias"]], [True] + [False] * 4)
+        self.assertEqual([evidencia["n"] for evidencia in apunte["evidencias"]], [1, 2, 3, 4, 5, 6])
+        self.assertEqual([evidencia["por_palabras"] for evidencia in apunte["evidencias"]], [False] * 5 + [True])
+        self.assertEqual([evidencia["citada"] for evidencia in apunte["evidencias"]], [True] + [False] * 5)
         for evidencia, original in zip(apunte["evidencias"], resultado["evidencias"]):
             self.assertEqual(evidencia["id_padre"], original["padre"]["id_padre"])
             self.assertTrue(evidencia["valida"] and evidencia["url"].startswith("https://"))
@@ -96,7 +96,7 @@ class Registro(unittest.TestCase):
         self.assertEqual(apunte["respuesta"], prompts.MENSAJE_SIN_DATOS)
         self.assertIn("el mínimo es 0,55", apunte["motivo"])
         self.assertEqual((apunte["llamada"], apunte["minimo"]), (None, prompts.UMBRAL_SIMILITUD))
-        self.assertEqual(len(apunte["evidencias"]), 4)
+        self.assertEqual(len(apunte["evidencias"]), 5)
         self.assertFalse(any(evidencia["valida"] or evidencia["citada"] for evidencia in apunte["evidencias"]))
 
     def test_el_registro_solo_crece_y_las_ultimas_son_las_del_final(self):
@@ -176,7 +176,8 @@ class Hoja(unittest.TestCase):
         # número, cómo se encontró, si se pasó al modelo y si la respuesta la cita
         self.assertEqual([(fila[1], fila[5], fila[6], fila[7]) for fila in del_plan],
                          [(1, "Significado", "Sí", "Sí"), (2, "Significado", "Sí", "No"), (3, "Significado", "Sí", "No"),
-                          (4, "Significado", "Sí", "No"), (5, "Palabras", "Sí", "No")])
+                          (4, "Significado", "Sí", "No"), (5, "Significado", "Sí", "No"),
+                          (6, "Palabras", "Sí", "No")])
         self.assertTrue(all(isinstance(fila[4], float) and fila[8].startswith("https://") for fila in evidencias))
         self.assertEqual({(fila[6], fila[7]) for fila in evidencias if fila[0] == 3}, {("No", "No")})   # la abstención
 

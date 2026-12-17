@@ -37,6 +37,7 @@ mide en la evaluación.
 import re
 import time
 import unicodedata
+from collections import Counter
 from decimal import Decimal
 from functools import lru_cache
 
@@ -63,9 +64,10 @@ ESFUERZO = "low"
 VELOCIDAD = "fast"
 RECARGO_RAPIDO = 2      # por lo que se multiplica el precio de una llamada servida en modo rápido
 CON_MODO_RAPIDO = (clio.MODELO,)   # modelos de la API que lo admiten; si el de .env no lo admite, VELOCIDAD = None
-K = 4                   # padres que se buscan por significado; si alguno vale, se suma uno por palabras (ver recuperar)
-CANDIDATOS = 3 * K      # padres que se miran antes de quedarse con esos
-CONTEXTO = 8192         # tokens de prompt y respuesta: 5 padres de 400 palabras no caben en 4096
+K = 5                   # padres que se buscan por significado; si alguno vale, se suma uno por palabras (ver recuperar)
+POR_DOCUMENTO = 3       # de esos, los que pueden ser del mismo documento mientras haya otros candidatos
+CANDIDATOS = 12         # padres que se miran antes de quedarse con esos
+CONTEXTO = 8192         # tokens de prompt y respuesta: 6 padres de 400 palabras no caben en 4096
 MAX_SALIDA = 1536       # tope de la respuesta de un modelo local
 # Parecido mínimo entre la pregunta y una serie para ir a por cifras cuando la pregunta no trae el nombre
 # de la serie. Con 0.35, «¿Cuántos bancos quebraron en 1931?» respondía con el paro (medido con 74 preguntas
@@ -665,6 +667,15 @@ PREGUNTAN = frozenset("que fue son era eran quien quienes como cual cuales cuant
                       "what was who were how did does".split())
 
 
+def repartir(candidatos, documento_de, cuantos, tope=POR_DOCUMENTO):
+    """Los primeros candidatos, sin pasar de «tope» del mismo documento mientras queden de otros."""
+    elegidos, sobrantes, llevan = [], [], Counter()
+    for candidato in candidatos:
+        llevan[documento_de(candidato)] += 1
+        (elegidos if llevan[documento_de(candidato)] <= tope else sobrantes).append(candidato)
+    return (elegidos + sobrantes)[:cuantos]
+
+
 def de_que_trata(pregunta):
     """Las palabras con contenido de una pregunta, sin tildes, sin años y sin repetir."""
     return [palabra for palabra in dict.fromkeys(palabras(pregunta))
@@ -684,6 +695,9 @@ def recuperar(pregunta, comparados=()):
     en el título, no en lo que dice). Medido con las 4.177 preguntas generadas que llevan
     año: el padre esperado está entre los 4 primeros en el 84,1 % en vez de en el 79,4 %.
 
+    Un informe largo puede quedarse con todos los puestos: con «causas de la crisis de 2008 en el sur de
+    Europa», los cuatro eran del mismo. Por eso hay un tope por documento (ver repartir).
+
     Al comparar dos años se busca por separado con cada uno (la pregunta sin el otro año) y se
     toma la mitad de cada búsqueda: si no, el suceso con más texto se queda con los K padres.
 
@@ -697,8 +711,8 @@ def recuperar(pregunta, comparados=()):
     que hablan de todas las palabras de la pregunta: ver PorPalabras.que_tratan_de. Si tampoco los hay,
     no queda ninguna evidencia válida y el sistema se abstiene sin llamar al modelo.
 
-    Con ella, el padre esperado de las preguntas generadas está entre las evidencias en el 90,2 %
-    en vez de en el 80,6 % (comparar_busqueda.py).
+    Con todo ello, el padre esperado de las preguntas generadas está entre las evidencias en el 91,1 %;
+    con cuatro por significado y nada más, en el 80,6 % (comparar_busqueda.py).
     """
     modelo, conocimiento, _, padres = recursos()
     consultas = [pregunta]
@@ -710,7 +724,7 @@ def recuperar(pregunta, comparados=()):
         candidatos = vectores.buscar_padres(conocimiento, vector, CANDIDATOS)
         # sort es estable: dentro de cada grupo se conserva el orden por similitud
         candidatos.sort(key=lambda hallado: not menciona(padres[hallado[0]], anios))
-        for id_padre, similitud, metadatos in candidatos[:K // len(consultas)]:
+        for id_padre, similitud, metadatos in repartir(candidatos, lambda hallado: padres[hallado[0]]["url"], K // len(consultas)):
             if similitud > hallados.get(id_padre, (0, None))[0]:
                 hallados[id_padre] = (similitud, metadatos["n_hija"])
     evidencias = [{"similitud": round(similitud, 3), "n_hija": n_hija, "padre": padres[id_padre], "por_palabras": False}
