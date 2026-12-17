@@ -621,6 +621,54 @@ class Magnitudes(unittest.TestCase):
         self.assertEqual(respuesta.count("Notas y limitaciones:"), 1)
 
 
+class SoloLaFrase(unittest.TestCase):
+    """Si las evidencias no traen la respuesta, la frase del enunciado y nada más."""
+
+    def test_una_respuesta_que_se_abre_diciendo_que_falta_es_una_abstencion(self):
+        for principio in (f"{ABSTENCION[:-1]} sobre quién lo propuso.",
+                          "Las evidencias no recogen la tasa de paro de Dinamarca en 2015, así que no puedo darla.",
+                          "Los fragmentos del discurso del 3 de diciembre no tratan el arancel.",
+                          "En las evidencias no se menciona ese dato.", "Ninguna de las evidencias indica su coste."):
+            with self.subTest(principio):
+                resultado = responder(PLAN_MARSHALL, f"{principio} Sí recogen otra cosa parecida [1].")
+                self.assertEqual((resultado["respuesta"], resultado["abstencion"]), (ABSTENCION, True))
+
+    def test_lo_que_si_contesta_se_queda(self):
+        for texto in ("El plan fue una ayuda [1]. Las evidencias no recogen cuánto costó.",          # dice al final lo que falta
+                      "Las evidencias apenas tratan el coste. El plan fue una ayuda [1].",
+                      "Las evidencias no recogen que Alemania abandonara el euro. Es uno de sus miembros [1].",   # niega la premisa
+                      "El texto de la ley no mencionaba el oro [1]."):
+            with self.subTest(texto):
+                self.assertFalse(responder(PLAN_MARSHALL, texto)["abstencion"])
+
+    def test_la_frase_suelta_no_se_queda_en_mitad_de_una_respuesta(self):
+        texto = responder(PLAN_MARSHALL, f"El plan fue una ayuda [1].\n\n{ABSTENCION}")["respuesta"]
+        self.assertNotIn(ABSTENCION, texto)
+        self.assertNotIn("ha quitado", texto)
+
+    def test_no_dice_que_falta_la_cifra_que_va_debajo(self):
+        pregunta = "¿Qué ocurrió en la crisis rusa de 1998 y cuánto cayó el PIB de Rusia ese año?"
+        falta = "Las evidencias no mencionan cuánto cayó el PIB de Rusia."
+        respuesta = responder(pregunta, f"La crisis fue grave [1]. {falta}")["respuesta"]
+        self.assertNotIn(falta, respuesta)
+        self.assertIn("La crisis fue grave [1].", respuesta)
+        self.assertIn("1998: -5,30", respuesta)
+        # Lo que falta de otra cosa sí se dice
+        otra = "Las evidencias no mencionan cuánto subió el paro."
+        self.assertIn(otra, responder(pregunta, f"La crisis fue grave [1]. {otra}")["respuesta"])
+
+    def test_la_frase_que_remite_a_una_quitada_se_va_con_ella(self):
+        mala = "Un informe de 2999 lo explica [1]."
+        for coja in ("Según ese texto, los países ganaron [1].", "Por ello cambió todo [1]."):
+            with self.subTest(coja):
+                texto = responder(PLAN_MARSHALL, f"El plan fue una ayuda [1]. {mala} {coja} Hubo más países [2].")["respuesta"]
+                self.assertNotIn(coja, texto)
+                self.assertIn("El plan fue una ayuda [1]. Hubo más países [2].", texto)
+                self.assertIn("ha quitado de esta respuesta una frase", texto)
+        # Si lo que señala está en la pregunta, se entiende sola
+        self.assertIn("Este plan ayudó [1].", responder(PLAN_MARSHALL, f"{mala} Este plan ayudó [1].")["respuesta"])
+
+
 class Redaccion(unittest.TestCase):
     """Lo que el código hace con lo que el modelo devuelve."""
 
@@ -644,15 +692,13 @@ class Redaccion(unittest.TestCase):
                 self.assertEqual(resultado["respuesta"], ABSTENCION)
                 self.assertIn("El modelo no encontró", resultado["motivo"])
 
-    def test_la_frase_con_una_parte_citada_es_una_respuesta_parcial(self):
+    def test_una_parte_citada_es_una_respuesta_parcial_si_va_delante(self):
         sin_punto = ABSTENCION.rstrip(".")
-        for texto in (f"{sin_punto} sobre quién lo propuso. El plan fue un programa de ayuda [1].",
-                      f"El plan fue un programa de ayuda [1]. {sin_punto} sobre quién lo propuso."):
-            with self.subTest(texto):
-                resultado = responder(PLAN_MARSHALL, texto)
-                self.assertFalse(resultado["abstencion"])
-                self.assertTrue(resultado["respuesta"].startswith(texto))
-                self.assertIn("Referencias:\n[1] ", resultado["respuesta"])
+        texto = f"El plan fue un programa de ayuda [1]. {sin_punto} sobre quién lo propuso."
+        resultado = responder(PLAN_MARSHALL, texto)
+        self.assertFalse(resultado["abstencion"])
+        self.assertTrue(resultado["respuesta"].startswith(texto))
+        self.assertIn("Referencias:\n[1] ", resultado["respuesta"])
 
     def test_respuesta_sin_ninguna_cita(self):
         self.assertEqual(responder(PLAN_MARSHALL, "Un párrafo sin ninguna cita.")["respuesta"], ABSTENCION)

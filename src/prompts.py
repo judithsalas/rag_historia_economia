@@ -143,8 +143,9 @@ def aviso_ingles(padre):
 
 # Se añade a la pregunta cuando además se responde con cifras de las series (pregunta mixta).
 NOTA_MIXTA = (
-    "(Las cifras de las series estadísticas las añade el sistema aparte: no hace falta que des "
-    "valores. Explica con las evidencias el contexto, las causas y las consecuencias.)"
+    "(Debajo de tu respuesta, el sistema añade aparte las cifras de las series estadísticas que pide "
+    "la pregunta: no des esos valores ni digas que faltan. Explica con las evidencias el contexto, "
+    "las causas y las consecuencias.)"
 )
 
 # Con la explicación de una crisis: las cuentas de crisis.py van debajo, y sin saberlo el modelo escribía
@@ -180,10 +181,12 @@ Reglas:
 3. No calcules, redondees ni deduzcas cifras. Copia valores, unidades y periodos
    tal como aparecen en las evidencias.{aviso_escalas}
 4. Distingue los hechos de las interpretaciones ("según...", "se atribuye a...").
-5. Si las evidencias no tratan de lo que se pregunta, contesta exactamente:
+5. Si las evidencias no contienen lo que se pregunta, contesta exactamente esto y nada más:
    "{mensaje_sin_datos}"
-   Si solo permiten responder a una parte, responde a esa parte y di en una frase
-   qué no aparece en las evidencias.
+   No lo digas con otras palabras ni añadas datos parecidos (otro año, otro país, otro tema).
+   Si solo permiten responder a una parte, empieza por esa parte y di al final, en una frase,
+   qué no aparece en las evidencias. Si desmienten lo que la pregunta da por hecho, dilo con
+   su cita.
 6. No escribas la lista de referencias ni direcciones web: las añade el sistema
    a partir de los números que cites.
 7. Sé breve: un texto seguido y bien enlazado de dos o tres párrafos cortos,

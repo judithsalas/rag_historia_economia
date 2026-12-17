@@ -355,7 +355,7 @@ def medir_respuesta(fila, apunte):
     citas = set(re.findall(r"\[(\d+)\]", cuerpo))
     con_direccion = set(re.findall(r"^\[(\d+)\].*https?://", referencias, re.M))
     citados = {evidencia["documento"] for evidencia in apunte["evidencias"] if evidencia["citada"]}
-    quitadas = sum(aviso.startswith("quitado (") and consulta.SIN_PUNTOS_DEBAJO not in aviso for aviso in apunte["avisos"])
+    quitadas = sum(aviso.startswith("quitado (") and not any(motivo in aviso for motivo in consulta.NO_CUENTAN) for aviso in apunte["avisos"])
     llamada = apunte["llamada"] or {}
     medida = {"id": fila["id"], "grupo": fila["grupo"], "tipo": fila["tipo"], "modelo": clio.etiqueta(apunte["modelo_pedido"]),
               "usa_modelo": int(bool(llamada)), "decide_bien": "" if decide_bien == "" else int(decide_bien),

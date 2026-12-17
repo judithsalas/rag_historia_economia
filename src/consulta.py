@@ -160,10 +160,21 @@ REMITE = re.compile(r"^\W*(?:es[aeo]s?|est[aeo]s?|se trata|conviene)\b", re.I)
 CAUTELA = re.compile(r"\bconviene\s+(?:no\s+confundir|distinguir|\w+\s+con\s+(?:cautela|prudencia|reservas))\w*"
                      r"|\b(?:valoración|interpretación|opinión|previsión|estimación)\b[^.]*,\s+no\s+(?:de\s+)?un\s+(?:dato|hecho)\b", re.I)
 PALABRAS_DE_MAS = 3     # palabras nuevas que puede traer una advertencia además de lo que advierte
+# Una respuesta que se abre así no contesta (ver abre_diciendo_que_falta). «Apenas» y «solo» no están: algo traen.
+DE_LAS_FUENTES = r"l[ao]s\s+(?:evidencias|fuentes|textos|documentos|fragmentos)\b"
+ABRE_NEGANDO = re.compile(rf"^\W*(?:(?:{DE_LAS_FUENTES}[^.,;:]*?|en\s+{DE_LAS_FUENTES}\s+)"
+                          rf"\b(?:no|ni|tampoco)\s+(?:se\s+|l[aeo]s?\s+)?{DICEN.pattern}"
+                          rf"|ningun[ao]\s+de\s+{DE_LAS_FUENTES}\s+{DICEN.pattern}"
+                          rf"|no\s+(?:se\s+menciona|aparecen?\s+en\s+las\s+evidencias|(?:dispongo|se\s+dispone)\s+de\s+evidencia))", re.I)
+# Una frase que empieza señalando a la anterior («Según ese texto, …», «Por ello…») y a qué señala.
+SENALA = re.compile(r"^\W*(?:(?:según|por|tras|con|de|en|a|ante)\s+)?(?:(?:es[aeo]s?|est[aeo]s?|dich[ao]s?)(?:\s+(?P<que>[^\W\d_]+))?|ello)\b", re.I)
 # …y no puede llevar pegada una afirmación: se corta donde empieza a explicar.
 EXPLICA = re.compile(r"(,?\s+(?:ya que|porque|puesto que|dado que|debido a que|aunque|pero|sino que)\b)", re.I)
 PUNTO_DE_LISTA = re.compile(r"^\s*(?:[-*•]|\d+[.)])\s+")
-SIN_PUNTOS_DEBAJO = "encabezado sin nada citado debajo"     # se quita, pero no cuenta como frase en la nota
+SIN_PUNTOS_DEBAJO = "encabezado sin nada citado debajo"
+NO_FALTA = "dice que falta algo que la respuesta da"
+SIN_LO_ANTERIOR = "remite a una frase quitada"
+NO_CUENTAN = (SIN_PUNTOS_DEBAJO, NO_FALTA, SIN_LO_ANTERIOR)   # se quitan, pero la nota no las cuenta: no les falta la cita
 # Dónde acaba una frase y empieza otra: tras el punto de una palabra (no el de una sigla, «EE. UU.») y ante mayúscula.
 ENTRE_FRASES = re.compile(r"(?<=[a-záéíóúüñ0-9»”\")\]][.!?])\s+(?=[A-ZÁÉÍÓÚÜÑ¿¡«“\"])")
 NOTA_DE_QUITADO = ("Nota: el sistema ha quitado de esta respuesta {cuantas} que no se {podia} comprobar "
@@ -1054,6 +1065,65 @@ def advertencia_de(frase, dichas, digitos, sigue):
     return frase if hasta >= len(trozos) else "".join(trozos[:hasta]).rstrip(" ,;:") + "."
 
 
+def abre_diciendo_que_falta(texto):
+    """¿La respuesta empieza diciendo que las evidencias no traen lo que se pregunta?
+
+    El prompt pide entonces solo la frase de abstención, pero un modelo puede contarlo con sus palabras y
+    seguir con datos parecidos (del paro de 2015 pasa al de 2021). Si lo que falta es solo una parte, el
+    prompt pide decirlo al final. «No recogen que Alemania abandonara el euro» es otra cosa: niega lo que la
+    pregunta da por hecho, y eso sí es una respuesta.
+    """
+    primera = ENTRE_FRASES.split(texto.strip(), maxsplit=1)[0]
+    hallado = ABRE_NEGANDO.match(primera)
+    return bool(hallado) and not re.match(r"\s+que\b", primera[hallado.end():])
+
+
+def sin_cojas(texto, original, quitado, pregunta):
+    """Quita también la frase que remite a otra quitada justo antes: «Según ese texto, …», sin el texto.
+
+    Si lo que señala está en la pregunta («Esta crisis…»), se entiende sin la frase anterior y se queda.
+    """
+    del_tema = set(palabras_de(pregunta))
+    pendientes = [trozo for motivo, trozo in quitado if motivo not in NO_CUENTAN]
+    while pendientes:
+        trozo = pendientes.pop(0)
+        donde = original.find(trozo)
+        if donde < 0:
+            continue
+        siguiente = ENTRE_FRASES.split(re.sub(r"^[\s.\]]+", "", original[donde + len(trozo):]), maxsplit=1)[0].split("\n")[0].strip()
+        senala = SENALA.match(siguiente)
+        if senala and siguiente in texto and not (senala["que"] and ya_dicha(sin_acentos(senala["que"]).lower(), del_tema)):
+            texto = texto.replace(siguiente, "", 1)
+            quitado.append((SIN_LO_ANTERIOR, siguiente))
+            pendientes.append(siguiente)
+    return re.sub(r"\n{3,}", "\n\n", re.sub(r"(?m)^ +| +$", "", re.sub(r"(?<=\S) {2,}", " ", texto))).strip()
+
+
+def sin_negar_lo_que_hay(texto, conceptos):
+    """Quita las frases sin cita que dicen que falta algo que la respuesta sí da. Devuelve (texto, quitado).
+
+    Son dos: la frase de abstención suelta en mitad de una respuesta con citas, y «las evidencias no mencionan
+    cuánto cayó el PIB» encima de la cifra que lo dice. «conceptos»: los de las series que van debajo.
+    """
+    catalogo, quitado, lineas = series.cargar()[0], [], []
+    for linea in texto.split("\n"):
+        frases = []
+        for frase in ENTRE_FRASES.split(linea):
+            sobra = False
+            if not CITA.search(frase):
+                niega = DICE_QUE_FALTA.search(frase) or LAS_FUENTES_NO.search(frase) or NINGUNA_LO_DICE.search(frase)
+                nombrados = {catalogo[indicador_id]["concepto"] for indicador_id in series_nombradas(frase)[0]}
+                sobra = (frase.strip().rstrip(".") == prompts.MENSAJE_SIN_DATOS.rstrip(".")
+                         or bool(niega and conceptos) and bool(nombrados & set(conceptos)))
+            if sobra:
+                quitado.append((NO_FALTA, frase.strip()))
+            else:
+                frases.append(frase)
+        if frases or not linea:
+            lineas.append(" ".join(frases))
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(lineas)).strip(), quitado
+
+
 def comprobar(texto, evidencias, pregunta):
     """Quita de la respuesta del modelo lo que no se puede comprobar. Devuelve (texto, quitado).
 
@@ -1195,11 +1265,11 @@ def se_abstiene(texto):
     return not CITA.search(limpio) or not re.search(r"[.!?:]\s+\S", CITA.sub("", limpio).rstrip())
 
 
-def redactar(pregunta, evidencias, modelo, nota="", traza=None):
+def redactar(pregunta, evidencias, modelo, nota="", traza=None, conceptos=()):
     """Respuesta del modelo con las evidencias: (texto comprobado, números citados, lo quitado).
 
     Texto vacío = abstención. «nota» es una frase del sistema que se pone detrás de la pregunta
-    (ver prompts.NOTA_MIXTA). Si se da «traza» (un diccionario), quedan en ella el prompt exacto que
+    (ver prompts.NOTA_MIXTA) y «conceptos», los de las series que la respuesta lleva debajo. Si se da «traza» (un diccionario), quedan en ella el prompt exacto que
     se envía («prompt»), lo que el modelo devuelve antes de comprobarlo («crudo»), los segundos de la
     llamada y lo que `pedir` apunta del consumo.
     """
@@ -1214,11 +1284,17 @@ def redactar(pregunta, evidencias, modelo, nota="", traza=None):
         texto = traza["crudo"] = pedir(traza["prompt"], modelo, traza)
     finally:
         traza["segundos"] = round(time.perf_counter() - inicio, 1)   # también si la respuesta no vale
-    if se_abstiene(texto):
+    if se_abstiene(texto) or abre_diciendo_que_falta(texto):
         return "", [], []
     # Si el modelo añade su propia lista de referencias a pesar del prompt, se corta: la escribe el código.
     texto = re.split(r"\n\W*Referencias\W*\n", texto + "\n", maxsplit=1, flags=re.I)[0].strip()
+    original = texto
     texto, quitado = comprobar(texto, evidencias, pregunta)
+    texto = sin_cojas(texto, original, quitado, pregunta)
+    texto, negadas = sin_negar_lo_que_hay(texto, conceptos)
+    quitado += negadas
+    if not CITA.search(texto):
+        return "", [], quitado
     return texto, sorted({int(n) for n in CITA.findall(texto)}), quitado
 
 
@@ -1267,22 +1343,27 @@ def responder(pregunta, modelo=MODELO, avisar=None):
             resultado["llamada"] = {"modelo": modelo}
             avisar("redactando", modelo=modelo, evidencias=len(validas))
             try:
-                nota = prompts.NOTA_MIXTA if lectura["tipo"] == "mixta" else ""
-                if lectura["tipo"] == "cualitativa":
-                    # A la explicación de una crisis la acompaña lo que midieron las series. Se calcula antes para
-                    # que el modelo sepa que esas cifras van aparte (no cuáles son) y no diga que faltan.
+                # Las cifras que irán debajo se calculan antes, para que el modelo sepa que van aparte (no cuáles
+                # son) y no diga que faltan.
+                nota, debajo = "", []
+                if lectura["tipo"] == "mixta":
+                    debajo = cifras_pedidas(lectura, concepto=concepto)[2]
+                    nota = prompts.NOTA_MIXTA if debajo else ""
+                elif lectura["tipo"] == "cualitativa":
+                    # A la explicación de una crisis la acompaña lo que midieron las series.
                     de_crisis = cifras_de_crisis(lectura, primera_referencia=len(validas) + 1)
-                    nota = prompts.NOTA_DE_CRISIS if de_crisis[0] else ""
-                texto, citadas, quitado = redactar(lectura["pregunta"], validas, modelo, nota, resultado["llamada"])
+                    nota, debajo = prompts.NOTA_DE_CRISIS if de_crisis[0] else "", de_crisis[2]
+                texto, citadas, quitado = redactar(lectura["pregunta"], validas, modelo, nota, resultado["llamada"],
+                                                   conceptos_de(debajo))
                 resultado["avisos"] = [f"quitado ({motivo}): «{trozo}»" for motivo, trozo in quitado]
             except clio.RespuestaInvalida as error:
                 # Una respuesta cortada o rechazada no se entrega a medias.
                 texto, citadas, quitado, resultado["avisos"] = "", [], [], [f"respuesta no válida del modelo: {error}"]
-            avisar("comprobada", responde=bool(texto), quitadas=sum(motivo != SIN_PUNTOS_DEBAJO for motivo, _ in quitado))
+            frases = sum(motivo not in NO_CUENTAN for motivo, _ in quitado)
+            avisar("comprobada", responde=bool(texto), quitadas=frases)
             if texto:
                 partes.append(texto)
                 resultado["citadas"] = citadas
-                frases = sum(motivo != SIN_PUNTOS_DEBAJO for motivo, _ in quitado)
                 if frases:
                     # Lo que no se puede comprobar no se entrega, y se dice.
                     partes.append(NOTA_DE_QUITADO.format(cuantas="una frase" if frases == 1 else f"{frases} frases",
