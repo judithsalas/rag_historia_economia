@@ -51,7 +51,7 @@ EXCEL = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 
 def preparar():
-    """Carga lo que tarda (embeddings, colecciones, padres y series).
+    """Carga lo que tarda (embeddings, colecciones, padres, índice de palabras y series).
 
     Se hace al arrancar y con el turno cogido: así la primera pregunta no paga la carga ni
     coincide con ella. El modelo local no se carga aquí (son unos 10 GB de memoria): si se
@@ -59,6 +59,7 @@ def preparar():
     """
     with TURNO:
         consulta.recursos()
+        consulta.indice_de_palabras()
         series.cargar()
         consulta.interpretar("¿Cuál fue el paro de España en 2013?")   # primer uso del modelo de embeddings
         ESTADO["listo"] = True
@@ -96,12 +97,12 @@ def mirar_modelo(modelo):
 def ficha_de(evidencia, citadas):
     """Una evidencia para la página: de dónde sale, cuánto se parece a la pregunta y, si se pasó al modelo, su texto.
 
-    El texto va partido en tres: lo de antes, el fragmento cuyo vector coincidió con la pregunta (la
-    hija) y lo de después. Juntos son el padre entero, que es lo que recibe el modelo.
+    El texto va partido en tres: lo de antes, el fragmento por el que se encontró (la hija)
+    y lo de después. Juntos son el padre entero, que es lo que recibe el modelo.
     """
     padre = evidencia["padre"]
-    ficha = {"n": evidencia["n"], "similitud": evidencia["similitud"],
-             "valida": evidencia["similitud"] >= prompts.UMBRAL_SIMILITUD, "citada": evidencia["n"] in citadas,
+    ficha = {"n": evidencia["n"], "similitud": evidencia["similitud"], "por_palabras": evidencia["por_palabras"],
+             "valida": evidencia["valida"], "citada": evidencia["n"] in citadas,
              "titulo": padre["titulo"], "lugar": consulta.lugar_de(padre),
              "procedencia": consulta.procedencia_de(padre), "url": padre["url"]}
     if ficha["valida"]:

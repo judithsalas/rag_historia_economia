@@ -98,8 +98,9 @@ class Servidor(unittest.TestCase):
             _, eventos = self.preguntar("¿Qué fue el Plan Marshall?")
         final = eventos[-1]
         self.assertEqual(final["minimo"], prompts.UMBRAL_SIMILITUD)
-        self.assertEqual([ficha["n"] for ficha in final["evidencias"]], [1, 2, 3, 4])
-        self.assertEqual([ficha["citada"] for ficha in final["evidencias"]], [True, False, False, False])
+        self.assertEqual([ficha["n"] for ficha in final["evidencias"]], [1, 2, 3, 4, 5])
+        self.assertEqual([ficha["por_palabras"] for ficha in final["evidencias"]], [False] * 4 + [True])
+        self.assertEqual([ficha["citada"] for ficha in final["evidencias"]], [True] + [False] * 4)
         modelo, conocimiento, _, padres = consulta.recursos()
         vector = vectores.vectorizar(modelo, [consulta.interpretar("¿Qué fue el Plan Marshall?")["pregunta"]])[0]
         por_texto = {(padre["titulo"], padre["texto"]): padre for padre in padres.values()}
@@ -109,10 +110,14 @@ class Servidor(unittest.TestCase):
             self.assertTrue(ficha["titulo"] and ficha["lugar"] and "extraído el" in ficha["procedencia"])
             # Las tres partes son el padre entero, que es lo que recibe el modelo...
             padre = por_texto[(ficha["titulo"], ficha["antes"] + ficha["fragmento"] + ficha["despues"])]
-            # ...y el fragmento marcado es, de las hijas de ese padre, la más parecida a la pregunta.
+            # ...y el fragmento marcado es, de las hijas de ese padre, la más parecida a la pregunta
+            # (o, en la que se encontró por palabras, la que más comparte: aquí, las dos del nombre).
             mejor = conocimiento.query(query_embeddings=[vector], n_results=1, where={"id_padre": padre["id_padre"]},
                                        include=["documents", "distances"])
-            self.assertEqual(" ".join(ficha["fragmento"].split()), mejor["documents"][0][0])
+            if ficha["por_palabras"]:
+                self.assertRegex(ficha["fragmento"], r"Plan\s+Marshall")
+            else:
+                self.assertEqual(" ".join(ficha["fragmento"].split()), mejor["documents"][0][0])
             self.assertAlmostEqual(ficha["similitud"], 1 - mejor["distances"][0][0], places=3)
 
     def test_una_evidencia_por_debajo_del_minimo_llega_sin_texto(self):

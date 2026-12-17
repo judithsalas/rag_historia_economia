@@ -55,6 +55,7 @@ function textoDeEtapa(e) {
     case "evidencias":
       return e.validas
         ? `${plural(e.validas, "evidencia supera", "evidencias superan")} el mínimo de similitud (la mejor, ${coma(e.mejor, 2)})`
+          + (e.por_palabras ? "; otra más, encontrada por sus palabras" : "")
         : `Ninguna evidencia llega al mínimo de similitud (la mejor, ${coma(e.mejor, 2)}; el mínimo es ${coma(e.minimo, 2)})`;
     case "redactando": return `Redactando con ${nombreDe(e.modelo)} a partir de ${plural(e.evidencias, "evidencia", "evidencias")}`;
     case "comprobada":
@@ -104,14 +105,16 @@ function abrirFicha(evidencia, resultado, desde) {
   fichaCuerpo.replaceChildren(
     crear("h2", "", evidencia.titulo),
     crear("p", "ficha-lugar", evidencia.lugar),
-    crear("p", "ficha-datos", `${evidencia.procedencia}. Similitud con la pregunta: ${coma(evidencia.similitud, 2)}; `
-      + `el mínimo para usarla es ${coma(resultado.minimo, 2)}.`),
+    crear("p", "ficha-datos", `${evidencia.procedencia}. Similitud con la pregunta: ${coma(evidencia.similitud, 2)}`
+      + (evidencia.por_palabras ? ". Se encontró por las palabras que comparte con ella, no por esa similitud."
+        : `; el mínimo para usarla es ${coma(resultado.minimo, 2)}.`)),
   );
   if (/^https?:\/\//.test(evidencia.url)) {
     fichaCuerpo.appendChild(crear("p", "ficha-enlace")).append(enlaceA(evidencia.url, "Abrir el documento original"));
   }
   fichaCuerpo.append(crear("p", "ficha-aviso",
-    "El modelo recibió este texto entero. Va marcado el fragmento que más se parece a la pregunta: por él se encontró."));
+    "El modelo recibió este texto entero. Va marcado el fragmento que más "
+    + (evidencia.por_palabras ? "palabras comparte con la pregunta" : "se parece a la pregunta") + ": por él se encontró."));
 
   // El texto, un párrafo por línea. El fragmento marcado puede empezar en un párrafo y acabar en otro.
   const texto = fichaCuerpo.appendChild(crear("div", "ficha-texto"));
@@ -256,14 +259,16 @@ function pintarRespuesta(nodo, resultado) {
 // Los documentos que devolvió la búsqueda, con su similitud y lo que se hizo con cada uno.
 function pintarRecuperados(como, resultado) {
   if (!resultado.evidencias?.length) return;
-  como.append(crear("p", "recuperados-rotulo", "Documentos recuperados, del más al menos parecido a la pregunta:"));
+  const anadido = resultado.evidencias.some((evidencia) => evidencia.por_palabras) ? " (y el que se añade por sus palabras)" : "";
+  como.append(crear("p", "recuperados-rotulo", `Documentos recuperados, del más al menos parecido a la pregunta${anadido}:`));
   const lista = como.appendChild(crear("ul", "recuperados"));
   for (const evidencia of resultado.evidencias) {
     let destino = `, por debajo del mínimo (${coma(resultado.minimo, 2)}): no se pasó al modelo`;
     if (evidencia.valida) destino = evidencia.citada ? ": citado en la respuesta" : ": pasado al modelo, que no lo cita";
     const linea = lista.appendChild(crear("li"));
     linea.append(evidencia.valida ? botonDeCita(evidencia.n, resultado) : `[${evidencia.n}]`,
-      ` ${evidencia.titulo} — ${evidencia.lugar}. Similitud ${coma(evidencia.similitud, 2)}${destino}.`);
+      ` ${evidencia.titulo} — ${evidencia.lugar}. Similitud ${coma(evidencia.similitud, 2)}`
+      + `${evidencia.por_palabras ? ", encontrado por sus palabras" : ""}${destino}.`);
   }
 }
 
@@ -278,7 +283,7 @@ function pintarEnviado(como, resultado) {
   plegado.append(crear("summary", "", `Lo que se envió a ${nombreDe(resultado.modelo)}`));
   if (enviado.tokens_prompt != null && enviado.tokens_salida != null) {
     plegado.append(crear("p", "", `Ocupa ${enviado.tokens_prompt} tokens; el modelo devolvió ${enviado.tokens_salida}. ` +
-      "Es el texto exacto: las instrucciones, las evidencias que pasaron el mínimo y la pregunta."));
+      "Es el texto exacto: las instrucciones, las evidencias y la pregunta."));
   }
   const texto = plegado.appendChild(crear("pre", "cuadro enviado-texto", enviado.prompt));
   texto.tabIndex = 0;   // para poder recorrerlo con el teclado

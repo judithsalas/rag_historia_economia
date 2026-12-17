@@ -74,8 +74,9 @@ class Registro(unittest.TestCase):
         self.assertEqual((llamada["crudo"], llamada["tokens_prompt"], llamada["tokens_salida"]), (CRUDO, 1000, 200))
         # 1.000 tokens a 4 $ el millón y 200 a 20 $, por dos al ir en modo rápido
         self.assertAlmostEqual(llamada["dolares"], 0.016)
-        self.assertEqual([evidencia["n"] for evidencia in apunte["evidencias"]], [1, 2, 3, 4])
-        self.assertEqual([evidencia["citada"] for evidencia in apunte["evidencias"]], [True, False, False, False])
+        self.assertEqual([evidencia["n"] for evidencia in apunte["evidencias"]], [1, 2, 3, 4, 5])
+        self.assertEqual([evidencia["por_palabras"] for evidencia in apunte["evidencias"]], [False] * 4 + [True])
+        self.assertEqual([evidencia["citada"] for evidencia in apunte["evidencias"]], [True] + [False] * 4)
         for evidencia, original in zip(apunte["evidencias"], resultado["evidencias"]):
             self.assertEqual(evidencia["id_padre"], original["padre"]["id_padre"])
             self.assertTrue(evidencia["valida"] and evidencia["url"].startswith("https://"))
@@ -172,10 +173,12 @@ class Hoja(unittest.TestCase):
     def test_cada_documento_recuperado_con_su_similitud_y_lo_que_se_hizo_con_el(self):
         evidencias = self.filas("Evidencias")[1:]
         del_plan = [fila for fila in evidencias if fila[0] == 1]
-        self.assertEqual([(fila[1], fila[5], fila[6]) for fila in del_plan],
-                         [(1, "Sí", "Sí"), (2, "Sí", "No"), (3, "Sí", "No"), (4, "Sí", "No")])
-        self.assertTrue(all(isinstance(fila[4], float) and fila[7].startswith("https://") for fila in evidencias))
-        self.assertEqual({(fila[5], fila[6]) for fila in evidencias if fila[0] == 3}, {("No", "No")})   # la abstención
+        # número, cómo se encontró, si se pasó al modelo y si la respuesta la cita
+        self.assertEqual([(fila[1], fila[5], fila[6], fila[7]) for fila in del_plan],
+                         [(1, "Significado", "Sí", "Sí"), (2, "Significado", "Sí", "No"), (3, "Significado", "Sí", "No"),
+                          (4, "Significado", "Sí", "No"), (5, "Palabras", "Sí", "No")])
+        self.assertTrue(all(isinstance(fila[4], float) and fila[8].startswith("https://") for fila in evidencias))
+        self.assertEqual({(fila[6], fila[7]) for fila in evidencias if fila[0] == 3}, {("No", "No")})   # la abstención
 
     def test_un_texto_que_empieza_por_igual_no_se_convierte_en_formula(self):
         celda = self.libro["Respuestas"].cell(5, 3)

@@ -4,7 +4,7 @@ Pasa una batería de preguntas (evaluation/preguntas_control.csv) por el sistema
 un «modelo» que se abstiene siempre, y mide lo que no depende de quien redacta:
 
   camino        el tipo que eligen las reglas (cuantitativa, cualitativa o mixta) contra el esperado
-  recuperación  si los documentos esperados están entre las K evidencias: Recall@K, Precision@K y puesto
+  recuperación  si los documentos esperados están entre las evidencias: Recall@K, Precision@K y puesto
   umbral        si la pregunta llega al modelo o la para antes la similitud mínima
   cifras        si salen las series y los valores esperados, y si cada cifra que la respuesta dice
                 haber leído coincide con observaciones.csv leído aquí, sin pasar por series.py
@@ -107,7 +107,7 @@ def recuperacion(esperados, hallados):
     """Recall@K, Precision@K y puesto del primer acierto, contando por documento.
 
     esperados: los documentos donde está la respuesta (R). hallados: el documento de cada una
-    de las K evidencias, en su orden (S_K).
+    de las K evidencias, en su orden (S_K); K es aquí el total, con la que se busca por palabras.
 
         Recall@K = |R ∩ S_K| / |R|        Precision@K = evidencias de S_K que son de R / K
     """
@@ -245,7 +245,8 @@ def medir(fila, resultado, catalogo, ambitos, observaciones, de_wikipedia):
                  if not any(coincide(valor, mostrado, decimales) for mostrado, decimales in numeros)]
     medida = {"id": fila["id"], "grupo": fila["grupo"], "tipo": fila["tipo"], "camino": resultado["lectura"]["tipo"],
               "camino_correcto": "", "llega_al_modelo": int(resultado["llamada"] is not None), "da_cifras": int(bool(bloque)),
-              "mejor_similitud": max((evidencia["similitud"] for evidencia in resultado["evidencias"]), default=""),
+              "mejor_similitud": max((evidencia["similitud"] for evidencia in resultado["evidencias"]
+                                      if not evidencia["por_palabras"]), default=""),      # la que decide el umbral
               "evidencias": "|".join(hallados), "recall": "", "precision": "", "puesto": "",
               "n_series": len(fila["series_esperadas"]), "n_series_halladas": len(fila["series_esperadas"]) - len(sin_serie),
               "n_valores": len(fila["valores_esperados"]), "n_valores_hallados": len(fila["valores_esperados"]) - len(sin_valor),
@@ -293,7 +294,7 @@ def resumir(medidas):
 
 def ensenar(medidas):
     """El resumen por grupo y tipo de pregunta, y la lista de preguntas con alguna pega."""
-    print(f"\nConfiguración: K = {consulta.K} evidencias de {consulta.CANDIDATOS} candidatos; similitud mínima "
+    print(f"\nConfiguración: {consulta.K} evidencias por significado y 1 por palabras, de {consulta.CANDIDATOS} candidatos; similitud mínima "
           f"{prompts.UMBRAL_SIMILITUD}; parecido mínimo de serie {consulta.UMBRAL_SERIE}; hijas de {troceado.VENTANA} "
           f"palabras con paso {troceado.PASO}; {vectores.MODELO.split('/')[-1]}.")
     columnas = ["preguntas", "camino", "con_documento", "recall", "precision", "llegan_al_modelo", "series", "valores",

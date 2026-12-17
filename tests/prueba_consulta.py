@@ -26,6 +26,8 @@ sys.path.insert(0, str(RAIZ / "src"))
 import consulta  # noqa: E402  (se importa después de añadir src/ a la ruta)
 import prompts   # noqa: E402
 import series    # noqa: E402
+import troceado  # noqa: E402
+from palabras import PorPalabras  # noqa: E402
 
 ABSTENCION = prompts.MENSAJE_SIN_DATOS
 PLAN_MARSHALL = "¿Qué fue el Plan Marshall?"       # pregunta con evidencias de sobra para las pruebas de redacción
@@ -117,29 +119,85 @@ class Caminos(unittest.TestCase):
 class Busqueda(unittest.TestCase):
     """Qué candidatos pasan a ser evidencias, con una base de mentira de seis padres."""
 
-    PADRES = {"a": {"texto": "Sin fecha.", "seccion": "Introducción"},
-              "b": {"texto": "Sin fecha.", "seccion": "Causas"},
-              "c": {"texto": "Sin fecha.", "seccion": "Consecuencias"},
-              "d": {"texto": "Sin fecha.", "seccion": "Legado"},
-              "discurso": {"texto": "Sin fecha.", "seccion": "Inaugural Address, March 4th, 1933"},
-              "articulo": {"texto": "En 1933 cerraron los bancos.", "seccion": "Historia"}}
-    PARECIDOS = [("a", 0.9), ("b", 0.8), ("c", 0.7), ("d", 0.6), ("discurso", 0.5), ("articulo", 0.4)]
+    PADRES = {"a": {"titulo": "Crisis", "texto": "Sin fecha.", "seccion": "Introducción"},
+              "b": {"titulo": "Crisis", "texto": "Sin fecha.", "seccion": "Causas"},
+              "c": {"titulo": "Crisis", "texto": "Sin fecha.", "seccion": "Consecuencias"},
+              "d": {"titulo": "Crisis", "texto": "Sin fecha.", "seccion": "Legado"},
+              "discurso": {"titulo": "Discurso", "texto": "Sin fecha.", "seccion": "Inaugural Address, March 4th, 1933"},
+              "articulo": {"titulo": "New Deal", "texto": "En 1933 cerraron los bancos.", "seccion": "Historia"},
+              "otro": {"titulo": "Argentina", "texto": "El corralito cerró los bancos: los bancos no daban dinero.",
+                       "seccion": "Corralito"}}
+    PARECIDOS = [("a", 0.9), ("b", 0.8), ("c", 0.7), ("d", 0.6), ("discurso", 0.5), ("articulo", 0.4), ("otro", 0.3)]
 
-    def evidencias(self, pregunta):
-        candidatos = lambda *_: [(id_padre, similitud, {"n_hija": 0}) for id_padre, similitud in self.PARECIDOS]
-        with mock.patch.object(consulta, "recursos", return_value=(None, None, None, self.PADRES)), \
+    def recuperar(self, pregunta, parecidos=PARECIDOS):
+        padres = {id_padre: {"id_padre": id_padre, **padre} for id_padre, padre in self.PADRES.items()}
+        candidatos = lambda *_: [(id_padre, similitud, {"n_hija": 0}) for id_padre, similitud in parecidos]
+        de_uno = lambda _coleccion, _vector, id_padre: dict(parecidos).get(id_padre, 0.2)
+        with mock.patch.object(consulta, "recursos", return_value=(None, None, None, padres)), \
+             mock.patch.object(consulta, "indice_de_palabras", return_value=(PorPalabras(list(padres.values())), list(padres.values()))), \
              mock.patch.object(consulta.vectores, "vectorizar", return_value=[None]), \
+             mock.patch.object(consulta.vectores, "similitud_de", de_uno), \
              mock.patch.object(consulta.vectores, "buscar_padres", side_effect=candidatos):
-            return [evidencia["padre"]["seccion"] for evidencia in consulta.recuperar(pregunta)]
+            return consulta.recuperar(pregunta)
+
+    def por_significado(self, pregunta):
+        return [evidencia["padre"]["seccion"] for evidencia in self.recuperar(pregunta) if not evidencia["por_palabras"]]
 
     def test_sin_anio_pasan_los_mas_parecidos(self):
-        self.assertEqual(self.evidencias("¿Qué dijo Roosevelt sobre los bancos?"),
+        self.assertEqual(self.por_significado("¿Qué dijo Roosevelt sobre los bancos?"),
                          ["Introducción", "Causas", "Consecuencias", "Legado"])
 
     def test_el_anio_adelanta_a_quien_lo_lleva_en_el_texto_o_en_el_titulo_de_seccion(self):
         # Un discurso no dice su fecha en ningún párrafo: la lleva el título de su sección
-        self.assertEqual(self.evidencias("¿Qué dijo Roosevelt en 1933 sobre los bancos?"),
+        self.assertEqual(self.por_significado("¿Qué dijo Roosevelt en 1933 sobre los bancos?"),
                          ["Introducción", "Causas", "Inaugural Address, March 4th, 1933", "Historia"])
+
+    def test_se_suma_la_mejor_por_palabras_con_su_similitud_de_verdad(self):
+        evidencias = self.recuperar("¿Qué fue el corralito?")
+        self.assertEqual([evidencia["n"] for evidencia in evidencias], [1, 2, 3, 4, 5])
+        self.assertEqual([evidencia["por_palabras"] for evidencia in evidencias], [False] * 4 + [True])
+        quinta = evidencias[-1]
+        # Vale aunque su similitud (0,3) no llegue al mínimo: por eso se busca de otra manera
+        self.assertEqual((quinta["padre"]["seccion"], quinta["similitud"], quinta["valida"]), ("Corralito", 0.3, True))
+
+    def test_entre_las_de_palabras_pasa_delante_la_que_menciona_el_anio(self):
+        solo_cuatro = self.PARECIDOS[:4]
+        quinta = lambda pregunta: self.recuperar(pregunta, solo_cuatro)[-1]["padre"]["id_padre"]
+        self.assertEqual(quinta("¿Qué pasó con el corralito y los bancos?"), "otro")
+        self.assertEqual(quinta("¿Qué pasó con el corralito y los bancos en 1933?"), "articulo")
+
+    def test_una_evidencia_no_se_repite(self):
+        ids = [evidencia["padre"]["id_padre"] for evidencia in self.recuperar("Crisis: causas, consecuencias y legado")]
+        self.assertEqual(sorted(ids), ["a", "b", "c", "d"])               # las cuatro que comparten palabras ya están
+
+    def test_si_ninguna_llega_al_minimo_no_se_busca_por_palabras(self):
+        # Quien decide si hay de qué hablar es el significado: el sistema se abstiene como antes
+        evidencias = self.recuperar("¿Qué fue el corralito?", [(id_padre, similitud / 2) for id_padre, similitud in self.PARECIDOS])
+        self.assertEqual([(evidencia["valida"], evidencia["por_palabras"]) for evidencia in evidencias], [(False, False)] * 4)
+
+    def test_la_de_palabras_va_detras_de_las_que_valen(self):
+        # Así las que se pasan al modelo se numeran seguidas y las series siguen detrás
+        evidencias = self.recuperar("¿Qué fue el corralito?", [("a", 0.9), ("b", 0.8), ("c", 0.4), ("d", 0.3), ("otro", 0.2)])
+        self.assertEqual([evidencia["padre"]["id_padre"] for evidencia in evidencias], ["a", "b", "otro", "c", "d"])
+        self.assertEqual([evidencia["n"] for evidencia in evidencias if evidencia["valida"]], [1, 2, 3])
+
+    def test_una_palabra_rara_pesa_mas_que_una_corriente(self):
+        indice = PorPalabras([{"titulo": "", "seccion": "", "texto": texto} for texto in
+                              ("crisis crisis crisis", "crisis del corralito", "crisis de deuda", "nada")])
+        self.assertEqual(indice.mejores("la crisis del Corralitó", 4)[0], 1)    # sin tildes ni mayúsculas
+        self.assertEqual(sorted(indice.mejores("la crisis", 4)), [0, 1, 2])     # «nada» no comparte ninguna palabra
+        self.assertEqual(indice.mejor_trozo("la crisis del corralito", ["Otra crisis.", "Nada.", "El corralito."]), 2)
+
+    def test_encuentra_lo_que_el_significado_no_ve(self):
+        # Con la base de verdad: los dos casos que llevaron a añadirla
+        for pregunta, titulo, palabra in [("¿Qué fue el corralito argentino?", "Crisis de diciembre de 2001 en Argentina", "Corralito"),
+                                          ("¿Cómo ganó dinero George Soros con la libra en 1992?", "Black Wednesday", "Soros")]:
+            with self.subTest(pregunta):
+                quinta = consulta.recuperar(pregunta)[-1]
+                self.assertEqual((quinta["por_palabras"], quinta["padre"]["titulo"]), (True, titulo))
+                # El fragmento que se enseña es el que lleva la palabra, no otro cualquiera del mismo padre
+                principio, final = troceado.tramo_de_hija(quinta["padre"]["texto"], quinta["n_hija"])
+                self.assertIn(palabra, quinta["padre"]["texto"][principio:final])
 
 
 class Cifras(unittest.TestCase):
@@ -414,7 +472,8 @@ class Redaccion(unittest.TestCase):
         resultado = responder("Compara la crisis de 1929 y la de 2008", "Contexto [1].")
         self.assertTrue(resultado["respuesta"].startswith("Contexto [1].\n\nCifras ("))
         self.assertIn("-32,67 %", resultado["respuesta"])
-        self.assertIn("[5] ", resultado["respuesta"])               # las series, detrás de las 4 evidencias
+        self.assertIn("[6] ", resultado["respuesta"])               # las series, detrás de las 5 evidencias
+        self.assertNotIn("[5] ", resultado["respuesta"])
         self.assertGreaterEqual(len({evidencia["padre"]["titulo"] for evidencia in resultado["evidencias"]}), 2)
 
     def test_mixta_sin_texto_las_cifras_responden(self):

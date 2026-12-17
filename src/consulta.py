@@ -7,8 +7,9 @@ Una pregunta sigue uno de tres caminos, que decide `interpretar` con reglas (sin
                   salvo que ninguna serie tenga el dato: entonces se miran los documentos
                   antes de abstenerse, y la respuesta dice que no sale de las series.
     cualitativa   se buscan los K padres más parecidos; si el mejor no llega al umbral, la
-                  respuesta es el mensaje de abstención; si llega, el modelo responde solo
-                  con el texto original de esos padres y cita cada afirmación.
+                  respuesta es el mensaje de abstención; si llega, se añade el mejor por
+                  palabras y el modelo responde solo con el texto original de esos padres y
+                  cita cada afirmación.
     mixta         las dos cosas: el modelo escribe el contexto con los documentos y el bloque
                   de cifras lo escribe el código. El modelo nunca ve ni escribe una cifra de
                   las series. También va por aquí la pregunta que solo nombra una magnitud,
@@ -41,8 +42,10 @@ import ollama
 import clio
 import prompts
 import series
+import troceado
 import vectores
 from muestra_clio import leer_padres
+from palabras import PorPalabras, sin_acentos
 
 LOCAL = "gemma4:12b"    # modelo de Ollama: ni pide conexión ni cuesta
 # Modelo que redacta por defecto: el de la API de Claude que nombra .env (de pago; ver clio.DE_LA_API) y, si
@@ -56,9 +59,9 @@ ESFUERZO = "low"
 VELOCIDAD = "fast"
 RECARGO_RAPIDO = 2      # por lo que se multiplica el precio de una llamada servida en modo rápido
 CON_MODO_RAPIDO = (clio.MODELO,)   # modelos de la API que lo admiten; si el de .env no lo admite, VELOCIDAD = None
-K = 4                   # padres que se pasan al modelo como evidencias
-CANDIDATOS = 3 * K      # padres que se miran antes de quedarse con K (ver recuperar)
-CONTEXTO = 8192         # tokens de prompt y respuesta: 4 padres de 400 palabras no caben en 4096
+K = 4                   # padres que se buscan por significado; si alguno vale, se suma uno por palabras (ver recuperar)
+CANDIDATOS = 3 * K      # padres que se miran antes de quedarse con esos
+CONTEXTO = 8192         # tokens de prompt y respuesta: 5 padres de 400 palabras no caben en 4096
 MAX_SALIDA = 1536       # tope de la respuesta de un modelo local
 # Parecido mínimo entre la pregunta y una serie para ir a por cifras cuando la pregunta no trae el nombre
 # de la serie. Con 0.35, «¿Cuántos bancos quebraron en 1931?» respondía con el paro (medido con 74 preguntas
@@ -151,12 +154,14 @@ def recursos():
             {padre["id_padre"]: padre for padre in leer_padres()})
 
 
+@lru_cache(maxsize=None)
+def indice_de_palabras():
+    """Índice de la búsqueda por palabras y los padres en el orden en que el índice los numera."""
+    padres = list(recursos()[3].values())
+    return PorPalabras(padres), padres
+
+
 # ---------------------------------------------------------------- 1. Entender la pregunta
-
-def sin_acentos(texto):
-    """El mismo texto, letra por letra, sin tildes: «Japón» y «Japon» tienen que ser el mismo país."""
-    return "".join(unicodedata.normalize("NFD", letra)[0] for letra in texto)
-
 
 # Palabras que no dicen nada de lo que se pregunta: si es lo único que queda al quitar el nombre de
 # la serie, los países y las fechas, la pregunta es solo «magnitud, lugar y fecha» (ver interpretar).
@@ -564,11 +569,18 @@ def cifras(lectura, primera_referencia=1, concepto=None, tablas=None):
 
 # ---------------------------------------------------------------- 3. Documentos
 
+def menciona(padre, anios):
+    """¿Lleva el padre alguno de esos años en su texto o en el título de su sección?"""
+    return any(anio in padre["texto"] or anio in padre["seccion"] for anio in anios)
+
+
 def recuperar(pregunta, comparados=()):
-    """Los K padres más parecidos a la pregunta, numerados desde 1, con su similitud.
+    """Las evidencias de una pregunta, numeradas desde 1: K por significado y, si alguna vale, una por palabras.
 
     La similitud de un padre es la de su mejor hija; «n_hija» dice cuál es, para poder enseñar
-    el fragmento que coincidió.
+    el fragmento por el que se encontró (en la de palabras, la hija con las palabras de la
+    pregunta que más pesan). «valida» dice si se pasa al modelo: las de por significado, si
+    llegan al mínimo de similitud.
 
     Si la pregunta nombra un año, entre los CANDIDATOS más parecidos pasan delante los que
     mencionan ese año en su texto o en el título de su sección (un discurso lleva su fecha
@@ -577,24 +589,43 @@ def recuperar(pregunta, comparados=()):
 
     Al comparar dos años se busca por separado con cada uno (la pregunta sin el otro año) y se
     toma la mitad de cada búsqueda: si no, el suceso con más texto se queda con los K padres.
+
+    La evidencia por palabras («por_palabras») es la mejor de BM25 que no esté ya, y va detrás de
+    las válidas. No se le pide el mínimo de similitud: existe para encontrar lo que el significado
+    no ve, y con el mínimo se perdían «corralito» y la libra de 1992 (0,53 las dos). Pero solo se
+    busca si alguna de las otras lo pasa: quien decide si hay de qué hablar es el significado.
+    Con ella, el padre esperado de las preguntas generadas está entre las evidencias en el 90,9 %
+    en vez de en el 81,9 % (comparar_busqueda.py).
     """
     modelo, conocimiento, _, padres = recursos()
     consultas = [pregunta]
     if len(comparados) == 2:
         consultas = [" ".join(re.sub(rf"(?<!\d){otro}(?!\d)", " ", pregunta).split()) for otro in reversed(comparados)]
-    hallados = {}
-    for consulta, vector in zip(consultas, vectores.vectorizar(modelo, consultas)):
+    hallados, de_las_consultas = {}, vectores.vectorizar(modelo, consultas)
+    for consulta, vector in zip(consultas, de_las_consultas):
         anios = re.findall(ANIO, consulta)
         candidatos = vectores.buscar_padres(conocimiento, vector, CANDIDATOS)
-        # sorted es estable: dentro de cada grupo se conserva el orden por similitud
-        candidatos.sort(key=lambda hallado: not any(anio in padres[hallado[0]]["texto"] or anio in padres[hallado[0]]["seccion"]
-                                                     for anio in anios))
+        # sort es estable: dentro de cada grupo se conserva el orden por similitud
+        candidatos.sort(key=lambda hallado: not menciona(padres[hallado[0]], anios))
         for id_padre, similitud, metadatos in candidatos[:K // len(consultas)]:
             if similitud > hallados.get(id_padre, (0, None))[0]:
                 hallados[id_padre] = (similitud, metadatos["n_hija"])
-    ordenados = sorted(hallados.items(), key=lambda par: -par[1][0])
-    return [{"n": n, "similitud": round(similitud, 3), "n_hija": n_hija, "padre": padres[id_padre]}
-            for n, (id_padre, (similitud, n_hija)) in enumerate(ordenados, start=1)]
+    evidencias = [{"similitud": round(similitud, 3), "n_hija": n_hija, "padre": padres[id_padre], "por_palabras": False}
+                  for id_padre, (similitud, n_hija) in sorted(hallados.items(), key=lambda par: -par[1][0])]
+    for evidencia in evidencias:
+        evidencia["valida"] = evidencia["similitud"] >= prompts.UMBRAL_SIMILITUD
+    validas = sum(evidencia["valida"] for evidencia in evidencias)
+    if validas:
+        indice, numerados = indice_de_palabras()
+        anios = re.findall(ANIO, pregunta)
+        otros = [numerados[i] for i in indice.mejores(pregunta, CANDIDATOS) if numerados[i]["id_padre"] not in hallados]
+        for padre in sorted(otros, key=lambda padre: not menciona(padre, anios))[:1]:
+            similitud = max(vectores.similitud_de(conocimiento, vector, padre["id_padre"]) for vector in de_las_consultas)
+            hijas = troceado.formar_hijas(padre)
+            n_hija = hijas[indice.mejor_trozo(pregunta, [hija["texto"] for hija in hijas])]["n_hija"]
+            evidencias.insert(validas, {"similitud": round(similitud, 3), "n_hija": n_hija, "padre": padre,
+                                        "por_palabras": True, "valida": True})
+    return [{"n": n, **evidencia} for n, evidencia in enumerate(evidencias, start=1)]
 
 
 def lugar_de(padre):
@@ -980,9 +1011,10 @@ def responder(pregunta, modelo=MODELO, avisar=None):
         avisar("buscando")
         evidencias = resultado["evidencias"] = recuperar(lectura["pregunta"], comparados)
         # Primera capa de la abstención: si ni el mejor padre se parece, no se llama al modelo.
-        validas = [evidencia for evidencia in evidencias if evidencia["similitud"] >= prompts.UMBRAL_SIMILITUD]
-        avisar("evidencias", validas=len(validas), mejor=evidencias[0]["similitud"] if evidencias else 0,
-               minimo=prompts.UMBRAL_SIMILITUD)
+        validas = [evidencia for evidencia in evidencias if evidencia["valida"]]
+        por_palabras = sum(evidencia["por_palabras"] for evidencia in evidencias)
+        avisar("evidencias", validas=len(validas) - por_palabras, por_palabras=por_palabras,
+               mejor=evidencias[0]["similitud"] if evidencias else 0, minimo=prompts.UMBRAL_SIMILITUD)
         if validas:
             resultado["modelo"] = modelo
             resultado["llamada"] = {"modelo": modelo}

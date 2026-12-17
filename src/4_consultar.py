@@ -39,7 +39,7 @@ def ensenar(resultado, depurar):
           f"mínimo para ir a por cifras {consulta.UMBRAL_SERIE}) | series nombradas tal cual: {lectura['nombradas'] or '-'}")
     for evidencia in resultado["evidencias"]:
         padre = evidencia["padre"]
-        pasa = "pasa" if evidencia["similitud"] >= consulta.prompts.UMBRAL_SIMILITUD else "no llega al umbral"
+        pasa = "por palabras" if evidencia["por_palabras"] else "pasa" if evidencia["valida"] else "no llega al umbral"
         print(f"  [{evidencia['n']}] similitud {evidencia['similitud']:.3f} ({pasa}) · {padre['titulo']} · "
               f"{padre['seccion'] or 'sin sección'} · {padre['id_padre']}")
     for aviso in resultado["avisos"]:

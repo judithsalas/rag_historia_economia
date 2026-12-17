@@ -15,7 +15,7 @@ Cada línea del registro es un objeto JSON:
     respuesta (el texto completo, con sus referencias), segundos, minimo (de similitud), avisos
     lectura      lo que las reglas entendieron de la pregunta
     evidencias   por cada documento recuperado: n, id_padre, titulo, lugar, url, similitud,
-                 n_hija, valida (se pasó al modelo) y citada
+                 n_hija, por_palabras (cómo se encontró), valida (se pasó al modelo) y citada
     llamada      null, o lo que se envió al modelo: modelo, prompt, crudo (lo que devolvió antes
                  de comprobarlo), tokens_prompt, tokens_salida, segundos, rapido y dolares
 
@@ -46,7 +46,7 @@ RESPUESTAS = [("N.º", 6), ("Fecha y hora", 17), ("Pregunta", 45), ("Respuesta",
               ("Evidencia insuficiente", 13), ("Motivo de la abstención", 45), ("Tipo de pregunta", 14),
               ("Modelo que redacta", 20), ("Segundos", 10)]
 EVIDENCIAS = [("Pregunta n.º", 10), ("Evidencia", 10), ("Documento", 45), ("Sección o páginas", 45), ("Similitud", 10),
-              ("Pasada al modelo", 10), ("Citada en la respuesta", 12), ("Dirección", 60)]
+              ("Encontrada por", 12), ("Pasada al modelo", 10), ("Citada en la respuesta", 12), ("Dirección", 60)]
 
 
 def coste(llamada):
@@ -63,7 +63,7 @@ def apunte_de(pregunta, resultado):
     evidencias = [{"n": evidencia["n"], "id_padre": evidencia["padre"]["id_padre"], "titulo": evidencia["padre"]["titulo"],
                    "lugar": consulta.lugar_de(evidencia["padre"]), "url": evidencia["padre"]["url"],
                    "similitud": evidencia["similitud"], "n_hija": evidencia["n_hija"],
-                   "valida": evidencia["similitud"] >= prompts.UMBRAL_SIMILITUD,
+                   "por_palabras": evidencia["por_palabras"], "valida": evidencia["valida"],
                    "citada": evidencia["n"] in resultado["citadas"]}
                   for evidencia in resultado["evidencias"]]
     return {"fecha": datetime.now(timezone.utc).strftime(FORMA_FECHA), "pregunta": pregunta,
@@ -155,7 +155,8 @@ def libro_de(apuntes):
                                    apunte["tipo"], clio.nombre_de(apunte["modelo"] or "ninguno"), apunte["segundos"]])
         for evidencia in apunte["evidencias"]:
             escribir_fila(evidencias, [numero, evidencia["n"], evidencia["titulo"], evidencia["lugar"],
-                                       evidencia["similitud"], si_o_no[evidencia["valida"]],
+                                       evidencia["similitud"], "Palabras" if evidencia.get("por_palabras") else "Significado",
+                                       si_o_no[evidencia["valida"]],
                                        si_o_no[evidencia["citada"]], evidencia["url"]])
     for celda in evidencias["E"][1:]:
         celda.number_format = "0.00"

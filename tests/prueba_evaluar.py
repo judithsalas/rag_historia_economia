@@ -130,8 +130,8 @@ class Recuperacion(unittest.TestCase):
 
 class Medir(unittest.TestCase):
     DE_WIKIPEDIA = {("es", "66955"): "wiki_es_66955"}
-    EVIDENCIAS = [{"similitud": 0.71, "padre": {"documento_id": "oh_marshall_plan"}},
-                  {"similitud": 0.80, "padre": {"pageid": 66955, "idioma": "es"}}]
+    EVIDENCIAS = [{"similitud": 0.80, "por_palabras": False, "padre": {"documento_id": "oh_marshall_plan"}},
+                  {"similitud": 0.85, "por_palabras": True, "padre": {"pageid": 66955, "idioma": "es"}}]
 
     def medir(self, de_la_bateria, del_sistema):
         return evaluar.medir(de_la_bateria, del_sistema, CATALOGO, AMBITOS, OBSERVACIONES, self.DE_WIKIPEDIA)

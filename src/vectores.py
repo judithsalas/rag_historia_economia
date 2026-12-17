@@ -74,3 +74,9 @@ def buscar_padres(coleccion, vector, k):
         if len(padres) >= k or pedir >= total:
             return [(id_padre, similitud, metadatos) for id_padre, (similitud, metadatos) in padres.items()][:k]
         pedir = min(total, 4 * pedir)
+
+
+def similitud_de(coleccion, vector, id_padre):
+    """Lo que un padre concreto se parece a un vector: la similitud de su mejor hija."""
+    hallado = coleccion.query(query_embeddings=[vector], n_results=1, where={"id_padre": id_padre}, include=["distances"])
+    return 1 - hallado["distances"][0][0]
